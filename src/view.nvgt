@@ -1,0 +1,608 @@
+// Paw Haven pictures, mouse and computer touch screens.
+// The game is fully playable by ear; everything drawn here is also spoken.
+
+// Clicks and taps are caught as they happen so quick ones are never missed.
+bool[] g_click_latch = {false, false, false, false, false, false};
+float[] g_click_x = {0, 0, 0, 0, 0, 0};
+float[] g_click_y = {0, 0, 0, 0, 0, 0};
+float g_wheel = 0.0;
+uint64 g_last_touch_ms = 0;
+bool g_tap_ready = false;
+float g_tap_x = 0.0;
+float g_tap_y = 0.0;
+bool g_touch_seen = false;
+dictionary g_finger_start; // finger id -> "x,y,ms"
+
+void view_mouse_down(int button, int clicks) {
+	if (button < 1 || button > 5) return;
+	// A touch screen can send its own mouse click for each tap: ignore it.
+	if (g_last_touch_ms > 0 && ticks() - g_last_touch_ms < 400) return;
+	g_click_latch[button] = true;
+	g_click_x[button] = MOUSE_ABSOLUTE_X;
+	g_click_y[button] = MOUSE_ABSOLUTE_Y;
+}
+
+void view_mouse_wheel(float x, float y) {
+	g_wheel += y;
+}
+
+void view_finger_down(uint64 device, const touch_finger& finger) {
+	if (g_touch_mode != TOUCH_MODE_TAP) return;
+	g_touch_seen = true;
+	g_last_touch_ms = ticks();
+	g_finger_start.set("" + finger.id, "" + (finger.x * float(g_view.width)) + "," + (finger.y * float(g_view.height)) + "," + ticks());
+}
+
+void view_finger_up(uint64 device, const touch_finger& finger) {
+	if (g_touch_mode != TOUCH_MODE_TAP) return;
+	g_last_touch_ms = ticks();
+	string key = "" + finger.id;
+	string v;
+	if (!g_finger_start.get(key, v)) return;
+	g_finger_start.delete(key);
+	string[]@ f = v.split(",");
+	float sx = parse_float(f[0]);
+	float sy = parse_float(f[1]);
+	uint64 t0 = parse_int(f[2]);
+	float ex = finger.x * float(g_view.width);
+	float ey = finger.y * float(g_view.height);
+	// A short touch that hardly moved is a tap.
+	if ((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy) < 900.0 && ticks() - t0 < 700) {
+		g_tap_ready = true;
+		g_tap_x = sx;
+		g_tap_y = sy;
+	}
+}
+
+class ScreenButton {
+	float x;
+	float y;
+	float w;
+	float h;
+	string label;
+	bool contains(float px, float py) {
+		return px >= x && px <= x + w && py >= y && py <= y + h;
+	}
+}
+
+class PawView {
+	game_window@ win;
+	text_font@ font_small;
+	text_font@ font_normal;
+	text_font@ font_big;
+	bool ready = false;
+	int width = 960;
+	int height = 760;
+	World@ world = null;  // set while a game is running
+	float anim = 0.0;
+	timer clock;
+
+	// Mouse: it only takes part after a clear move (40 pixels) or a click,
+	// so a resting or bumped mouse never moves the menu.
+	float mouse_x = -1.0;
+	float mouse_y = -1.0;
+	float last_x = -1.0;
+	float last_y = -1.0;
+	float travel = 0.0;
+	bool mouse_seen = false;
+	bool mouse_moved = false;
+	timer settle;
+	menu@ last_menu = null;
+	int last_focus = -1;
+
+	void setup(game_window@ w) {
+		@win = w;
+		if (@win == null) return;
+		@font_small = text_font("fonts/DejaVuSans.ttf", 14);
+		@font_normal = text_font("fonts/DejaVuSans.ttf", 18);
+		@font_big = text_font("fonts/DejaVuSans-Bold.ttf", 32);
+		if (@font_normal != null) @win.font = font_normal;
+		if (!system_is_mobile) {
+			win.set_resizable(true);
+			win.set_minimum_size(640, 560);
+			win.set_size(960, 760);
+			on_mouse_button_down += view_mouse_down;
+			on_mouse_wheel += view_mouse_wheel;
+			sdl_set_hint("SDL_TOUCH_MOUSE_EVENTS", "0");
+			on_touch_finger_down += view_finger_down;
+			on_touch_finger_up += view_finger_up;
+			on_touch_finger_cancel += view_finger_up;
+		}
+		settle.restart();
+		ready = true;
+	}
+
+	void read_size() {
+		int w = 0;
+		int h = 0;
+		win.get_size(w, h);
+		if (w > 0) width = w;
+		if (h > 0) height = h;
+	}
+
+	void read_mouse() {
+		mouse_moved = false;
+		if (system_is_mobile) return;
+		mouse_update();
+		float mx = MOUSE_ABSOLUTE_X;
+		float my = MOUSE_ABSOLUTE_Y;
+		if (settle.elapsed < 1000 || (last_x < 0.0 && last_y < 0.0)) {
+			last_x = mx; last_y = my; mouse_x = mx; mouse_y = my;
+			return;
+		}
+		float dx = mx - last_x;
+		float dy = my - last_y;
+		float d = sqrt(dx * dx + dy * dy);
+		if (d >= 2.0) {
+			mouse_moved = true;
+			travel += d;
+			if (travel >= 40.0) mouse_seen = true;
+			last_x = mx;
+			last_y = my;
+		}
+		mouse_x = mx;
+		mouse_y = my;
+	}
+
+	bool take_click(int b, float &out x, float &out y) {
+		x = mouse_x;
+		y = mouse_y;
+		if (system_is_mobile || !g_click_latch[b]) return false;
+		g_click_latch[b] = false;
+		x = g_click_x[b];
+		y = g_click_y[b];
+		if (settle.elapsed < 300) return false;
+		mouse_seen = true;
+		return true;
+	}
+
+	void clear_input() {
+		for (uint i = 0; i < g_click_latch.length(); i++) g_click_latch[i] = false;
+		g_tap_ready = false;
+		g_wheel = 0.0;
+	}
+
+	// ---- Drawing helpers ----
+
+	void text(const string&in t, float x, float y, uint r, uint g, uint b, text_font@ f = null) {
+		if (@font_normal == null) return;
+		if (@f != null) @win.font = f;
+		win.draw_text(t, x, y, r, g, b);
+		if (@f != null) @win.font = font_normal;
+	}
+
+	int text_width(const string&in t, text_font@ f) {
+		if (@f == null) return int(t.length()) * 9;
+		int w = 0;
+		int h = 0;
+		f.get_string_size(t, w, h);
+		return w;
+	}
+
+	void text_centered(const string&in t, float cx, float y, uint r, uint g, uint b, text_font@ f) {
+		text(t, cx - float(text_width(t, f)) / 2.0, y, r, g, b, f);
+	}
+
+	void circle(float x, float y, float rad, uint r, uint g, uint b, bool filled = true) {
+		int ir = int(rad);
+		if (ir < 1) ir = 1;
+		win.draw_circle(x, y, ir, r, g, b, filled);
+	}
+
+	void rect(float x, float y, float w, float h, uint r, uint g, uint b) {
+		win.draw_rect(x, y, w, h, r, g, b, true);
+	}
+
+	// A filled triangle, drawn line by line.
+	void triangle(float x1, float y1, float x2, float y2, float x3, float y3, uint r, uint g, uint b) {
+		float top = y1;
+		if (y2 < top) top = y2;
+		if (y3 < top) top = y3;
+		float bottom = y1;
+		if (y2 > bottom) bottom = y2;
+		if (y3 > bottom) bottom = y3;
+		float[] xs = {x1, x2, x3};
+		float[] ys = {y1, y2, y3};
+		for (float y = top; y <= bottom; y += 1.0) {
+			float lo = 99999.0;
+			float hi = -99999.0;
+			for (int e = 0; e < 3; e++) {
+				float ax = xs[e];
+				float ay = ys[e];
+				float bx = xs[(e + 1) % 3];
+				float by = ys[(e + 1) % 3];
+				if ((y < ay && y < by) || (y > ay && y > by) || ay == by) continue;
+				float t = (y - ay) / (by - ay);
+				float x = ax + (bx - ax) * t;
+				if (x < lo) lo = x;
+				if (x > hi) hi = x;
+			}
+			if (hi >= lo) win.draw_line(lo, y, hi, y, r, g, b);
+		}
+	}
+
+	void label_box(const string&in t, float cx, float y) {
+		int w = text_width(t, font_small);
+		rect(cx - float(w) / 2.0 - 5.0, y - 2.0, float(w) + 10.0, 20.0, 20, 20, 30);
+		text_centered(t, cx, y, 240, 240, 240, font_small);
+	}
+
+	// ---- Pets ----
+
+	void draw_pet(Pet@ p, float cx, float cy, float size) {
+		if (@p == null) return;
+		if (p.is_egg()) {
+			EggType@ e = g_eggs[p.egg];
+			float wob = (p.need != NEED_NONE) ? sin(anim * 12.0) * size * 0.06 : 0.0;
+			for (int k = 0; k < 7; k++) {
+				float f = float(k) / 6.0;
+				float rad = size * (0.55 - 0.25 * (f - 0.4) * (f - 0.4) * 4.0);
+				circle(cx + wob * (1.0 - f), cy + size * 0.5 - f * size, rad * 0.9, e.r, e.g, e.b);
+			}
+			circle(cx - size * 0.15 + wob, cy - size * 0.05, size * 0.08, 255, 255, 255);
+			circle(cx + size * 0.18 + wob, cy + size * 0.2, size * 0.06, 255, 255, 255);
+			return;
+		}
+		Species@ s = g_species[p.species];
+		float sz = size * (0.62 + float(p.age) * 0.08);
+		float bob = sin(anim * 3.0) * sz * 0.03;
+		cy += bob;
+		// Glow and Starlight pets shine.
+		if (p.glow >= 1) {
+			uint gr = uint(150 + 100 * (0.5 + 0.5 * sin(anim * 4.0)));
+			circle(cx, cy, sz * 0.95, gr, 255, 200, false);
+			circle(cx, cy, sz * 0.98, gr, 255, 200, false);
+		}
+		if (p.glow >= 2) {
+			for (int k = 0; k < 6; k++) {
+				float a = anim * 1.5 + float(k) * 1.047;
+				circle(cx + cos(a) * sz * 1.05, cy + sin(a) * sz * 0.9, 3.0, 255, 255, 180);
+			}
+		}
+		uint r = s.r;
+		uint g = s.g;
+		uint b = s.b;
+		// Shadow, body, head.
+		circle(cx + 4.0, cy + sz * 0.55, sz * 0.45, 30, 50, 30);
+		if (s.shape == 4) {
+			// Water pets: long body and a tail fin.
+			triangle(cx + sz * 0.5, cy, cx + sz * 0.95, cy - sz * 0.3, cx + sz * 0.95, cy + sz * 0.3, r * 3 / 4, g * 3 / 4, b * 3 / 4);
+			circle(cx, cy, sz * 0.5, r, g, b);
+			triangle(cx - sz * 0.1, cy - sz * 0.4, cx + sz * 0.2, cy - sz * 0.75, cx + sz * 0.3, cy - sz * 0.35, r * 3 / 4, g * 3 / 4, b * 3 / 4);
+		} else {
+			circle(cx, cy + sz * 0.2, sz * 0.45, r, g, b);
+		}
+		float hx = cx - sz * 0.15;
+		float hy = cy - sz * 0.25;
+		if (s.shape == 4) { hx = cx - sz * 0.3; hy = cy - sz * 0.05; }
+		float hr = sz * 0.33;
+		if (s.shape == 0) {
+			circle(hx - hr * 0.7, hy - hr * 0.8, hr * 0.38, r * 4 / 5, g * 4 / 5, b * 4 / 5);
+			circle(hx + hr * 0.7, hy - hr * 0.8, hr * 0.38, r * 4 / 5, g * 4 / 5, b * 4 / 5);
+		} else if (s.shape == 1) {
+			triangle(hx - hr * 0.95, hy - hr * 0.2, hx - hr * 0.7, hy - hr * 1.4, hx - hr * 0.2, hy - hr * 0.6, r * 4 / 5, g * 4 / 5, b * 4 / 5);
+			triangle(hx + hr * 0.95, hy - hr * 0.2, hx + hr * 0.7, hy - hr * 1.4, hx + hr * 0.2, hy - hr * 0.6, r * 4 / 5, g * 4 / 5, b * 4 / 5);
+		} else if (s.shape == 2) {
+			for (int k = 0; k < 5; k++) {
+				circle(hx - hr * 0.45, hy - hr * (0.8 + 0.3 * float(k)), hr * 0.25, r, g, b);
+				circle(hx + hr * 0.45, hy - hr * (0.8 + 0.3 * float(k)), hr * 0.25, r, g, b);
+			}
+		} else if (s.shape == 3) {
+			// Wing on the body, beak on the head.
+			circle(cx + sz * 0.15, cy + sz * 0.15, sz * 0.25, r * 3 / 4, g * 3 / 4, b * 3 / 4);
+		} else if (s.shape == 5) {
+			for (int side = -1; side <= 1; side += 2) {
+				float bx = hx + float(side) * hr * 0.5;
+				win.draw_line(bx, hy - hr * 0.8, bx + float(side) * hr * 0.5, hy - hr * 1.8, 120, 90, 50);
+				win.draw_line(bx + float(side) * hr * 0.25, hy - hr * 1.3, bx + float(side) * hr * 0.8, hy - hr * 1.5, 120, 90, 50);
+			}
+		}
+		circle(hx, hy, hr, r, g, b);
+		// Eyes and nose or beak.
+		circle(hx - hr * 0.35, hy - hr * 0.1, hr * 0.17, 255, 255, 255);
+		circle(hx + hr * 0.35, hy - hr * 0.1, hr * 0.17, 255, 255, 255);
+		circle(hx - hr * 0.33, hy - hr * 0.08, hr * 0.09, 20, 20, 20);
+		circle(hx + hr * 0.37, hy - hr * 0.08, hr * 0.09, 20, 20, 20);
+		if (s.shape == 3) triangle(hx - hr * 0.2, hy + hr * 0.25, hx + hr * 0.2, hy + hr * 0.25, hx, hy + hr * 0.65, 250, 170, 40);
+		else circle(hx, hy + hr * 0.35, hr * 0.12, 40, 30, 30);
+		// Wings when it can fly, a saddle when it can be ridden.
+		if (p.fly) {
+			triangle(cx + sz * 0.1, cy, cx + sz * 0.9, cy - sz * 0.6, cx + sz * 0.5, cy + sz * 0.1, 245, 245, 255);
+		} else if (p.ride) {
+			rect(cx - sz * 0.1, cy + sz * 0.02, sz * 0.4, sz * 0.12, 150, 40, 40);
+		}
+	}
+
+	// ---- Places ----
+
+	void draw_place(int place, float x, float y, float w, float h) {
+		if (place == PLACE_HOME) {
+			rect(x, y, w, h * 0.7, 225, 205, 170);
+			rect(x, y + h * 0.7, w, h * 0.3, 160, 115, 80);
+			// Bed and bathtub.
+			rect(x + 20.0, y + h * 0.52, 110.0, 50.0, 120, 80, 50);
+			rect(x + 24.0, y + h * 0.52 - 10.0, 102.0, 28.0, 120, 150, 230);
+			label_box("Bed", x + 75.0, y + h * 0.52 + 52.0);
+			rect(x + w - 140.0, y + h * 0.55, 115.0, 45.0, 240, 240, 245);
+			rect(x + w - 132.0, y + h * 0.55 + 6.0, 99.0, 14.0, 150, 200, 240);
+			label_box("Bathtub", x + w - 82.0, y + h * 0.55 + 48.0);
+			circle(x + 160.0, y + h * 0.9, 12.0, 200, 60, 60);
+			circle(x + 190.0, y + h * 0.9, 12.0, 60, 120, 220);
+			label_box("Bowls", x + 175.0, y + h * 0.9 - 34.0);
+			// Your furniture along the back wall.
+			if (@world != null) {
+				int slot = 0;
+				for (uint i = 0; i < g_furniture.length(); i++) {
+					if (!world.furniture_owned[i]) continue;
+					FurnitureType@ f = g_furniture[i];
+					float fx = x + 150.0 + float(slot % 5) * ((w - 300.0) / 5.0);
+					float fy = y + 20.0 + float(slot / 5) * 70.0;
+					rect(fx, fy, 60.0, 40.0, f.r, f.g, f.b);
+					label_box(f.name, fx + 30.0, fy + 42.0);
+					slot++;
+				}
+			}
+		} else if (place == PLACE_TOWN || place == PLACE_TRADING) {
+			rect(x, y, w, h, 150, 200, 240);
+			rect(x, y + h * 0.7, w, h * 0.3, 120, 120, 125);
+			string[] signs = {"Market", "Furniture", "Eggs", "Toys", "School", "Clinic"};
+			for (int k = 0; k < 6; k++) {
+				float bx = x + 15.0 + float(k) * (w - 30.0) / 6.0;
+				float bw = (w - 30.0) / 6.0 - 12.0;
+				uint c = uint(150 + k * 15);
+				rect(bx, y + h * 0.25, bw, h * 0.45, c, 120, uint(200 - k * 15));
+				rect(bx + bw * 0.35, y + h * 0.5, bw * 0.3, h * 0.2, 80, 50, 30);
+				label_box(signs[k], bx + bw / 2.0, y + h * 0.25 + 6.0);
+			}
+			if (place == PLACE_TRADING) {
+				for (int k = 0; k < 3; k++) {
+					float tx = x + w * (0.3 + 0.2 * float(k));
+					circle(tx, y + h * 0.78, 16.0, uint(200 - k * 40), 150, uint(100 + k * 50));
+					circle(tx, y + h * 0.78 - 26.0, 11.0, 240, 200, 170);
+				}
+				label_box("Traders", x + w * 0.5, y + h * 0.88);
+			}
+		} else if (place == PLACE_MARKET || place == PLACE_FURNITURE || place == PLACE_NURSERY || place == PLACE_TOYS) {
+			rect(x, y, w, h, 240, 230, 210);
+			for (int k = 0; k < 3; k++) {
+				rect(x + 20.0, y + 30.0 + float(k) * 45.0, w - 40.0, 8.0, 150, 110, 70);
+				for (int j = 0; j < 8; j++) {
+					uint c = uint((j * 53 + k * 91 + place * 37) % 200 + 40);
+					rect(x + 30.0 + float(j) * (w - 60.0) / 8.0, y + 8.0 + float(k) * 45.0, 30.0, 22.0, c, 255 - c, (c * 3) % 255);
+				}
+			}
+			rect(x, y + h * 0.75, w, h * 0.25, 170, 120, 80);
+			label_box(place_name(place), x + w / 2.0, y + h * 0.78);
+			if (place == PLACE_NURSERY) {
+				for (uint k = 1; k < g_eggs.length(); k++) {
+					EggType@ e = g_eggs[k];
+					circle(x + w * (0.25 + 0.25 * float(k - 1)), y + h * 0.62, 22.0, e.r, e.g, e.b);
+				}
+			}
+		} else if (place == PLACE_FOUNTAIN) {
+			rect(x, y, w, h, 60, 60, 110);
+			circle(x + w / 2.0, y + h * 0.65, 90.0, 120, 120, 140);
+			circle(x + w / 2.0, y + h * 0.65, 78.0, 90, 160, 230);
+			for (int k = 0; k < 12; k++) {
+				float a = anim * 2.0 + float(k) * 0.52;
+				circle(x + w / 2.0 + cos(a) * 60.0, y + h * 0.65 + sin(a) * 25.0, 3.0, 255, 255, 200);
+			}
+			rect(x + w / 2.0 - 8.0, y + h * 0.3, 16.0, h * 0.35, 200, 200, 220);
+		} else if (place == PLACE_PARK) {
+			rect(x, y, w, h, 150, 210, 250);
+			rect(x, y + h * 0.6, w, h * 0.4, 90, 170, 80);
+			for (int k = 0; k < 4; k++) {
+				float tx = x + 60.0 + float(k) * (w - 120.0) / 3.0;
+				rect(tx - 6.0, y + h * 0.4, 12.0, h * 0.25, 110, 75, 40);
+				circle(tx, y + h * 0.35, 40.0, 50, 140, 60);
+			}
+			triangle(x + w * 0.62, y + h * 0.95, x + w * 0.75, y + h * 0.45, x + w * 0.8, y + h * 0.95, 240, 90, 60);
+			label_box("Playground", x + w * 0.72, y + h * 0.4);
+		} else if (place == PLACE_POOL) {
+			rect(x, y, w, h, 230, 225, 200);
+			rect(x + 30.0, y + h * 0.35, w - 60.0, h * 0.55, 60, 160, 230);
+			for (int k = 0; k < 6; k++) {
+				float wx = x + 60.0 + float(k) * (w - 120.0) / 5.0 + sin(anim + float(k)) * 10.0;
+				win.draw_line(wx - 20.0, y + h * 0.55, wx + 20.0, y + h * 0.55, 200, 240, 255);
+			}
+			label_box("Splash Pool", x + w / 2.0, y + h * 0.36);
+		} else if (place == PLACE_CAMPSITE) {
+			rect(x, y, w, h, 25, 30, 70);
+			rect(x, y + h * 0.7, w, h * 0.3, 40, 70, 40);
+			for (int k = 0; k < 15; k++) circle(x + float((k * 97) % int(w)), y + float((k * 37) % int(h * 0.5)), 1.5, 255, 255, 220);
+			triangle(x + w * 0.15, y + h * 0.85, x + w * 0.3, y + h * 0.4, x + w * 0.45, y + h * 0.85, 220, 140, 60);
+			float fl = 10.0 + sin(anim * 9.0) * 4.0;
+			triangle(x + w * 0.75 - 20.0, y + h * 0.85, x + w * 0.75, y + h * 0.85 - 30.0 - fl, x + w * 0.75 + 20.0, y + h * 0.85, 255, 150, 30);
+			label_box("Tent", x + w * 0.3, y + h * 0.88);
+			label_box("Campfire", x + w * 0.75, y + h * 0.88);
+		} else if (place == PLACE_SCHOOL) {
+			rect(x, y, w, h, 245, 235, 200);
+			rect(x + w * 0.2, y + 20.0, w * 0.6, h * 0.4, 40, 80, 60);
+			text_centered("A B C  1 2 3", x + w / 2.0, y + 40.0, 255, 255, 255, font_normal);
+			for (int k = 0; k < 4; k++) rect(x + 40.0 + float(k) * (w - 80.0) / 4.0, y + h * 0.7, 70.0, 30.0, 170, 120, 70);
+		} else if (place == PLACE_CLINIC) {
+			rect(x, y, w, h, 240, 245, 250);
+			rect(x + w / 2.0 - 40.0, y + 30.0, 80.0, 24.0, 220, 40, 40);
+			rect(x + w / 2.0 - 12.0, y + 6.0, 24.0, 72.0, 220, 40, 40);
+			rect(x + 30.0, y + h * 0.65, 160.0, 40.0, 180, 200, 220);
+			label_box("Exam table", x + 110.0, y + h * 0.65 + 42.0);
+		}
+	}
+
+	// ---- Whole screen: top bar, place and pet, then the menu ----
+
+	int draw_screen(menu@ m, bool &out back) {
+		back = false;
+		if (!ready) return -1;
+		read_size();
+		read_mouse();
+		anim = float(clock.elapsed) / 1000.0;
+		win.clear(25, 30, 40);
+		float list_top = 100.0;
+		if (@world != null) {
+			// Top bar.
+			rect(0, 0, float(width), 44.0, 20, 22, 32);
+			Pet@ p = world.current();
+			string bar = world.money + " coins     " + place_name(world.place);
+			if (world.travel_to >= 0) bar = world.money + " coins     On the way to " + place_name(world.travel_to);
+			text(bar, 14.0, 10.0, 255, 220, 110);
+			if (@p != null) {
+				string pn = p.is_egg() ? p.name() : (age_name(p.age) + " " + p.name());
+				text(pn, float(width) - float(text_width(pn, font_normal)) - 14.0, 10.0, 230, 230, 255);
+			}
+			// The place and your pet.
+			float sh = float(height) * 0.42;
+			draw_place(world.travel_to >= 0 ? world.travel_to : world.place, 0, 44.0, float(width), sh);
+			if (@p != null) {
+				float pcx = float(width) / 2.0;
+				float pcy = 44.0 + sh * 0.62;
+				draw_pet(p, pcx, pcy, sh * 0.32);
+				if (p.need != NEED_NONE) {
+					string bubble = need_name(p.need);
+					bubble = bubble.substr(0, 1).upper() + bubble.substr(1) + "!";
+					int bw = text_width(bubble, font_normal) + 24;
+					float bx = pcx + sh * 0.25;
+					float by = pcy - sh * 0.45;
+					rect(bx, by, float(bw), 32.0, 255, 255, 255);
+					triangle(bx + 6.0, by + 32.0, bx + 24.0, by + 32.0, bx - 4.0, by + 46.0, 255, 255, 255);
+					text(bubble, bx + 12.0, by + 5.0, 30, 30, 30);
+				}
+				// Progress of a task, or of growing up.
+				float bar_w = float(width) * 0.5;
+				float bar_x = (float(width) - bar_w) / 2.0;
+				float bar_y = 44.0 + sh - 18.0;
+				rect(bar_x, bar_y, bar_w, 12.0, 40, 40, 50);
+				if (world.task_need != NEED_NONE) {
+					float f = 1.0 - world.task_timer / TASK_TIME;
+					rect(bar_x, bar_y, bar_w * f, 12.0, 120, 220, 120);
+				} else if (!p.is_egg() && p.age < AGE_COUNT - 1) {
+					rect(bar_x, bar_y, bar_w * float(p.xp) / float(tasks_to_grow(p.age)), 12.0, 180, 150, 255);
+				} else if (p.is_egg()) {
+					rect(bar_x, bar_y, bar_w * float(p.xp) / float(p.hatch_tasks()), 12.0, 250, 230, 150);
+				}
+			}
+			list_top = 44.0 + sh + 12.0;
+		} else {
+			text_centered("Paw Haven", float(width) / 2.0, 20.0, 255, 220, 110, font_big);
+			// A few pets on the title screen.
+			for (int k = 0; k < 4 && g_species.length() > 0; k++) {
+				Pet demo;
+				demo.species = (k * 7) % int(g_species.length());
+				demo.age = 3;
+				demo.glow = (k == 2) ? 1 : 0;
+				draw_pet(demo, float(width) * (0.2 + 0.2 * float(k)), 140.0, 60.0);
+			}
+			list_top = 230.0;
+		}
+		return draw_list(m, list_top, back);
+	}
+
+	int draw_list(menu@ m, float top, bool &out back) {
+		string intro = m.intro_text;
+		int dot = intro.find(". ");
+		string title = (dot > 0) ? intro.substr(0, dot) : intro;
+		if (title.length() > 90) title = title.substr(0, 87) + "...";
+		text_centered(title, float(width) / 2.0, top, 220, 235, 220, font_normal);
+		top += 30.0;
+		int count = m.item_count;
+		int focused = m.focused_item;
+		if (@last_menu is @m && focused != last_focus && !mouse_moved) {
+			mouse_seen = false; // the keyboard moved: mouse must move clearly again
+			travel = 0.0;
+		}
+		@last_menu = m;
+		bool touch = !system_is_mobile && g_touch_mode == TOUCH_MODE_TAP && g_touch_seen;
+		float row_h = 32.0;
+		float bottom = float(height) - (touch ? 70.0 : 30.0);
+		int visible = int((bottom - top) / row_h);
+		if (visible < 2) visible = 2;
+		int first = 0;
+		if (count > visible) {
+			first = focused - visible / 2;
+			if (first < 0) first = 0;
+			if (first > count - visible) first = count - visible;
+		}
+		float bw = float(width) - 60.0;
+		if (bw > 820.0) bw = 820.0;
+		float bx = (float(width) - bw) / 2.0;
+		int hovered = -1;
+		int max_chars = int((bw - 24.0) / 9.5);
+		for (int i = first; i < count && i < first + visible; i++) {
+			float y = top + float(i - first) * row_h;
+			bool inside = mouse_seen && mouse_x >= bx && mouse_x <= bx + bw && mouse_y >= y && mouse_y < y + row_h - 4.0;
+			if (inside) hovered = i;
+			if (i == focused) rect(bx, y, bw, row_h - 4.0, 70, 110, 200);
+			else if (inside) rect(bx, y, bw, row_h - 4.0, 55, 65, 85);
+			else rect(bx, y, bw, row_h - 4.0, 38, 44, 58);
+			string t = m.get_item_text(i);
+			if (int(t.length()) > max_chars) t = t.substr(0, max_chars - 3) + "...";
+			text(t, bx + 12.0, y + 3.0, 255, 255, 255);
+		}
+		ScreenButton up;
+		ScreenButton down;
+		ScreenButton bk;
+		if (touch) {
+			float w = 130.0;
+			float y = float(height) - 62.0;
+			up.label = "Up"; down.label = "Down"; bk.label = "Back";
+			up.x = float(width) / 2.0 - w * 1.5 - 10.0; up.y = y; up.w = w; up.h = 52.0;
+			down.x = float(width) / 2.0 - w / 2.0; down.y = y; down.w = w; down.h = 52.0;
+			bk.x = float(width) / 2.0 + w / 2.0 + 10.0; bk.y = y; bk.w = w; bk.h = 52.0;
+			ScreenButton@[] bs = {up, down, bk};
+			for (uint i = 0; i < bs.length(); i++) {
+				rect(bs[i].x, bs[i].y, bs[i].w, bs[i].h, 20, 20, 20);
+				rect(bs[i].x + 2.0, bs[i].y + 2.0, bs[i].w - 4.0, bs[i].h - 4.0, (i == 2) ? 230 : 200, (i == 2) ? 160 : 210, (i == 2) ? 120 : 200);
+				text_centered(bs[i].label, bs[i].x + bs[i].w / 2.0, bs[i].y + 14.0, 20, 20, 20, font_normal);
+			}
+		} else if (!system_is_mobile) {
+			text("Arrow keys and Enter, or point and click. Right click or Escape: back.", 10.0, float(height) - 24.0, 150, 160, 150, font_small);
+		}
+		win.present();
+
+		if (system_is_mobile) return -1;
+		if (mouse_moved && mouse_seen && hovered >= 0 && hovered != focused) {
+			m.set_focused_item(hovered, true);
+			focused = hovered;
+		}
+		last_focus = focused;
+		float cx = 0.0;
+		float cy = 0.0;
+		bool tapped = false;
+		if (g_tap_ready) {
+			g_tap_ready = false;
+			tapped = true;
+			cx = g_tap_x;
+			cy = g_tap_y;
+		}
+		if (tapped || take_click(1, cx, cy)) {
+			if (tapped && bk.contains(cx, cy)) { back = true; return -1; }
+			if (tapped && (up.contains(cx, cy) || down.contains(cx, cy))) {
+				int to = focused + (up.contains(cx, cy) ? -1 : 1);
+				if (to < 0) to = count - 1;
+				if (to >= count) to = 0;
+				m.set_focused_item(to, true);
+				last_focus = to;
+				return -1;
+			}
+			for (int i = first; i < count && i < first + visible; i++) {
+				float y = top + float(i - first) * row_h;
+				if (cx >= bx && cx <= bx + bw && cy >= y && cy < y + row_h - 4.0) {
+					last_focus = i;
+					return i;
+				}
+			}
+		}
+		if (take_click(3, cx, cy)) back = true;
+		if (g_wheel >= 1.0 || g_wheel <= -1.0) {
+			int to = focused + (g_wheel > 0.0 ? -1 : 1);
+			g_wheel = 0.0;
+			if (to >= 0 && to < count) {
+				m.set_focused_item(to, true);
+				last_focus = to;
+			}
+		}
+		return -1;
+	}
+}
+
+PawView g_view;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Paw Haven
+GenericName=Pet Adoption Game
+Comment=Adopt, raise and trade pets, played by ear or by sight
+Exec=paw-haven
+Icon=applications-games
+Terminal=false
+Categories=Game;KidsGame;
+Keywords=audio game;accessible;pets;adopt;eggs;

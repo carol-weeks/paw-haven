@@ -1,0 +1,21 @@
+# Compiled binaries, bundles, and local temporary outputs
+*.exe
+*.zip
+*.bin
+PawHaven/
+paw_haven/
+paw_haven
+dist/
+build/
+tmp/
+.nvgt_cache/
+__pycache__/
+*.pyc
+*.log
+/tests/test_world
+*.tar.gz
+*.apk
+*.idsig
+*.keystore
+result
+tests/shots/

@@ -1,0 +1,250 @@
+// Tests for Paw Haven's game rules (src/world.nvgt).
+// Run: nvgt tests/test_world.nvgt
+
+#include "../src/world.nvgt"
+
+int g_passed = 0;
+int g_failed = 0;
+
+void check(bool cond, string label) {
+	if (cond) g_passed++;
+	else {
+		g_failed++;
+		println("FAIL: " + label);
+	}
+}
+
+bool has_event(World@ w, int t) {
+	WorldEvent@[] e = w.take_events();
+	for (uint i = 0; i < e.length(); i++) if (e[i].type == t) return true;
+	return false;
+}
+
+// Makes the pet ask for this need now.
+void force_need(World@ w, int need) {
+	Pet@ p = w.current();
+	p.need = need;
+	w.take_events();
+}
+
+void test_new_game() {
+	World w;
+	w.new_game();
+	check(w.money == 300, "New game has 300 coins");
+	check(w.pets.length() == 1, "New game has one pet");
+	Pet@ p = w.current();
+	check(@p != null && p.is_egg(), "It is a Starter Egg, with you");
+	check(p.name() == "Starter Egg", "Egg name");
+	check(w.item_counts[0] == 3 && w.item_counts[3] == 3, "Three apples and three water bottles");
+	check(w.place == PLACE_HOME, "You start at home");
+	check(g_species.length() == 24 && g_eggs.length() == 4, "24 kinds of pets in 4 eggs");
+}
+
+void test_needs_and_hatching() {
+	World w;
+	w.new_game();
+	Pet@ egg = w.current();
+	// A need appears after a few seconds.
+	for (int i = 0; i < 70; i++) w.update(0.1);
+	check(egg.need != NEED_NONE, "Egg asks for something after a few seconds");
+	check(has_event(w, EV_NEED), "Need is announced");
+
+	// Hungry: an apple fixes it.
+	force_need(w, NEED_HUNGRY);
+	int money = w.money;
+	check(w.use_item(0), "Feeding an apple works");
+	check(w.item_counts[0] == 2, "Apple used up");
+	check(w.money == money + 20, "Feeding earns 20 coins");
+	check(egg.need == NEED_NONE, "No longer hungry");
+	check(!w.use_item(0), "Cannot feed when not hungry");
+
+	// Sleepy at home: put it to bed takes a few seconds.
+	force_need(w, NEED_SLEEPY);
+	check(w.start_place_task(), "Bed at home works for sleepy");
+	check(!w.start_place_task(), "Only one task at a time");
+	for (int i = 0; i < 70; i++) w.update(0.1);
+	check(egg.is_egg() == false, "Starter Egg hatches after 2 tasks");
+	WorldEvent@[] e = w.take_events();
+	bool hatched = false;
+	for (uint i = 0; i < e.length(); i++) if (e[i].type == EV_HATCH) hatched = true;
+	check(hatched, "Hatching is announced");
+	check(egg.species >= 0 && egg.species < 6, "Starter Egg gives a starter pet");
+	check(egg.age == 0, "New pet is a Baby");
+}
+
+void test_places() {
+	World w;
+	w.new_game();
+	Pet@ p = w.current();
+	p.species = 0;
+	force_need(w, NEED_SICK);
+	check(!w.start_place_task(), "Home cannot help a sick pet");
+	check(w.go_to(PLACE_CLINIC), "Walk to the clinic");
+	check(!w.go_to(PLACE_PARK), "Cannot start a second trip while walking");
+	w.update(1.0);
+	check(w.place == PLACE_HOME, "Still walking after 1 second");
+	w.update(1.1);
+	check(w.place == PLACE_CLINIC, "Arrived after 2 seconds");
+	check(w.start_place_task(), "See the vet");
+	for (int i = 0; i < 70; i++) w.update(0.1);
+	check(p.need == NEED_NONE, "Pet is well again");
+	check(w.money == 340, "Clinic trip earns 40 coins");
+	check(place_meets_need(PLACE_POOL, NEED_DIRTY) && place_meets_need(PLACE_CAMPSITE, NEED_SLEEPY), "Pool washes, campsite sleeps");
+	check(!place_meets_need(PLACE_PARK, NEED_SCHOOL), "Park is not school");
+}
+
+void test_growing_up() {
+	World w;
+	w.new_game();
+	Pet@ p = w.current();
+	p.species = 0;
+	for (int i = 0; i < 2; i++) {
+		force_need(w, NEED_HUNGRY);
+		w.item_counts[0] = 5;
+		w.use_item(0);
+	}
+	check(p.age == 1, "Two tasks grow a Baby into a Kid");
+	w.item_counts[2] = 1; // Pet Treat
+	force_need(w, NEED_HUNGRY);
+	w.use_item(2);
+	check(p.age == 1 && p.xp == 2, "A Pet Treat counts as two tasks");
+	force_need(w, NEED_HUNGRY);
+	w.use_item(0);
+	check(p.age == 2, "Kid grows into Junior after 3 tasks");
+	// Grow-Up Potion
+	w.item_counts[8] = 1;
+	check(w.use_item(8), "Grow-Up Potion works");
+	check(p.age == AGE_COUNT - 1, "Pet is Grown");
+	check(age_name(p.age) == "Grown", "Last age is Grown");
+}
+
+void test_shops_and_home() {
+	World w;
+	w.new_game();
+	check(w.buy_item(1, 2), "Buy two sandwiches");
+	check(w.money == 270 && w.item_counts[1] == 2, "Paid 30 coins");
+	w.money = 10;
+	check(!w.buy_item(6), "Cannot afford a Ride Potion");
+	check(has_event(w, EV_NO_MONEY), "Not enough coins is said");
+	w.money = 1000;
+	check(w.buy_furniture(4), "Buy a sofa");
+	check(!w.buy_furniture(4), "Only one sofa");
+	check(w.coziness() == 4 && w.home_bonus() == 2, "Sofa makes home cozier");
+	check(w.buy_egg(2), "Buy an Ocean Egg");
+	check(w.money == 1000 - 220 - 750, "Paid for sofa and egg");
+	check(w.pets.length() == 2, "Egg is in the backpack");
+	// Home bonus on a home task.
+	Pet@ p = w.current();
+	p.species = 0;
+	force_need(w, NEED_DIRTY);
+	int before = w.money;
+	w.start_place_task();
+	for (int i = 0; i < 70; i++) w.update(0.1);
+	check(w.money == before + 30 + 2, "Bath at home earns 30 plus the cozy bonus");
+}
+
+void test_potions_and_travel() {
+	World w;
+	w.new_game();
+	Pet@ p = w.current();
+	w.item_counts[6] = 1;
+	check(!w.use_item(6), "Eggs cannot use potions");
+	p.species = 0;
+	check(w.use_item(6) && p.ride, "Ride Potion lets you ride");
+	check(w.travel_time() == 1.0, "Riding is faster");
+	w.item_counts[7] = 1;
+	check(w.use_item(7) && p.fly, "Fly Potion lets you fly");
+	check(w.travel_time() < 0.5, "Flying is fastest");
+	w.go_to(PLACE_PARK);
+	w.update(0.5);
+	check(w.place == PLACE_PARK, "Flew to the park");
+	// Bouncy ball for a bored pet anywhere.
+	w.item_counts[5] = 1;
+	force_need(w, NEED_BORED);
+	check(w.use_item(5), "Throw the ball");
+	check(p.need == NEED_NONE && w.item_counts[5] == 1, "Ball helps and is kept");
+}
+
+void test_glow_and_trading() {
+	World w;
+	w.new_game();
+	w.pets.resize(0);
+	for (int i = 0; i < 4; i++) w.add_pet(1, AGE_COUNT - 1, 0);
+	w.add_pet(1, 2, 0);
+	w.companion = w.pets[0].id;
+	check(w.count_grown(1, 0) == 4, "Four grown kittens");
+	check(w.make_glow(1, 0), "Glow Fountain makes a Glow Kitten");
+	check(w.pets.length() == 2, "Four became one");
+	Pet@ g = w.pets[1];
+	check(g.glow == 1 && g.age == 0 && g.name() == "Glow Kitten", "New Glow Kitten is a Baby");
+	check(w.companion == g.id, "The Glow pet takes the companion's place");
+	check(!w.make_glow(1, 0), "Not enough grown kittens left");
+
+	w.make_offers();
+	check(w.offers.length() == 3, "Three trade offers");
+	string d = w.describe_offer(w.offers[0]);
+	check(d.find(" offers a ") > 0 && d.find("deal") > 0 || d.find("fair") > 0, "Offer is described with how fair it is");
+	uint before = w.pets.length();
+	check(w.accept_offer(0), "Accept a trade");
+	check(w.pets.length() == before, "Trade swaps one pet for one");
+	check(!w.accept_offer(0), "A trade happens once");
+}
+
+void test_gift_and_saving() {
+	World w;
+	w.new_game();
+	int today = 20000;
+	check(w.gift_ready(today), "Gift ready on a new day");
+	check(w.take_gift(today) && w.money == 350, "Day 1 gift: 50 coins");
+	check(!w.take_gift(today), "One gift a day");
+	check(w.take_gift(today + 1) && w.money == 450, "Day 2 in a row: 100 coins");
+	check(w.take_gift(today + 5) && w.money == 500, "Missing days starts again at 50");
+	w.gift_streak = 6;
+	w.gift_day = today + 9;
+	uint pets = w.pets.length();
+	w.take_gift(today + 10);
+	check(w.pets.length() == pets + 1, "Day 7 gift is a Meadow Egg");
+
+	w.money = 1234;
+	w.furniture_owned[3] = true;
+	w.item_counts[2] = 4;
+	Pet@ p = w.add_pet(23, 3, 1);
+	p.fly = true;
+	string saved = w.serialize();
+	World l;
+	check(l.deserialize(saved), "Saved game loads");
+	check(l.money == 1234 && l.furniture_owned[3] && l.item_counts[2] == 4, "Money, furniture and items kept");
+	check(l.pets.length() == w.pets.length(), "All pets kept");
+	Pet@ q = l.find_pet(p.id);
+	check(@q != null && q.species == 23 && q.age == 3 && q.glow == 1 && q.fly, "Pet details kept");
+	check(l.gift_streak == w.gift_streak && l.gift_day == w.gift_day, "Gift days kept");
+	check(day_number(1970, 1, 1) == 0 && day_number(2026, 12, 20) - day_number(2026, 12, 19) == 1, "Day numbers");
+}
+
+void test_egg_odds() {
+	init_catalog();
+	int legendary = 0;
+	int common = 0;
+	for (int i = 0; i < 5000; i++) {
+		int sp = roll_egg(2);
+		int r = g_species[sp].rarity;
+		if (r == RAR_LEGENDARY) legendary++;
+		if (r == RAR_COMMON) common++;
+	}
+	check(legendary > 40 && legendary < 200, "About 2 in 100 eggs are Legendary (" + legendary + " of 5000)");
+	check(common > 2000 && common < 2500, "About 45 in 100 are Common (" + common + " of 5000)");
+}
+
+void main() {
+	test_new_game();
+	test_needs_and_hatching();
+	test_places();
+	test_growing_up();
+	test_shops_and_home();
+	test_potions_and_travel();
+	test_glow_and_trading();
+	test_gift_and_saving();
+	test_egg_odds();
+	println("Paw Haven Tests: " + g_passed + " passed, " + g_failed + " failed.");
+	if (g_failed > 0) exit(1);
+}

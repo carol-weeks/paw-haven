@@ -1,0 +1,665 @@
+// Paw Haven: adopt, raise and trade pets. An accessible pet game for
+// Windows, Linux and Sona, and Android, made with NVGT. Played fully by ear
+// with a screen reader, with pictures, mouse and touch for sighted players.
+
+#pragma asset "sounds"
+#pragma asset "fonts"
+#pragma document "README.txt"
+
+#include "menu.nvgt"
+#include "src/world.nvgt"
+#include "src/speech_touch.nvgt"
+#include "src/audio.nvgt"
+#include "src/view.nvgt"
+
+World@ g_world = null;   // the game being played, or null on the title menus
+PawAudio g_audio;
+PawSettings g_settings;
+timer g_tick_timer;
+timer g_autosave;
+bool g_quit_to_title = false;
+
+// Runs on every step of every menu: time passes in the game, sounds play,
+// the screen is drawn, and touch, mouse and the Back button work.
+void tick_game() {
+	if (@g_world == null) {
+		g_tick_timer.restart();
+		return;
+	}
+	float dt = float(g_tick_timer.elapsed) / 1000.0;
+	g_tick_timer.restart();
+	if (dt > 0.25) dt = 0.25;
+	g_world.update(dt);
+	WorldEvent@[] evs = g_world.take_events();
+	for (uint i = 0; i < evs.length(); i++) g_audio.handle(g_world, evs[i]);
+	if (g_autosave.elapsed > 30000) {
+		g_world.save();
+		g_autosave.restart();
+	}
+}
+
+void paw_menu_callback(menu@ m, string data) {
+	touch_monitor();
+	touch_release_simulated_keys();
+	tick_game();
+	if (key_pressed(KEY_AC_BACK)) {
+		simulate_key_down(KEY_ESCAPE);
+		g_back_escape_down = true;
+	}
+	if (system_is_mobile) {
+		if (key_pressed(KEY_RIGHT)) {
+			g_last_input_ms = ticks();
+			simulate_key_down(KEY_DOWN);
+			g_menu_sim_key = KEY_DOWN;
+		} else if (key_pressed(KEY_LEFT)) {
+			g_last_input_ms = ticks();
+			simulate_key_down(KEY_UP);
+			g_menu_sim_key = KEY_UP;
+		}
+	}
+	// S: hear your pet, coins and place (also tap and hold on a phone).
+	if (@g_world != null && key_pressed(KEY_S) && !key_down(KEY_LCTRL) && !key_down(KEY_RCTRL)) {
+		say(g_world.status(), true);
+	}
+	bool back = false;
+	int clicked = g_view.draw_screen(m, back);
+	if (clicked >= 0) {
+		m.set_focused_item(clicked, false);
+		simulate_key_down(KEY_RETURN);
+		g_menu_sim_key = KEY_RETURN;
+	} else if (back && !g_back_escape_down) {
+		simulate_key_down(KEY_ESCAPE);
+		g_back_escape_down = true;
+	}
+}
+
+menu@ make_menu(string intro) {
+	menu m;
+	m.intro_text = intro;
+	m.click_sound = "menu_move";
+	m.select_sound = "menu_select";
+	m.edge_sound = "menu_edge";
+	m.open_sound = "menu_open";
+	m.close_sound = "menu_close";
+	m.sounds_prefix = "sounds/";
+	m.sounds_suffix = ".wav";
+	m.wrap = true;
+	m.focus_first_item = true;
+	m.first_letter_nav = false;
+	@m.background_callback = paw_menu_callback;
+	return m;
+}
+
+string nav_hint() {
+	if (system_is_mobile) return g_talkback_running ? " Swipe to move, double tap to choose." : " Swipe to move, double tap to choose.";
+	return " Arrows to move, Enter to choose, Escape to go back.";
+}
+
+// Runs a menu; returns the chosen item's id, or "" for Escape or Back.
+string run_menu(menu@ m) {
+	int idx = m.run();
+	if (idx < 0) return "";
+	return m.selected_item_id;
+}
+
+// ---- The place screen: what you can do here ----
+
+class ActionList {
+	string[] texts;
+	string[] ids;
+	void add(string t, string id) {
+		texts.insert_last(t);
+		ids.insert_last(id);
+	}
+	string key() {
+		return join(ids, "|");
+	}
+}
+
+ActionList@ build_actions(World@ w) {
+	ActionList a;
+	Pet@ p = w.current();
+	a.add(w.status(), "status");
+	if (w.travel_to >= 0) {
+		a.add("On the way to the " + place_name(w.travel_to) + "...", "status2");
+		return a;
+	}
+	if (w.gift_ready(today_number())) a.add("Your daily gift is ready! Open it", "gift");
+	if (@p != null && w.task_need != NEED_NONE) {
+		a.add(place_task_words(w.place, w.task_need) + ", " + int(ceil(w.task_timer)) + " seconds left", "status3");
+	} else if (@p != null && p.need != NEED_NONE && place_meets_need(w.place, p.need)) {
+		a.add(place_task_words(w.place, p.need) + " for your " + p.name(), "task");
+	}
+	a.add("Feed your pet", "feed");
+	a.add("Give your pet a drink", "drink");
+	if (w.item_counts[5] > 0) a.add("Throw the Bouncy Ball", "ball");
+	int place = w.place;
+	if (place == PLACE_MARKET) a.add("Shop for food and drinks", "shop_market");
+	else if (place == PLACE_FURNITURE) a.add("Shop for furniture", "shop_furniture");
+	else if (place == PLACE_NURSERY) a.add("Buy an egg", "shop_eggs");
+	else if (place == PLACE_TOYS) a.add("Shop for toys and potions", "shop_toys");
+	else if (place == PLACE_TRADING) a.add("See trade offers", "trade");
+	else if (place == PLACE_FOUNTAIN) a.add("Make a Glow pet from four grown pets", "glow");
+	else if (place == PLACE_HOME) a.add("Look around your house", "house");
+	a.add("Use a potion", "potion");
+	a.add("Backpack: your pets and eggs", "backpack");
+	a.add("Go somewhere", "go");
+	a.add("Game menu", "menu");
+	return a;
+}
+
+void fill_menu(menu@ m, ActionList@ a) {
+	m.delete_all_items();
+	for (uint i = 0; i < a.texts.length(); i++) m.add_item(a.texts[i], a.ids[i]);
+}
+
+// The main game screen. Returns when the player quits to the title.
+void play_place_screen() {
+	while (@g_world != null && !g_quit_to_title) {
+		ActionList@ acts = build_actions(g_world);
+		menu@ m = make_menu("At the " + place_name(g_world.place) + "." + nav_hint());
+		fill_menu(m, acts);
+		string key = acts.key();
+		string chosen = "";
+		bool escaped = false;
+		while (true) {
+			wait(5);
+			bool running = m.monitor();
+			if (!running) {
+				if (m.selected_item < 0) escaped = true;
+				else chosen = m.selected_item_id;
+				break;
+			}
+			// Keep the list up to date as time passes.
+			ActionList@ now = build_actions(g_world);
+			if (now.key() != key) {
+				string focus_id = m.get_item_id(m.focused_item);
+				fill_menu(m, now);
+				int keep = now.ids.find(focus_id);
+				m.set_focused_item(keep >= 0 ? keep : 0, false);
+				key = now.key();
+			} else {
+				for (uint i = 0; i < now.texts.length(); i++) {
+					if (m.get_item_text(i) != now.texts[i]) m.set_item_text(i, now.texts[i]);
+				}
+			}
+		}
+		if (escaped) chosen = "menu";
+		do_action(chosen);
+	}
+}
+
+void do_action(string id) {
+	World@ w = g_world;
+	if (id == "status" || id == "status2" || id == "status3") {
+		say(w.status(), true);
+	} else if (id == "gift") {
+		w.take_gift(today_number());
+		w.save();
+	} else if (id == "task") {
+		w.start_place_task();
+	} else if (id == "feed") {
+		item_choice(ITEM_FOOD, "Feed your pet. Choose a food.");
+	} else if (id == "drink") {
+		item_choice(ITEM_DRINK, "Give a drink. Choose one.");
+	} else if (id == "ball") {
+		w.use_item(5);
+	} else if (id == "potion") {
+		item_choice(ITEM_POTION, "Use a potion on your pet.");
+	} else if (id == "shop_market") {
+		shop_items(PLACE_MARKET, "Food Market. Each item says its price.");
+	} else if (id == "shop_toys") {
+		shop_items(PLACE_TOYS, "Toy and Potion Shop. Each item says its price.");
+	} else if (id == "shop_furniture") {
+		shop_furniture();
+	} else if (id == "shop_eggs") {
+		shop_eggs();
+	} else if (id == "trade") {
+		trade_screen();
+	} else if (id == "glow") {
+		glow_screen();
+	} else if (id == "house") {
+		house_screen();
+	} else if (id == "backpack") {
+		backpack_screen();
+	} else if (id == "go") {
+		go_screen();
+	} else if (id == "menu") {
+		game_menu();
+	}
+}
+
+void item_choice(int kind, string intro) {
+	World@ w = g_world;
+	menu@ m = make_menu(intro + nav_hint());
+	int count = 0;
+	for (uint i = 0; i < g_items.length(); i++) {
+		if (g_items[i].kind != kind || w.item_counts[i] <= 0) continue;
+		string extra = (g_items[i].growth > 0) ? ", helps it grow faster" : "";
+		m.add_item(g_items[i].name + ", you have " + w.item_counts[i] + extra, "" + i);
+		count++;
+	}
+	if (count == 0) {
+		string where = (kind == ITEM_POTION) ? "the Toy and Potion Shop" : "the Food Market";
+		string bowl = (kind == ITEM_FOOD) ? " At home you can also fill the food bowl for free when your pet is hungry." : ((kind == ITEM_DRINK) ? " At home you can also fill the water bowl for free when your pet is thirsty." : "");
+		say("You have none. Buy some at " + where + "." + bowl, true);
+		return;
+	}
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	w.use_item(parse_int(id));
+	w.save();
+}
+
+void shop_items(int shop, string intro) {
+	World@ w = g_world;
+	menu@ m = make_menu(intro + " You have " + w.money + " coins." + nav_hint());
+	int[] idx;
+	for (uint i = 0; i < g_items.length(); i++) {
+		ItemType@ it = g_items[i];
+		if (it.shop != shop) continue;
+		string what = "";
+		if (it.kind == ITEM_FOOD) what = "food";
+		else if (it.kind == ITEM_DRINK) what = "drink";
+		else if (it.kind == ITEM_TOY) what = "toy, helps a bored pet anywhere";
+		else if (it.potion == POTION_RIDE) what = "lets you ride your pet, faster travel";
+		else if (it.potion == POTION_FLY) what = "lets your pet fly, fastest travel";
+		else if (it.potion == POTION_GROW) what = "makes your pet fully grown";
+		if (it.growth > 0) what += ", helps it grow faster";
+		m.add_item(it.name + ", " + it.price + " coins, " + what + ". You have " + w.item_counts[i], "" + i);
+		idx.insert_last(i);
+	}
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		int i = parse_int(id);
+		w.buy_item(i);
+		w.save();
+		int pos = m.get_item_index(id);
+		ItemType@ it = g_items[i];
+		string t = m.get_item_text(pos);
+		int cut = t.rfind("You have ");
+		if (cut > 0) m.set_item_text(pos, t.substr(0, cut) + "You have " + w.item_counts[i]);
+		m.automatic_intro = false;
+	}
+}
+
+void shop_furniture() {
+	World@ w = g_world;
+	menu@ m = make_menu("Furniture Store. Furniture makes your house cozier: every task done at home pays extra coins. You have " + w.money + " coins." + nav_hint());
+	for (uint i = 0; i < g_furniture.length(); i++) {
+		FurnitureType@ f = g_furniture[i];
+		m.add_item(f.name + ", " + f.price + " coins, " + f.cozy + " cozy" + (w.furniture_owned[i] ? ", you have it" : ""), "" + i);
+	}
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		int i = parse_int(id);
+		if (w.buy_furniture(i)) {
+			FurnitureType@ f = g_furniture[i];
+			m.set_item_text(m.get_item_index(id), f.name + ", " + f.price + " coins, " + f.cozy + " cozy, you have it");
+			w.save();
+		}
+		m.automatic_intro = false;
+	}
+}
+
+void shop_eggs() {
+	World@ w = g_world;
+	menu@ m = make_menu("Egg Nursery. Eggs hatch after you help them three times. You have " + w.money + " coins." + nav_hint());
+	for (uint i = 1; i < g_eggs.length(); i++) {
+		EggType@ e = g_eggs[i];
+		string names = "";
+		for (uint k = 0; k < e.pool.length(); k++) {
+			if (k > 0) names += ", ";
+			names += g_species[e.pool[k]].name;
+		}
+		m.add_item(e.name + ", " + e.price + " coins. Can hatch: " + names, "" + i);
+	}
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (w.buy_egg(parse_int(id))) w.save();
+		m.automatic_intro = false;
+	}
+}
+
+void house_screen() {
+	World@ w = g_world;
+	menu@ m = make_menu("Your house. It is " + w.coziness() + " cozy, so tasks at home pay " + w.home_bonus() + " extra coins." + nav_hint());
+	m.add_item("Bed: for a sleepy pet", "x");
+	m.add_item("Bathtub: for a dirty pet", "x");
+	m.add_item("Food bowl and water bowl: free food and water when your pet asks", "x");
+	int n = 0;
+	for (uint i = 0; i < g_furniture.length(); i++) {
+		if (!w.furniture_owned[i]) continue;
+		m.add_item(g_furniture[i].name + ", " + g_furniture[i].cozy + " cozy", "x");
+		n++;
+	}
+	if (n == 0) m.add_item("No furniture yet. Buy some at the Furniture Store", "x");
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		say(m.get_item_text(m.selected_item), true);
+		m.automatic_intro = false;
+	}
+}
+
+void backpack_screen() {
+	World@ w = g_world;
+	while (true) {
+		menu@ m = make_menu("Backpack. " + w.pets.length() + " pets and eggs. Choose one to have it with you." + nav_hint());
+		for (uint i = 0; i < w.pets.length(); i++) {
+			Pet@ p = w.pets[i];
+			string with = (p.id == w.companion) ? ", with you now" : "";
+			m.add_item(p.describe() + with, "" + p.id);
+		}
+		string items = "";
+		for (uint i = 0; i < g_items.length(); i++) {
+			if (w.item_counts[i] > 0) items += (items.empty() ? "" : ", ") + w.item_counts[i] + " " + g_items[i].name;
+		}
+		m.add_item("Items: " + (items.empty() ? "none" : items), "items");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "items") {
+			say("Items: " + (items.empty() ? "none" : items), true);
+			continue;
+		}
+		w.choose_companion(parse_int(id));
+		tick_game();
+		g_audio.pet_voice(w.current());
+		w.save();
+		return;
+	}
+}
+
+void go_screen() {
+	World@ w = g_world;
+	menu@ m = make_menu("Where do you want to go?" + nav_hint());
+	Pet@ p = w.current();
+	for (int i = 0; i < PLACE_COUNT; i++) {
+		if (i == w.place) continue;
+		string why = "";
+		if (@p != null && p.need != NEED_NONE && place_meets_need(i, p.need)) why = ", your pet needs this";
+		m.add_item(place_name(i) + why, "" + i);
+	}
+	m.add_item("Stay here", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	w.go_to(parse_int(id));
+}
+
+void trade_screen() {
+	World@ w = g_world;
+	if (w.offers.length() == 0) w.make_offers();
+	if (w.offers.length() == 0) {
+		say("Nobody wants to trade until you have a hatched pet.", true);
+		return;
+	}
+	while (true) {
+		menu@ m = make_menu("Trading Plaza. Traders offer a pet for one of yours. Choose an offer to accept it." + nav_hint());
+		for (uint i = 0; i < w.offers.length(); i++) {
+			m.add_item(w.describe_offer(w.offers[i]), "" + i);
+		}
+		m.add_item("Ask for new offers", "new");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "new") {
+			w.make_offers();
+			say("New traders arrived.", true);
+			continue;
+		}
+		int i = parse_int(id);
+		if (w.offers[i].done) {
+			say(w.describe_offer(w.offers[i]), true);
+			continue;
+		}
+		menu@ c = make_menu("Accept? " + w.describe_offer(w.offers[i]));
+		c.add_item("Yes, trade", "yes");
+		c.add_item("No", "no");
+		if (run_menu(c) == "yes") {
+			w.accept_offer(i);
+			w.save();
+		}
+	}
+}
+
+void glow_screen() {
+	World@ w = g_world;
+	menu@ m = make_menu("Glow Fountain. Bring four grown pets of the same kind to make one Glow pet. Four grown Glow pets make a Starlight pet." + nav_hint());
+	int ready = 0;
+	for (uint s = 0; s < g_species.length(); s++) {
+		for (int g = 0; g < 2; g++) {
+			int n = w.count_grown(s, g);
+			if (n == 0) continue;
+			string name = glow_name(g) + g_species[s].name;
+			if (n >= 4) {
+				m.add_item("Make a " + glow_name(g + 1) + g_species[s].name + " from 4 grown " + name + " pets", s + "," + g);
+				ready++;
+			} else {
+				m.add_item("Grown " + name + ": you have " + n + " of 4", "x");
+			}
+		}
+	}
+	if (m.item_count == 0) m.add_item("You have no grown pets yet. Help your pets grow, or use a Grow-Up Potion", "x");
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "x") {
+			say(m.get_item_text(m.selected_item), true);
+			m.automatic_intro = false;
+			continue;
+		}
+		string[]@ f = id.split(",");
+		if (w.make_glow(parse_int(f[0]), parse_int(f[1]))) w.save();
+		return;
+	}
+}
+
+void game_menu() {
+	g_audio.pause_all();
+	while (true) {
+		menu@ m = make_menu("Game menu. Time is paused." + nav_hint());
+		m.add_item("Back to the game", "resume");
+		m.add_item("Hear how your pet is doing", "status");
+		m.add_item("How to play", "help");
+		m.add_item("Learn the sounds", "sounds");
+		m.add_item("Settings", "settings");
+		m.add_item("Save and go to the title menu", "quit");
+		// Time stands still while this menu is open.
+		World@ saved = g_world;
+		@g_world = null;
+		@g_view.world = saved;
+		string id = run_menu(m);
+		@g_world = saved;
+		g_tick_timer.restart();
+		if (id.empty() || id == "resume") break;
+		if (id == "status") say(g_world.status(), true);
+		else if (id == "help") how_to_play();
+		else if (id == "sounds") learn_sounds();
+		else if (id == "settings") settings_menu();
+		else if (id == "quit") {
+			g_world.save();
+			g_quit_to_title = true;
+			break;
+		}
+	}
+	g_audio.resume_all();
+}
+
+// ---- Title menus ----
+
+void how_to_play() {
+	menu@ m = make_menu("How to play. Use up and down to read." + nav_hint());
+	string[] lines = {
+		"Paw Haven is about raising pets. You start with a Starter Egg, 300 coins, three apples and three water bottles.",
+		"Your pet or egg asks for things: hungry, thirsty, sleepy, dirty, bored, school, feeling sick, or camping. You hear its voice and a chime, and the game says what it needs and where to go.",
+		"Every need you take care of pays coins and helps your pet grow. Eggs hatch after 2 tasks for the Starter Egg, 3 for the others. Pets grow from Baby to Kid, Junior, Teen, Adult and Grown.",
+		"Food and drinks help anywhere. At home the bowls are free. Sleepy: your bed or the Campsite. Dirty: your bathtub or the Splash Pool. Bored: the Park, or throw a Bouncy Ball. School, Vet Clinic and Campsite trips pay the most.",
+		"Shops: the Food Market sells food and drinks. Pet Treats and Berry Smoothies count as two tasks. The Toy and Potion Shop sells the Bouncy Ball, Ride and Fly Potions, and the Grow-Up Potion.",
+		"Ride Potion: ride your pet, so travel takes half the time. Fly Potion: fly anywhere almost at once.",
+		"Egg Nursery: Meadow, Ocean and Sky Eggs. Each can hatch a Common, Uncommon, Rare, Ultra-Rare or Legendary pet. Legendary pets are about 2 in 100.",
+		"Furniture Store: furniture makes your house cozy, and every task done at home pays extra coins.",
+		"Glow Fountain: four grown pets of the same kind become one Glow pet. Four grown Glow pets become a Starlight pet. Glow pets earn half again as many coins.",
+		"Trading Plaza: traders offer one of their pets for one of yours, and the game says if it is a fair trade, a good deal, or a bad deal.",
+		"Daily gift: open it once a day. More coins each day in a row, and a Meadow Egg on day 7.",
+		"Backpack: choose which pet or egg is with you. Only that one asks for things.",
+		"Keys: arrows and Enter to choose, Escape to go back or open the game menu, S to hear how your pet is doing. The game saves by itself.",
+		"Mouse: point at a choice and click it. Right click goes back. Touch screen on a computer: tap a choice, or use the Up, Down and Back buttons."
+	};
+	for (uint i = 0; i < lines.length(); i++) m.add_item(lines[i], "x");
+	for (uint i = 0; i < touch_gesture_help.length(); i++) m.add_item("Phone: " + touch_gesture_help[i], "x");
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		say(m.get_item_text(m.selected_item), true);
+		m.automatic_intro = false;
+	}
+}
+
+void learn_sounds() {
+	string[] names = {"Dog-like pet", "Cat-like pet", "Small pet", "Bird pet", "Water pet", "Big pet", "Egg wiggling", "Egg hatching",
+		"Your pet needs something", "Sleeping", "Washing or swimming", "Playing", "School bell", "Vet Clinic", "Campfire", "Filling a bowl",
+		"Coins earned", "Growing up", "Eating", "Drinking", "Buying something", "Not enough coins", "Glow Fountain", "Trade",
+		"Daily gift", "Walking", "Riding", "Flying", "Your House", "Town Square", "Shops", "Park", "Splash Pool", "Campsite",
+		"Pet School", "Vet Clinic waiting room", "Glow Fountain water"};
+	string[] files = {"voice_dog", "voice_cat", "voice_small", "voice_bird", "voice_water", "voice_big", "egg_wobble", "hatch",
+		"need_chime", "task_sleep", "task_wash", "task_play", "task_school", "task_vet", "task_camp", "task_bowl",
+		"coins", "grow_up", "eat", "drink", "buy", "no_money", "glow", "trade",
+		"gift", "walk", "ride", "fly", "amb_home", "amb_town", "amb_shop", "amb_park", "amb_pool", "amb_camp",
+		"amb_school", "amb_clinic", "amb_fountain"};
+	menu@ m = make_menu("Learn the sounds. Press Enter on one to hear it." + nav_hint());
+	for (uint i = 0; i < names.length(); i++) m.add_item(names[i], "" + i);
+	m.add_item("Go back", "back");
+	m.select_sound = "";
+	sound preview;
+	while (true) {
+		string id = run_menu(m);
+		if (preview.active) preview.close();
+		if (id.empty() || id == "back") return;
+		preview.load("sounds/" + files[parse_int(id)] + ".wav");
+		preview.play();
+		m.automatic_intro = false;
+	}
+}
+
+string volume_words(int db) {
+	return (100 + db * 3) + " percent";
+}
+
+void settings_menu() {
+	menu@ m = make_menu("Settings." + nav_hint());
+	int i_vol = m.add_item("Volume: " + volume_words(g_settings.volume), "volume");
+	int i_amb = m.add_item("Place sounds: " + (g_settings.ambience ? "On" : "Off"), "ambience");
+	int i_touch = -1;
+	if (!system_is_mobile) i_touch = m.add_item("Touch Screen: " + touch_mode_name(g_settings.touch_mode), "touch");
+	int i_phone = -1;
+	if (system_is_mobile) i_phone = m.add_item("Phone Speech: " + speech_mode_name(g_speech_mode), "phone");
+	m.add_item("Speech and screen reader settings", "tts");
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") break;
+		if (id == "volume") {
+			g_settings.volume -= 3;
+			if (g_settings.volume < -30) g_settings.volume = 0;
+			m.set_item_text(i_vol, "Volume: " + volume_words(g_settings.volume));
+			say(m.get_item_text(i_vol), true);
+		} else if (id == "ambience") {
+			g_settings.ambience = !g_settings.ambience;
+			m.set_item_text(i_amb, "Place sounds: " + (g_settings.ambience ? "On" : "Off"));
+			say(m.get_item_text(i_amb), true);
+		} else if (id == "touch") {
+			g_settings.touch_mode = (g_settings.touch_mode + 1) % 3;
+			g_touch_mode = g_settings.touch_mode;
+			m.set_item_text(i_touch, "Touch Screen: " + touch_mode_name(g_settings.touch_mode));
+			say(m.get_item_text(i_touch), true);
+		} else if (id == "phone") {
+			set_speech_mode((g_speech_mode + 1) % 3);
+			m.set_item_text(i_phone, "Phone Speech: " + speech_mode_name(g_speech_mode));
+		} else if (id == "tts") {
+			tts_config(tts, true);
+		}
+		g_settings.save();
+		g_audio.apply(g_settings);
+		if (g_settings.ambience && @g_view.world != null) g_audio.set_place(g_view.world.place);
+		m.automatic_intro = false;
+	}
+}
+
+string save_path() {
+	return get_preferences_path("SonaGroop", "PawHaven") + "/save.txt";
+}
+
+void start_game(bool fresh) {
+	World w;
+	w.save_path = save_path();
+	if (fresh || !w.load()) {
+		w.new_game();
+		w.save();
+		say("Welcome to Paw Haven! Here is your Starter Egg. Take care of it and it will hatch. Your egg will ask for things soon.", false);
+	} else {
+		say("Welcome back! " + w.status(), false);
+	}
+	@g_world = w;
+	@g_view.world = w;
+	g_quit_to_title = false;
+	g_tick_timer.restart();
+	g_autosave.restart();
+	g_audio.set_place(w.place);
+	play_place_screen();
+	w.save();
+	g_audio.stop_all();
+	@g_world = null;
+	@g_view.world = null;
+}
+
+void main() {
+	init_catalog();
+	init_items();
+	g_view.setup(show_window("Paw Haven"));
+	g_settings.load();
+	g_touch_mode = g_settings.touch_mode;
+	g_audio.apply(g_settings);
+	touch_setup();
+	say("Welcome to Paw Haven! " + android_start_hint(), true);
+	bool first = true;
+	while (true) {
+		bool has_save = file_exists(save_path());
+		menu@ m = make_menu("Paw Haven. Adopt, raise and trade pets." + nav_hint());
+		m.intro_interrupt = !first;
+		first = false;
+		if (has_save) m.add_item("Continue your game", "continue");
+		m.add_item(has_save ? "Start over with a new game" : "New game", "new");
+		m.add_item("How to play", "help");
+		m.add_item("Learn the sounds", "sounds");
+		m.add_item("Settings", "settings");
+		m.add_item("Exit", "exit");
+		string id = run_menu(m);
+		if (id == "continue") start_game(false);
+		else if (id == "new") {
+			if (has_save) {
+				menu@ c = make_menu("Start over? Your pets, coins and house will be gone.");
+				c.add_item("No, keep my game", "no");
+				c.add_item("Yes, start over", "yes");
+				if (run_menu(c) != "yes") continue;
+			}
+			start_game(true);
+		} else if (id == "help") how_to_play();
+		else if (id == "sounds") learn_sounds();
+		else if (id == "settings") settings_menu();
+		else if (id == "exit" || id.empty()) break;
+	}
+	g_settings.save();
+	say("Goodbye!", true);
+	wait(400);
+}

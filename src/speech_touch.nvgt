@@ -1,0 +1,237 @@
+// Speech and phone touch for Paw Haven (Android, and phone-style gestures
+// on a computer touch screen when chosen in Settings).
+// Adapted from Arrow Shooter, where it was tested with TalkBack.
+// Each gesture presses the same key a keyboard player would press, so the
+// menus and the game work the same way with touch as with keys.
+// Speech goes through the screen reader (TalkBack on Android, NVDA on
+// Windows, Linda or Orca on Linux) or through the phone's own voice.
+
+#include "touch.nvgt"
+#include "speech.nvgt"
+
+// Speech on phones: SPEECH_AUTO uses TalkBack while it is on and the phone's
+// own voice while it is off or paused. The other two always use one of them.
+const int SPEECH_AUTO = 0;
+const int SPEECH_TALKBACK = 1;
+const int SPEECH_VOICE = 2;
+
+bool speech_uses_talkback(int mode, bool talkback_running) {
+	if (mode == SPEECH_TALKBACK) return true;
+	if (mode == SPEECH_VOICE) return false;
+	return talkback_running;
+}
+
+string speech_mode_name(int mode) {
+	if (mode == SPEECH_TALKBACK) return "Always TalkBack";
+	if (mode == SPEECH_VOICE) return "Always the phone's own voice";
+	return "Automatic, TalkBack when it is on";
+}
+
+bool touch_single_tap_activates(bool talkback_running) {
+	return talkback_running;
+}
+
+bool talkback_should_interrupt(bool explicit_interrupt, bool want_interrupt, uint64 now_ms, uint64 last_speak_ms, uint64 last_input_ms) {
+	if (explicit_interrupt) return want_interrupt;
+	if (last_speak_ms > 0 && now_ms >= last_speak_ms && (now_ms - last_speak_ms) < 450 && last_input_ms <= last_speak_ms) {
+		return false;
+	}
+	return true;
+}
+
+// Computers with touch screens: 0 tap the screen, 1 phone gestures, 2 off.
+const int TOUCH_MODE_TAP = 0;
+const int TOUCH_MODE_GESTURES = 1;
+const int TOUCH_MODE_OFF = 2;
+int g_touch_mode = TOUCH_MODE_TAP;
+
+string touch_mode_name(int mode) {
+	if (mode == TOUCH_MODE_GESTURES) return "Phone gestures";
+	if (mode == TOUCH_MODE_OFF) return "Off";
+	return "Tap the screen";
+}
+
+touch_gesture_manager g_touch;
+bool g_touch_ready = false;
+
+// The gestures, in plain words. "How to Play" and "Touch gestures" read these.
+string[] touch_gesture_help = {
+	"With TalkBack on: swipe right or left to move through the choices, and double tap to choose.",
+	"With TalkBack off or paused: swipe up, down, left or right with one finger to move through the choices, and double tap to choose.",
+	"Tap and hold with one finger, or double tap with two fingers: hear your pet, your coins and where you are.",
+	"Swipe down with two or three fingers, or press the Back button: go back.",
+	"Double tap with three fingers: choose where speech goes: automatic, always TalkBack, or always the phone's own voice."
+};
+
+// Android speech. Speech goes to TalkBack as an announcement while TalkBack
+// is on, and to the phone's own voice while TalkBack is off or paused, so the
+// game is never silent. The game checks every 1 second, so pausing TalkBack
+// to play with quick gestures moves the speech to the phone's voice by itself.
+// The player can also choose "always TalkBack" or "always the phone's voice".
+int g_speech_mode = SPEECH_AUTO;
+bool g_talkback_running = false;
+bool g_android_talkback = false; // where speech goes right now
+timer g_talkback_check;
+bool g_speech_explicit = false;
+bool g_speech_want_interrupt = true;
+uint64 g_last_tb_speak_ms = 0;
+uint64 g_last_input_ms = 0;
+touch_keyboard_interface@ g_touch_iface = null;
+int g_menu_sim_key = 0;
+
+void say(const string&in text, bool interrupt = true) {
+	g_speech_explicit = true;
+	g_speech_want_interrupt = interrupt;
+	speak(text, interrupt);
+	g_speech_explicit = false;
+	g_speech_want_interrupt = true;
+}
+
+string android_speech_path() {
+	return get_preferences_path("SonaGroop", "PawHaven") + "/android_speech.cfg";
+}
+
+bool talkback_is_running() {
+	if (!system_is_mobile) return false;
+	return screen_reader_has_speech() || !screen_reader_detect().empty();
+}
+
+string android_speech_filter(const string&in text) {
+	if (!g_android_talkback) return text;
+	if (!text.empty()) {
+		uint64 now = ticks();
+		bool do_interrupt = talkback_should_interrupt(g_speech_explicit, g_speech_want_interrupt, now, g_last_tb_speak_ms, g_last_input_ms);
+		screen_reader_speak(text, do_interrupt);
+		g_last_tb_speak_ms = now;
+	}
+	return ""; // nothing left for the phone's own voice
+}
+
+void populate_touch_keymap(dictionary@ map, bool talkback_on) {
+	map.set("swipe_up1f", KEY_UP);
+	map.set("swipe_down1f", KEY_DOWN);
+	map.set("swipe_left1f", KEY_LEFT);
+	map.set("swipe_right1f", KEY_RIGHT);
+	if (touch_single_tap_activates(talkback_on)) {
+		map.set("single_tap1f", KEY_RETURN);
+	} else {
+		map.set("double_tap1f", KEY_RETURN);
+	}
+	map.set("long_press1f", KEY_S);
+	map.set("double_tap2f", KEY_S);
+	map.set("swipe_down2f", KEY_ESCAPE);
+	map.set("swipe_down3f", KEY_ESCAPE);
+	map.set("double_tap3f", KEY_F12);
+}
+
+void apply_touch_keymap(bool talkback_on) {
+	if (@g_touch_iface == null) return;
+	g_touch_iface.force_release_all();
+	g_touch_iface.keymap.delete_all();
+	populate_touch_keymap(@g_touch_iface.keymap, talkback_on);
+}
+
+// Looks again whether TalkBack is on. Updates touch mapping and says so when speech or touch mode moves.
+void android_speech_refresh(bool announce) {
+	if (!system_is_mobile) return;
+	g_talkback_check.restart();
+	bool prev_tb = g_talkback_running;
+	g_talkback_running = talkback_is_running();
+	if (g_talkback_running != prev_tb) {
+		apply_touch_keymap(g_talkback_running);
+	}
+	bool now = speech_uses_talkback(g_speech_mode, g_talkback_running);
+	bool speech_changed = (now != g_android_talkback);
+	g_android_talkback = now;
+	if (announce) {
+		if (speech_changed) {
+			say(now ? "TalkBack is on. Swipe to move and double tap to choose." : "TalkBack is off. Speech uses the phone's own voice. Swipe to move, double tap to choose.", true);
+		} else if (g_talkback_running != prev_tb) {
+			say(g_talkback_running ? "TalkBack touch mode on." : "Direct touch mode on.", true);
+		}
+	}
+}
+
+void android_speech_setup() {
+	if (!system_is_mobile) return;
+	if (file_exists(android_speech_path())) {
+		string saved = file_get_contents(android_speech_path()).trim_whitespace();
+		// Version 1.2 saved "talkback" (its default) or "voice": both become
+		// Automatic, so nobody is left with TalkBack speech while TalkBack is off.
+		if (saved == "always_talkback") g_speech_mode = SPEECH_TALKBACK;
+		else if (saved == "always_voice") g_speech_mode = SPEECH_VOICE;
+		else g_speech_mode = SPEECH_AUTO;
+	}
+	@tts_default_text_processing_callback = android_speech_filter;
+	g_android_talkback = !speech_uses_talkback(g_speech_mode, talkback_is_running());
+	android_speech_refresh(false);
+}
+
+void set_speech_mode(int mode) {
+	g_speech_mode = mode;
+	string word = (mode == SPEECH_TALKBACK) ? "always_talkback" : ((mode == SPEECH_VOICE) ? "always_voice" : "auto");
+	file_put_contents(android_speech_path(), word);
+	g_android_talkback = !speech_uses_talkback(g_speech_mode, talkback_is_running());
+	android_speech_refresh(false);
+	if (!g_android_talkback) screen_reader_speak("Speech: " + speech_mode_name(mode), true);
+	say("Speech: " + speech_mode_name(mode), true);
+}
+
+// Three-finger double tap or F12: Automatic, then always TalkBack, then
+// always the phone's own voice, then back to Automatic.
+void android_speech_toggle() {
+	if (!system_is_mobile) {
+		say("Speech always goes through your screen reader on this computer.", true);
+		return;
+	}
+	set_speech_mode((g_speech_mode + 1) % 3);
+}
+
+// Spoken once at the start on a phone.
+string android_start_hint() {
+	if (!system_is_mobile) return "";
+	if (g_talkback_running) return "TalkBack is on. Swipe to move through choices and double tap to choose. Press Back to go back.";
+	return "Swipe to move through choices and double tap to choose. Press Back to go back.";
+}
+
+void touch_setup() {
+	android_speech_setup();
+	if (g_touch_ready) return;
+	g_touch_ready = true;
+	dictionary map;
+	populate_touch_keymap(@map, g_talkback_running);
+	@g_touch_iface = touch_keyboard_interface(g_touch, map);
+	g_touch.add_touch_interface(g_touch_iface);
+}
+
+bool g_back_escape_down = false;
+
+void touch_release_simulated_keys() {
+	if (g_back_escape_down) {
+		simulate_key_up(KEY_ESCAPE);
+		g_back_escape_down = false;
+	}
+	if (g_menu_sim_key != 0) {
+		simulate_key_up(g_menu_sim_key);
+		g_menu_sim_key = 0;
+	}
+}
+
+// Called on every step of the game and of every menu.
+void touch_monitor() {
+	if (!g_touch_ready) return;
+	if (g_touch.current_finger_count > 0) g_last_input_ms = ticks();
+	// On a computer, phone-style gestures run only if chosen in Settings;
+	// otherwise the touch screen is tapped directly (src/view.nvgt).
+	if (system_is_mobile || g_touch_mode == TOUCH_MODE_GESTURES) g_touch.monitor();
+	if (g_touch.current_finger_count > 0 || key_down(KEY_UP) || key_down(KEY_DOWN) || key_down(KEY_RETURN) || key_down(KEY_ESCAPE) || key_down(KEY_AC_BACK)) {
+		g_last_input_ms = ticks();
+	}
+	if (key_pressed(KEY_F12)) android_speech_toggle();
+	if (system_is_mobile && g_talkback_check.elapsed > 1000) android_speech_refresh(true);
+}
+
+// The Android Back button works like Escape: pause, or go back in a menu.
+bool back_pressed() {
+	return key_pressed(KEY_ESCAPE) || key_pressed(KEY_AC_BACK);
+}

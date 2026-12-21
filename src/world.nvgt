@@ -1,0 +1,1022 @@
+// Paw Haven: the pets, eggs, needs, places, shops and saving.
+// Nothing here draws or plays sound; it sends events that the sound and
+// picture code turn into what the player hears and sees.
+
+// ---- Small helpers ----
+
+int ph_clampi(int v, int lo, int hi) {
+	if (v < lo) return lo;
+	if (v > hi) return hi;
+	return v;
+}
+
+int ph_round(float v) {
+	return int(round(double(v), 0));
+}
+
+// Days since 1 January 1970 for a calendar date (for the daily gift).
+int day_number(int y, int m, int d) {
+	y -= (m <= 2) ? 1 : 0;
+	int era = (y >= 0 ? y : y - 399) / 400;
+	int yoe = y - era * 400;
+	int mp = (m + 9) % 12;
+	int doy = (153 * mp + 2) / 5 + d - 1;
+	int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	return era * 146097 + doe - 719468;
+}
+
+int today_number() {
+	datetime d;
+	return day_number(d.year, d.month, d.day);
+}
+
+// ---- Rarity ----
+
+const int RAR_COMMON = 0;
+const int RAR_UNCOMMON = 1;
+const int RAR_RARE = 2;
+const int RAR_ULTRA = 3;
+const int RAR_LEGENDARY = 4;
+
+string rarity_name(int r) {
+	if (r == RAR_UNCOMMON) return "Uncommon";
+	if (r == RAR_RARE) return "Rare";
+	if (r == RAR_ULTRA) return "Ultra-Rare";
+	if (r == RAR_LEGENDARY) return "Legendary";
+	return "Common";
+}
+
+// ---- Species ----
+// voice: which kind of sound the pet makes.
+const int VOICE_DOG = 0;
+const int VOICE_CAT = 1;
+const int VOICE_SMALL = 2;
+const int VOICE_BIRD = 3;
+const int VOICE_WATER = 4;
+const int VOICE_BIG = 5;
+
+// shape: how it is drawn. 0 round ears, 1 pointed ears, 2 long ears,
+// 3 beak and wings, 4 fins, 5 antlers or horns.
+class Species {
+	string name;
+	int rarity;
+	int voice;
+	int shape;
+	uint r;
+	uint g;
+	uint b;
+
+	Species() {}
+	Species(string n, int rar, int v, int sh, uint cr, uint cg, uint cb) {
+		name = n; rarity = rar; voice = v; shape = sh; r = cr; g = cg; b = cb;
+	}
+}
+
+Species@[] g_species;
+
+class EggType {
+	string name;
+	int price;
+	int[] pool; // species indexes, one per rarity from common to legendary (two commons)
+	uint r;
+	uint g;
+	uint b;
+}
+
+EggType@[] g_eggs;
+const int EGG_STARTER = 0;
+
+int add_species(string n, int rar, int v, int sh, uint cr, uint cg, uint cb) {
+	Species@ s = Species(n, rar, v, sh, cr, cg, cb);
+	g_species.insert_last(s);
+	return int(g_species.length()) - 1;
+}
+
+void add_egg(string name, int price, uint r, uint g, uint b, int[]@ pool) {
+	EggType e;
+	e.name = name;
+	e.price = price;
+	e.r = r; e.g = g; e.b = b;
+	e.pool = pool;
+	g_eggs.insert_last(e);
+}
+
+void init_catalog() {
+	if (g_species.length() > 0) return;
+	// Starter Egg
+	int puppy = add_species("Puppy", RAR_COMMON, VOICE_DOG, 0, 205, 150, 90);
+	int kitten = add_species("Kitten", RAR_COMMON, VOICE_CAT, 1, 240, 170, 80);
+	int bunny = add_species("Bunny", RAR_UNCOMMON, VOICE_SMALL, 2, 235, 235, 235);
+	int hamster = add_species("Hamster", RAR_RARE, VOICE_SMALL, 0, 225, 175, 120);
+	int fox = add_species("Fox", RAR_ULTRA, VOICE_DOG, 1, 235, 110, 40);
+	int moon_wolf = add_species("Moonlight Wolf", RAR_LEGENDARY, VOICE_DOG, 1, 150, 160, 220);
+	// Meadow Egg
+	int lamb = add_species("Lamb", RAR_COMMON, VOICE_SMALL, 0, 245, 240, 225);
+	int duckling = add_species("Duckling", RAR_COMMON, VOICE_BIRD, 3, 250, 220, 60);
+	int hedgehog = add_species("Hedgehog", RAR_UNCOMMON, VOICE_SMALL, 0, 140, 110, 80);
+	int deer = add_species("Deer", RAR_RARE, VOICE_BIG, 5, 180, 120, 70);
+	int badger = add_species("Honey Badger", RAR_ULTRA, VOICE_BIG, 0, 90, 90, 90);
+	int clover_stag = add_species("Clover Stag", RAR_LEGENDARY, VOICE_BIG, 5, 80, 200, 110);
+	// Ocean Egg
+	int crab = add_species("Crab", RAR_COMMON, VOICE_WATER, 4, 230, 80, 60);
+	int seal = add_species("Seal", RAR_COMMON, VOICE_WATER, 4, 160, 170, 180);
+	int otter = add_species("Otter", RAR_UNCOMMON, VOICE_WATER, 0, 130, 90, 60);
+	int turtle = add_species("Sea Turtle", RAR_RARE, VOICE_WATER, 4, 70, 160, 100);
+	int manta = add_species("Manta Ray", RAR_ULTRA, VOICE_WATER, 4, 60, 80, 140);
+	int pearl_whale = add_species("Pearl Whale", RAR_LEGENDARY, VOICE_WATER, 4, 200, 225, 245);
+	// Sky Egg
+	int sparrow = add_species("Sparrow", RAR_COMMON, VOICE_BIRD, 3, 160, 120, 90);
+	int pigeon = add_species("Pigeon", RAR_COMMON, VOICE_BIRD, 3, 150, 150, 165);
+	int hummingbird = add_species("Hummingbird", RAR_UNCOMMON, VOICE_BIRD, 3, 60, 200, 150);
+	int hawk = add_species("Hawk", RAR_RARE, VOICE_BIRD, 3, 150, 100, 60);
+	int flamingo = add_species("Flamingo", RAR_ULTRA, VOICE_BIRD, 3, 250, 130, 170);
+	int comet_hawk = add_species("Comet Hawk", RAR_LEGENDARY, VOICE_BIRD, 3, 255, 200, 90);
+
+	int[] starter = {puppy, kitten, bunny, hamster, fox, moon_wolf};
+	int[] meadow = {lamb, duckling, hedgehog, deer, badger, clover_stag};
+	int[] ocean = {crab, seal, otter, turtle, manta, pearl_whale};
+	int[] sky = {sparrow, pigeon, hummingbird, hawk, flamingo, comet_hawk};
+	add_egg("Starter Egg", 0, 250, 240, 200, starter);
+	add_egg("Meadow Egg", 400, 140, 210, 110, meadow);
+	add_egg("Ocean Egg", 750, 90, 160, 230, ocean);
+	add_egg("Sky Egg", 1450, 200, 220, 255, sky);
+}
+
+// Picks a pet from an egg: commons 45 percent (split over two), uncommon 30,
+// rare 15, ultra-rare 8, legendary 2.
+int roll_egg(int egg) {
+	EggType@ e = g_eggs[egg];
+	int r = random(1, 100);
+	if (r <= 2) return e.pool[5];
+	if (r <= 10) return e.pool[4];
+	if (r <= 25) return e.pool[3];
+	if (r <= 55) return e.pool[2];
+	if (r <= 78) return e.pool[1];
+	return e.pool[0];
+}
+
+// ---- Ages and glow ----
+
+const int AGE_COUNT = 6;
+string age_name(int a) {
+	if (a == 0) return "Baby";
+	if (a == 1) return "Kid";
+	if (a == 2) return "Junior";
+	if (a == 3) return "Teen";
+	if (a == 4) return "Adult";
+	return "Grown";
+}
+
+// Tasks needed to reach the next age.
+int tasks_to_grow(int age) {
+	return age + 2;
+}
+
+string glow_name(int glow) {
+	if (glow == 1) return "Glow ";
+	if (glow >= 2) return "Starlight ";
+	return "";
+}
+
+// ---- Needs ----
+
+const int NEED_NONE = 0;
+const int NEED_HUNGRY = 1;
+const int NEED_THIRSTY = 2;
+const int NEED_SLEEPY = 3;
+const int NEED_DIRTY = 4;
+const int NEED_BORED = 5;
+const int NEED_SCHOOL = 6;
+const int NEED_SICK = 7;
+const int NEED_CAMPING = 8;
+const int NEED_COUNT = 9;
+
+string need_name(int n) {
+	if (n == NEED_HUNGRY) return "hungry";
+	if (n == NEED_THIRSTY) return "thirsty";
+	if (n == NEED_SLEEPY) return "sleepy";
+	if (n == NEED_DIRTY) return "dirty";
+	if (n == NEED_BORED) return "bored";
+	if (n == NEED_SCHOOL) return "wants to go to school";
+	if (n == NEED_SICK) return "feeling sick";
+	if (n == NEED_CAMPING) return "wants to go camping";
+	return "happy";
+}
+
+// What to do for a need, in words.
+string need_hint(int n) {
+	if (n == NEED_HUNGRY) return "Feed it some food, or fill the food bowl at home";
+	if (n == NEED_THIRSTY) return "Give it a drink, or fill the water bowl at home";
+	if (n == NEED_SLEEPY) return "Put it to bed at home, or sleep at the Campsite";
+	if (n == NEED_DIRTY) return "Give it a bath at home, or swim at the Splash Pool";
+	if (n == NEED_BORED) return "Play at the Park, or throw a Bouncy Ball";
+	if (n == NEED_SCHOOL) return "Go to the Pet School";
+	if (n == NEED_SICK) return "Go to the Vet Clinic";
+	if (n == NEED_CAMPING) return "Go to the Campsite";
+	return "";
+}
+
+int need_reward(int n) {
+	if (n == NEED_HUNGRY || n == NEED_THIRSTY) return 20;
+	if (n == NEED_SLEEPY || n == NEED_DIRTY || n == NEED_BORED) return 30;
+	return 40; // trips: school, clinic, camping
+}
+
+// ---- Places ----
+
+const int PLACE_HOME = 0;
+const int PLACE_TOWN = 1;
+const int PLACE_MARKET = 2;
+const int PLACE_FURNITURE = 3;
+const int PLACE_NURSERY = 4;
+const int PLACE_TOYS = 5;
+const int PLACE_TRADING = 6;
+const int PLACE_FOUNTAIN = 7;
+const int PLACE_PARK = 8;
+const int PLACE_POOL = 9;
+const int PLACE_CAMPSITE = 10;
+const int PLACE_SCHOOL = 11;
+const int PLACE_CLINIC = 12;
+const int PLACE_COUNT = 13;
+
+string place_name(int p) {
+	if (p == PLACE_HOME) return "Your House";
+	if (p == PLACE_TOWN) return "Town Square";
+	if (p == PLACE_MARKET) return "Food Market";
+	if (p == PLACE_FURNITURE) return "Furniture Store";
+	if (p == PLACE_NURSERY) return "Egg Nursery";
+	if (p == PLACE_TOYS) return "Toy and Potion Shop";
+	if (p == PLACE_TRADING) return "Trading Plaza";
+	if (p == PLACE_FOUNTAIN) return "Glow Fountain";
+	if (p == PLACE_PARK) return "Park";
+	if (p == PLACE_POOL) return "Splash Pool";
+	if (p == PLACE_CAMPSITE) return "Campsite";
+	if (p == PLACE_SCHOOL) return "Pet School";
+	if (p == PLACE_CLINIC) return "Vet Clinic";
+	return "Somewhere";
+}
+
+// Does this place take care of this need (by being there)?
+bool place_meets_need(int place, int need) {
+	if (need == NEED_SLEEPY) return place == PLACE_HOME || place == PLACE_CAMPSITE;
+	if (need == NEED_DIRTY) return place == PLACE_HOME || place == PLACE_POOL;
+	if (need == NEED_BORED) return place == PLACE_PARK;
+	if (need == NEED_SCHOOL) return place == PLACE_SCHOOL;
+	if (need == NEED_SICK) return place == PLACE_CLINIC;
+	if (need == NEED_CAMPING) return place == PLACE_CAMPSITE;
+	if (need == NEED_HUNGRY || need == NEED_THIRSTY) return place == PLACE_HOME; // free bowls
+	return false;
+}
+
+// What helping looks like there: "sleep in your bed".
+string place_task_words(int place, int need) {
+	if (need == NEED_SLEEPY) return (place == PLACE_HOME) ? "Put it to bed" : "Sleep in a tent";
+	if (need == NEED_DIRTY) return (place == PLACE_HOME) ? "Give it a bath" : "Go for a swim";
+	if (need == NEED_BORED) return "Play on the playground";
+	if (need == NEED_SCHOOL) return "Go to class";
+	if (need == NEED_SICK) return "See the vet";
+	if (need == NEED_CAMPING) return "Sit by the campfire";
+	if (need == NEED_HUNGRY) return "Fill the food bowl";
+	if (need == NEED_THIRSTY) return "Fill the water bowl";
+	return "Help";
+}
+
+// ---- Items ----
+
+const int ITEM_FOOD = 0;
+const int ITEM_DRINK = 1;
+const int ITEM_TOY = 2;
+const int ITEM_POTION = 3;
+
+const int POTION_RIDE = 0;
+const int POTION_FLY = 1;
+const int POTION_GROW = 2;
+
+class ItemType {
+	string name;
+	int kind;
+	int price;
+	int growth; // extra tasks of growth it gives
+	int potion;
+	int shop;   // which place sells it
+}
+
+ItemType@[] g_items;
+
+void add_item(string name, int kind, int price, int growth, int shop, int potion = -1) {
+	ItemType i;
+	i.name = name; i.kind = kind; i.price = price; i.growth = growth; i.shop = shop; i.potion = potion;
+	g_items.insert_last(i);
+}
+
+class FurnitureType {
+	string name;
+	int price;
+	int cozy;
+	uint r;
+	uint g;
+	uint b;
+}
+
+FurnitureType@[] g_furniture;
+
+void add_furniture(string name, int price, int cozy, uint r, uint g, uint b) {
+	FurnitureType f;
+	f.name = name; f.price = price; f.cozy = cozy; f.r = r; f.g = g; f.b = b;
+	g_furniture.insert_last(f);
+}
+
+void init_items() {
+	if (g_items.length() > 0) return;
+	add_item("Apple", ITEM_FOOD, 5, 0, PLACE_MARKET);
+	add_item("Sandwich", ITEM_FOOD, 15, 0, PLACE_MARKET);
+	add_item("Pet Treat", ITEM_FOOD, 40, 1, PLACE_MARKET);
+	add_item("Water Bottle", ITEM_DRINK, 5, 0, PLACE_MARKET);
+	add_item("Berry Smoothie", ITEM_DRINK, 35, 1, PLACE_MARKET);
+	add_item("Bouncy Ball", ITEM_TOY, 60, 0, PLACE_TOYS);
+	add_item("Ride Potion", ITEM_POTION, 900, 0, PLACE_TOYS, POTION_RIDE);
+	add_item("Fly Potion", ITEM_POTION, 1400, 0, PLACE_TOYS, POTION_FLY);
+	add_item("Grow-Up Potion", ITEM_POTION, 2500, 0, PLACE_TOYS, POTION_GROW);
+
+	add_furniture("Potted Plant", 30, 1, 70, 160, 70);
+	add_furniture("Cozy Rug", 45, 1, 190, 80, 80);
+	add_furniture("Floor Lamp", 70, 2, 250, 230, 140);
+	add_furniture("Bookshelf", 130, 3, 140, 95, 55);
+	add_furniture("Comfy Sofa", 220, 4, 90, 120, 200);
+	add_furniture("Fish Tank", 380, 6, 80, 180, 230);
+	add_furniture("Big TV", 550, 8, 40, 40, 50);
+	add_furniture("Fireplace", 800, 10, 210, 100, 50);
+	add_furniture("Grand Piano", 1300, 14, 30, 30, 30);
+	add_furniture("Crystal Chandelier", 2200, 20, 220, 240, 255);
+}
+
+// ---- Pets ----
+
+class Pet {
+	int id = 0;
+	int species = -1;  // -1 while it is still an egg
+	int egg = EGG_STARTER;
+	int age = 0;
+	int xp = 0;        // tasks done toward the next age (or toward hatching)
+	int glow = 0;      // 0 normal, 1 Glow, 2 Starlight
+	bool ride = false;
+	bool fly = false;
+	int need = NEED_NONE;
+	float need_timer = 6.0;
+	int last_need = NEED_NONE;
+
+	bool is_egg() {
+		return species < 0;
+	}
+
+	int hatch_tasks() {
+		return (egg == EGG_STARTER) ? 2 : 3;
+	}
+
+	string name() {
+		if (is_egg()) return g_eggs[egg].name;
+		return glow_name(glow) + g_species[species].name;
+	}
+
+	// "Kid Glow Fox, Ultra-Rare, can ride"
+	string describe() {
+		if (is_egg()) return name() + ", " + xp + " of " + hatch_tasks() + " tasks to hatch";
+		string s = age_name(age) + " " + name() + ", " + rarity_name(g_species[species].rarity);
+		if (fly) s += ", can fly";
+		else if (ride) s += ", can ride";
+		return s;
+	}
+
+	// How much traders think it is worth.
+	int value() {
+		if (is_egg()) return g_eggs[egg].price / 50 + 2;
+		int[] base = {2, 5, 12, 30, 90};
+		int v = base[g_species[species].rarity];
+		if (glow == 1) v *= 4;
+		else if (glow >= 2) v *= 16;
+		v += v * age / 10;
+		if (ride) v += 6;
+		if (fly) v += 10;
+		return v;
+	}
+}
+
+// ---- Events (for sounds, speech and pictures) ----
+
+const int EV_NEED = 1;        // pet asks for something
+const int EV_TASK_START = 2;
+const int EV_TASK_DONE = 3;   // val: money earned
+const int EV_GROW = 4;
+const int EV_HATCH = 5;
+const int EV_TRAVEL = 6;      // val: 0 walk, 1 ride, 2 fly
+const int EV_ARRIVE = 7;
+const int EV_BUY = 8;
+const int EV_NO_MONEY = 9;
+const int EV_GLOW = 10;
+const int EV_TRADE = 11;
+const int EV_GIFT = 12;
+const int EV_INFO = 13;       // plain message
+const int EV_EAT = 14;
+const int EV_DRINK = 15;
+const int EV_PLAY = 16;
+const int EV_POTION = 17;
+
+class WorldEvent {
+	int type;
+	int val;
+	string text;
+	WorldEvent() {}
+	WorldEvent(int t, int v, string s) { type = t; val = v; text = s; }
+}
+
+// ---- Trading ----
+
+class TradeOffer {
+	string trader;
+	int want_pet;     // id of your pet they want
+	Pet gives;
+	bool done = false;
+}
+
+// ---- The world ----
+
+const float TASK_TIME = 6.0;
+
+class World {
+	int money = 0;
+	int place = PLACE_HOME;
+	Pet@[] pets;
+	int companion = -1;     // id of the pet or egg with you
+	int next_id = 1;
+	int[] item_counts;
+	bool[] furniture_owned;
+	bool starter_given = false;
+	int gift_day = -1;      // last day the daily gift was taken
+	int gift_streak = 0;
+	int tasks_done = 0;
+
+	// What is happening now.
+	int task_need = NEED_NONE; // a task in progress at this place
+	float task_timer = 0.0;
+	int travel_to = -1;
+	float travel_timer = 0.0;
+	float play_time = 0.0;
+	TradeOffer@[] offers;
+	string save_path = "";
+	WorldEvent@[] events;
+
+	World() {
+		init_catalog();
+		init_items();
+		item_counts.resize(g_items.length());
+		furniture_owned.resize(g_furniture.length());
+	}
+
+	void emit(int t, int v = 0, string s = "") {
+		events.insert_last(WorldEvent(t, v, s));
+	}
+
+	WorldEvent@[] take_events() {
+		WorldEvent@[] c = events;
+		events.resize(0);
+		return c;
+	}
+
+	// A brand-new game: some money and a free Starter Egg.
+	void new_game() {
+		money = 300;
+		place = PLACE_HOME;
+		pets.resize(0);
+		companion = -1;
+		next_id = 1;
+		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
+		for (uint i = 0; i < furniture_owned.length(); i++) furniture_owned[i] = false;
+		item_counts[0] = 3; // three apples
+		item_counts[3] = 3; // three water bottles
+		Pet@ egg = add_pet_egg(EGG_STARTER);
+		companion = egg.id;
+		starter_given = true;
+		gift_day = -1;
+		gift_streak = 0;
+		tasks_done = 0;
+		task_need = NEED_NONE;
+		travel_to = -1;
+	}
+
+	Pet@ add_pet_egg(int egg) {
+		Pet p;
+		p.id = next_id++;
+		p.species = -1;
+		p.egg = egg;
+		pets.insert_last(p);
+		return p;
+	}
+
+	Pet@ add_pet(int species, int age = 0, int glow = 0) {
+		Pet p;
+		p.id = next_id++;
+		p.species = species;
+		p.age = age;
+		p.glow = glow;
+		pets.insert_last(p);
+		return p;
+	}
+
+	Pet@ find_pet(int id) {
+		for (uint i = 0; i < pets.length(); i++) {
+			if (pets[i].id == id) return pets[i];
+		}
+		return null;
+	}
+
+	Pet@ current() {
+		return find_pet(companion);
+	}
+
+	bool remove_pet(int id) {
+		for (uint i = 0; i < pets.length(); i++) {
+			if (pets[i].id == id) {
+				pets.remove_at(i);
+				if (companion == id) companion = -1;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	int count_hatched() {
+		int c = 0;
+		for (uint i = 0; i < pets.length(); i++) if (!pets[i].is_egg()) c++;
+		return c;
+	}
+
+	// Takes a pet or egg out of your backpack to be with you.
+	bool choose_companion(int id) {
+		Pet@ p = find_pet(id);
+		if (@p == null) return false;
+		companion = id;
+		task_need = NEED_NONE;
+		if (p.need == NEED_NONE && p.need_timer > 8.0) p.need_timer = 8.0;
+		emit(EV_INFO, 0, p.name() + " is with you now.");
+		return true;
+	}
+
+	int coziness() {
+		int c = 0;
+		for (uint i = 0; i < furniture_owned.length(); i++) {
+			if (furniture_owned[i]) c += g_furniture[i].cozy;
+		}
+		return c;
+	}
+
+	// Extra money for each task done at home, from your furniture.
+	int home_bonus() {
+		return coziness() / 2;
+	}
+
+	// ---- Needs and tasks ----
+
+	void pick_need(Pet@ p) {
+		int n = random(1, NEED_COUNT - 1);
+		if (n == p.last_need) n = (n % (NEED_COUNT - 1)) + 1;
+		p.need = n;
+		p.last_need = n;
+		emit(EV_NEED, n, p.name() + " is " + need_name(n) + ". " + need_hint(n) + ".");
+	}
+
+	// The pet's need is met: money, growth, maybe a new age or a hatching.
+	void complete_need(int extra_growth = 0) {
+		Pet@ p = current();
+		if (@p == null || p.need == NEED_NONE) return;
+		int n = p.need;
+		int earned = need_reward(n);
+		if (place == PLACE_HOME && place_meets_need(PLACE_HOME, n)) earned += home_bonus();
+		if (!p.is_egg() && p.glow > 0) earned += earned / 2;
+		money += earned;
+		tasks_done++;
+		p.need = NEED_NONE;
+		p.need_timer = float(random(20, 35));
+		task_need = NEED_NONE;
+		emit(EV_TASK_DONE, earned, "Done! Plus " + earned + " coins. You have " + money + ".");
+		add_growth(p, 1 + extra_growth);
+	}
+
+	void add_growth(Pet@ p, int amount) {
+		p.xp += amount;
+		if (p.is_egg()) {
+			if (p.xp >= p.hatch_tasks()) hatch(p);
+			return;
+		}
+		while (p.age < AGE_COUNT - 1 && p.xp >= tasks_to_grow(p.age)) {
+			p.xp -= tasks_to_grow(p.age);
+			p.age++;
+			emit(EV_GROW, p.age, p.name() + " grew up! Now " + age_name(p.age) + ".");
+		}
+		if (p.age >= AGE_COUNT - 1) p.xp = 0;
+	}
+
+	void hatch(Pet@ p) {
+		int egg = p.egg;
+		p.species = roll_egg(egg);
+		p.age = 0;
+		p.xp = 0;
+		p.need = NEED_NONE;
+		p.need_timer = 10.0;
+		Species@ s = g_species[p.species];
+		emit(EV_HATCH, p.species, "Your " + g_eggs[egg].name + " hatched! It is a " + rarity_name(s.rarity) + " " + s.name + "!");
+	}
+
+	// Starts helping the pet at this place (bed, bath, playground, class...).
+	bool start_place_task() {
+		Pet@ p = current();
+		if (@p == null || p.need == NEED_NONE || task_need != NEED_NONE) return false;
+		if (!place_meets_need(place, p.need)) return false;
+		task_need = p.need;
+		task_timer = TASK_TIME;
+		emit(EV_TASK_START, p.need, place_task_words(place, p.need) + "...");
+		return true;
+	}
+
+	// Uses something from your backpack.
+	bool use_item(int item) {
+		if (item < 0 || item >= int(g_items.length()) || item_counts[item] <= 0) return false;
+		ItemType@ it = g_items[item];
+		Pet@ p = current();
+		if (it.kind == ITEM_POTION) return use_potion(item);
+		if (@p == null) return false;
+		if (it.kind == ITEM_FOOD) {
+			if (p.need != NEED_HUNGRY) {
+				emit(EV_INFO, 0, p.name() + " is not hungry right now.");
+				return false;
+			}
+			item_counts[item]--;
+			emit(EV_EAT, item, "Yum, " + it.name + ".");
+			complete_need(it.growth);
+			return true;
+		}
+		if (it.kind == ITEM_DRINK) {
+			if (p.need != NEED_THIRSTY) {
+				emit(EV_INFO, 0, p.name() + " is not thirsty right now.");
+				return false;
+			}
+			item_counts[item]--;
+			emit(EV_DRINK, item, "Slurp, " + it.name + ".");
+			complete_need(it.growth);
+			return true;
+		}
+		if (it.kind == ITEM_TOY) {
+			// A ball is not used up.
+			if (p.need != NEED_BORED) {
+				emit(EV_PLAY, 0, "You throw the ball. " + p.name() + " fetches it.");
+				return true;
+			}
+			emit(EV_PLAY, 1, "You throw the ball, and " + p.name() + " loves it.");
+			complete_need();
+			return true;
+		}
+		return false;
+	}
+
+	bool use_potion(int item) {
+		Pet@ p = current();
+		ItemType@ it = g_items[item];
+		if (@p == null || p.is_egg()) {
+			emit(EV_INFO, 0, "Potions are for hatched pets. Choose a pet first.");
+			return false;
+		}
+		if (it.potion == POTION_RIDE) {
+			if (p.ride) { emit(EV_INFO, 0, p.name() + " can already be ridden."); return false; }
+			p.ride = true;
+		} else if (it.potion == POTION_FLY) {
+			if (p.fly) { emit(EV_INFO, 0, p.name() + " can already fly."); return false; }
+			p.fly = true;
+		} else if (it.potion == POTION_GROW) {
+			if (p.age >= AGE_COUNT - 1) { emit(EV_INFO, 0, p.name() + " is already grown."); return false; }
+			p.age = AGE_COUNT - 1;
+			p.xp = 0;
+		}
+		item_counts[item]--;
+		string what = (it.potion == POTION_RIDE) ? "You can ride " + p.name() + " now. Travel is faster."
+			: (it.potion == POTION_FLY) ? p.name() + " can fly now! You fly everywhere in a moment."
+			: p.name() + " is fully grown!";
+		emit(EV_POTION, it.potion, what);
+		return true;
+	}
+
+	// ---- Shops ----
+
+	bool buy_item(int item, int count = 1) {
+		ItemType@ it = g_items[item];
+		int cost = it.price * count;
+		if (money < cost) {
+			emit(EV_NO_MONEY, cost, "Not enough coins. " + it.name + " costs " + cost + ", you have " + money + ".");
+			return false;
+		}
+		money -= cost;
+		item_counts[item] += count;
+		emit(EV_BUY, cost, "Bought " + (count > 1 ? count + " " : "") + it.name + ". You have " + money + " coins.");
+		return true;
+	}
+
+	bool buy_furniture(int f) {
+		FurnitureType@ ft = g_furniture[f];
+		if (furniture_owned[f]) {
+			emit(EV_INFO, 0, "You already have the " + ft.name + ".");
+			return false;
+		}
+		if (money < ft.price) {
+			emit(EV_NO_MONEY, ft.price, "Not enough coins. The " + ft.name + " costs " + ft.price + ", you have " + money + ".");
+			return false;
+		}
+		money -= ft.price;
+		furniture_owned[f] = true;
+		emit(EV_BUY, ft.price, "The " + ft.name + " is in your house now. Home tasks give " + home_bonus() + " extra coins.");
+		return true;
+	}
+
+	bool buy_egg(int egg) {
+		if (egg == EGG_STARTER) return false;
+		EggType@ e = g_eggs[egg];
+		if (money < e.price) {
+			emit(EV_NO_MONEY, e.price, "Not enough coins. The " + e.name + " costs " + e.price + ", you have " + money + ".");
+			return false;
+		}
+		money -= e.price;
+		Pet@ p = add_pet_egg(egg);
+		emit(EV_BUY, e.price, "You got a " + e.name + ". It is in your backpack. Choose it to carry it and help it hatch.");
+		return true;
+	}
+
+	// ---- Travel ----
+
+	float travel_time() {
+		Pet@ p = current();
+		if (@p != null && p.fly) return 0.4;
+		if (@p != null && p.ride) return 1.0;
+		return 2.0;
+	}
+
+	bool go_to(int to) {
+		if (to == place || travel_to >= 0) return false;
+		travel_to = to;
+		travel_timer = travel_time();
+		task_need = NEED_NONE; // leaving stops a task
+		Pet@ p = current();
+		int how = (@p != null && p.fly) ? 2 : ((@p != null && p.ride) ? 1 : 0);
+		string verb = (how == 2) ? "Flying" : ((how == 1) ? "Riding" : "Walking");
+		emit(EV_TRAVEL, how, verb + " to the " + place_name(to) + ".");
+		return true;
+	}
+
+	// ---- Glow Fountain ----
+
+	// How many grown pets of this species and glow you have.
+	int count_grown(int species, int glow) {
+		int c = 0;
+		for (uint i = 0; i < pets.length(); i++) {
+			Pet@ p = pets[i];
+			if (!p.is_egg() && p.species == species && p.glow == glow && p.age >= AGE_COUNT - 1) c++;
+		}
+		return c;
+	}
+
+	// Four grown pets of the same kind become one Baby Glow pet (or four
+	// grown Glow pets become a Starlight pet).
+	bool make_glow(int species, int glow) {
+		if (glow >= 2 || count_grown(species, glow) < 4) return false;
+		bool had_companion = false;
+		int removed = 0;
+		for (int i = int(pets.length()) - 1; i >= 0 && removed < 4; i--) {
+			Pet@ p = pets[i];
+			if (!p.is_egg() && p.species == species && p.glow == glow && p.age >= AGE_COUNT - 1) {
+				if (p.id == companion) had_companion = true;
+				pets.remove_at(i);
+				removed++;
+			}
+		}
+		Pet@ n = add_pet(species, 0, glow + 1);
+		if (had_companion) companion = n.id;
+		emit(EV_GLOW, glow + 1, "The fountain sparkles! You made a " + n.name() + ".");
+		return true;
+	}
+
+	// ---- Trading Plaza ----
+
+	void make_offers() {
+		offers.resize(0);
+		string[] traders = {"Maya", "Leo", "Priya", "Sam", "Noor", "Jules", "Kai", "Rosa"};
+		int[] hatched;
+		for (uint i = 0; i < pets.length(); i++) if (!pets[i].is_egg()) hatched.insert_last(pets[i].id);
+		if (hatched.length() == 0) return;
+		for (int k = 0; k < 3; k++) {
+			TradeOffer o;
+			o.trader = traders[random(0, traders.length() - 1)];
+			o.want_pet = hatched[random(0, hatched.length() - 1)];
+			Pet@ want = find_pet(o.want_pet);
+			// Offer something worth somewhere between half and twice as much.
+			int target = want.value();
+			int best = -1;
+			int best_diff = 999999;
+			for (int tries = 0; tries < 12; tries++) {
+				int sp = random(0, g_species.length() - 1);
+				int[] base = {2, 5, 12, 30, 90};
+				int v = base[g_species[sp].rarity];
+				int aim = target * random(50, 200) / 100;
+				int diff = (v > aim) ? v - aim : aim - v;
+				if (diff < best_diff && sp != want.species) {
+					best_diff = diff;
+					best = sp;
+				}
+			}
+			if (best < 0) best = 0;
+			o.gives.species = best;
+			o.gives.age = random(0, AGE_COUNT - 1);
+			o.gives.glow = (random(1, 100) <= 8) ? 1 : 0;
+			offers.insert_last(o);
+		}
+	}
+
+	string deal_words(TradeOffer@ o) {
+		Pet@ want = find_pet(o.want_pet);
+		if (@want == null) return "";
+		float ratio = float(o.gives.value()) / float(want.value());
+		if (ratio >= 1.3) return "a good deal for you";
+		if (ratio <= 0.75) return "a bad deal for you";
+		return "a fair trade";
+	}
+
+	string describe_offer(TradeOffer@ o) {
+		Pet@ want = find_pet(o.want_pet);
+		if (@want == null || o.done) return o.trader + " has gone home.";
+		return o.trader + " offers a " + o.gives.describe() + " for your " + want.describe() + ". That is " + deal_words(o) + ".";
+	}
+
+	bool accept_offer(int index) {
+		if (index < 0 || index >= int(offers.length())) return false;
+		TradeOffer@ o = offers[index];
+		Pet@ want = find_pet(o.want_pet);
+		if (o.done || @want == null) return false;
+		if (count_hatched() <= 1 && pets.length() <= 1) {
+			emit(EV_INFO, 0, "You cannot trade away your only pet.");
+			return false;
+		}
+		bool was_companion = (want.id == companion);
+		string old_name = want.name();
+		remove_pet(want.id);
+		Pet@ n = add_pet(o.gives.species, o.gives.age, o.gives.glow);
+		if (was_companion) companion = n.id;
+		o.done = true;
+		emit(EV_TRADE, 0, "Traded your " + old_name + " for a " + n.describe() + ". Thanks, says " + o.trader + ".");
+		// The others may have wanted the pet that is gone.
+		for (uint i = 0; i < offers.length(); i++) {
+			if (find_pet(offers[i].want_pet) is null) offers[i].done = true;
+		}
+		return true;
+	}
+
+	// ---- Daily gift ----
+
+	bool gift_ready(int today) {
+		return gift_day != today;
+	}
+
+	// Coins grow with each day in a row; every seventh day it is a Meadow Egg.
+	bool take_gift(int today) {
+		if (!gift_ready(today)) return false;
+		if (gift_day == today - 1) gift_streak++;
+		else gift_streak = 1;
+		gift_day = today;
+		int day = ((gift_streak - 1) % 7) + 1;
+		if (day == 7) {
+			add_pet_egg(1);
+			emit(EV_GIFT, 0, "Day 7 gift: a Meadow Egg! It is in your backpack.");
+		} else {
+			int coins = 50 * day;
+			money += coins;
+			emit(EV_GIFT, coins, "Day " + day + " gift: " + coins + " coins! Come back tomorrow for more.");
+		}
+		return true;
+	}
+
+	// ---- Time passing ----
+
+	void update(float dt) {
+		if (dt <= 0.0) return;
+		play_time += dt;
+		if (travel_to >= 0) {
+			travel_timer -= dt;
+			if (travel_timer <= 0.0) {
+				place = travel_to;
+				travel_to = -1;
+				if (place == PLACE_TRADING) make_offers();
+				emit(EV_ARRIVE, place, "You are at the " + place_name(place) + ".");
+			}
+			return;
+		}
+		Pet@ p = current();
+		if (@p == null) return;
+		if (task_need != NEED_NONE) {
+			task_timer -= dt;
+			if (task_timer <= 0.0) complete_need();
+			return;
+		}
+		if (p.need == NEED_NONE) {
+			p.need_timer -= dt;
+			if (p.need_timer <= 0.0) pick_need(p);
+		}
+	}
+
+	// ---- Status in words ----
+
+	string status() {
+		Pet@ p = current();
+		string s = "At the " + place_name(place) + ". " + money + " coins.";
+		if (@p == null) return s + " No pet with you. Choose one from your backpack.";
+		s += " With you: " + p.describe() + ".";
+		if (!p.is_egg() && p.age < AGE_COUNT - 1) s += " " + p.xp + " of " + tasks_to_grow(p.age) + " tasks to grow up.";
+		if (task_need != NEED_NONE) s += " " + place_task_words(place, task_need) + ", almost done.";
+		else if (p.need != NEED_NONE) s += " It is " + need_name(p.need) + ". " + need_hint(p.need) + ".";
+		else s += " It is happy.";
+		return s;
+	}
+
+	// ---- Saving ----
+
+	string serialize() {
+		string s = "version=1\n";
+		s += "money=" + money + "\nplace=" + place + "\ncompanion=" + companion + "\nnext_id=" + next_id + "\n";
+		s += "starter_given=" + (starter_given ? 1 : 0) + "\ngift_day=" + gift_day + "\ngift_streak=" + gift_streak + "\ntasks_done=" + tasks_done + "\n";
+		for (uint i = 0; i < pets.length(); i++) {
+			Pet@ p = pets[i];
+			s += "pet=" + p.id + "," + p.species + "," + p.egg + "," + p.age + "," + p.xp + "," + p.glow + "," + (p.ride ? 1 : 0) + "," + (p.fly ? 1 : 0) + "\n";
+		}
+		for (uint i = 0; i < item_counts.length(); i++) {
+			if (item_counts[i] > 0) s += "item=" + i + "," + item_counts[i] + "\n";
+		}
+		for (uint i = 0; i < furniture_owned.length(); i++) {
+			if (furniture_owned[i]) s += "furniture=" + i + "\n";
+		}
+		return s;
+	}
+
+	bool deserialize(const string&in raw) {
+		if (raw.empty()) return false;
+		pets.resize(0);
+		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
+		for (uint i = 0; i < furniture_owned.length(); i++) furniture_owned[i] = false;
+		string[]@ lines = raw.split("\n");
+		for (uint i = 0; i < lines.length(); i++) {
+			string line = lines[i].trim_whitespace();
+			int eq = line.find("=");
+			if (eq <= 0) continue;
+			string k = line.substr(0, eq);
+			string v = line.substr(eq + 1);
+			if (k == "money") money = parse_int(v);
+			else if (k == "place") place = ph_clampi(parse_int(v), 0, PLACE_COUNT - 1);
+			else if (k == "companion") companion = parse_int(v);
+			else if (k == "next_id") next_id = parse_int(v);
+			else if (k == "starter_given") starter_given = (v == "1");
+			else if (k == "gift_day") gift_day = parse_int(v);
+			else if (k == "gift_streak") gift_streak = parse_int(v);
+			else if (k == "tasks_done") tasks_done = parse_int(v);
+			else if (k == "pet") {
+				string[]@ f = v.split(",");
+				if (f.length() < 8) continue;
+				Pet p;
+				p.id = parse_int(f[0]);
+				p.species = parse_int(f[1]);
+				p.egg = ph_clampi(parse_int(f[2]), 0, g_eggs.length() - 1);
+				if (p.species >= int(g_species.length())) p.species = -1;
+				p.age = ph_clampi(parse_int(f[3]), 0, AGE_COUNT - 1);
+				p.xp = parse_int(f[4]);
+				p.glow = ph_clampi(parse_int(f[5]), 0, 2);
+				p.ride = (f[6] == "1");
+				p.fly = (f[7] == "1");
+				p.need_timer = 8.0;
+				pets.insert_last(p);
+			} else if (k == "item") {
+				string[]@ f = v.split(",");
+				if (f.length() < 2) continue;
+				int idx = parse_int(f[0]);
+				if (idx >= 0 && idx < int(item_counts.length())) item_counts[idx] = parse_int(f[1]);
+			} else if (k == "furniture") {
+				int idx = parse_int(v);
+				if (idx >= 0 && idx < int(furniture_owned.length())) furniture_owned[idx] = true;
+			}
+		}
+		if (find_pet(companion) is null && pets.length() > 0) companion = pets[0].id;
+		task_need = NEED_NONE;
+		travel_to = -1;
+		return pets.length() > 0 || money > 0;
+	}
+
+	bool save() {
+		if (save_path.empty()) return false;
+		return file_put_contents(save_path, serialize());
+	}
+
+	bool load() {
+		if (save_path.empty() || !file_exists(save_path)) return false;
+		return deserialize(file_get_contents(save_path));
+	}
+}
