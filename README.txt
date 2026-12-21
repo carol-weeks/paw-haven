@@ -3,6 +3,7 @@ Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
 Primary owners: Joshua Hildebrand and Carol Weeks
+Also owners: Alexandra and Haley, Joshua's sisters
 
 HOW IT WORKS
 ------------
