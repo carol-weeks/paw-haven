@@ -41,7 +41,7 @@ const int RAR_LEGENDARY = 4;
 string rarity_name(int r) {
 	if (r == RAR_UNCOMMON) return "Uncommon";
 	if (r == RAR_RARE) return "Rare";
-	if (r == RAR_ULTRA) return "Ultra-Rare";
+	if (r == RAR_ULTRA) return "Epic";
 	if (r == RAR_LEGENDARY) return "Legendary";
 	return "Common";
 }
@@ -103,7 +103,7 @@ void add_egg(string name, int price, uint r, uint g, uint b, int[]@ pool) {
 
 void init_catalog() {
 	if (g_species.length() > 0) return;
-	// Starter Egg
+	// Welcome Egg
 	int puppy = add_species("Puppy", RAR_COMMON, VOICE_DOG, 0, 205, 150, 90);
 	int kitten = add_species("Kitten", RAR_COMMON, VOICE_CAT, 1, 240, 170, 80);
 	int bunny = add_species("Bunny", RAR_UNCOMMON, VOICE_SMALL, 2, 235, 235, 235);
@@ -136,7 +136,7 @@ void init_catalog() {
 	int[] meadow = {lamb, duckling, hedgehog, deer, badger, clover_stag};
 	int[] ocean = {crab, seal, otter, turtle, manta, pearl_whale};
 	int[] sky = {sparrow, pigeon, hummingbird, hawk, flamingo, comet_hawk};
-	add_egg("Starter Egg", 0, 250, 240, 200, starter);
+	add_egg("Welcome Egg", 0, 250, 240, 200, starter);
 	add_egg("Meadow Egg", 400, 140, 210, 110, meadow);
 	add_egg("Ocean Egg", 750, 90, 160, 230, ocean);
 	add_egg("Sky Egg", 1450, 200, 220, 255, sky);
@@ -155,16 +155,16 @@ int roll_egg(int egg) {
 	return e.pool[0];
 }
 
-// ---- Ages and glow ----
+// ---- Ages and ribbons ----
 
 const int AGE_COUNT = 6;
 string age_name(int a) {
-	if (a == 0) return "Baby";
-	if (a == 1) return "Kid";
-	if (a == 2) return "Junior";
-	if (a == 3) return "Teen";
-	if (a == 4) return "Adult";
-	return "Grown";
+	if (a == 0) return "Tiny";
+	if (a == 1) return "Little";
+	if (a == 2) return "Playful";
+	if (a == 3) return "Brave";
+	if (a == 4) return "Wise";
+	return "Elder";
 }
 
 // Tasks needed to reach the next age.
@@ -172,9 +172,13 @@ int tasks_to_grow(int age) {
 	return age + 2;
 }
 
-string glow_name(int glow) {
-	if (glow == 1) return "Glow ";
-	if (glow >= 2) return "Starlight ";
+// Elder pets that keep getting care win ribbons at the Pet Show.
+const int BLUE_RIBBON_CARE = 8;
+const int GOLD_RIBBON_CARE = 20;
+
+string ribbon_name(int ribbon) {
+	if (ribbon == 1) return "Blue Ribbon ";
+	if (ribbon >= 2) return "Gold Ribbon ";
 	return "";
 }
 
@@ -186,9 +190,9 @@ const int NEED_THIRSTY = 2;
 const int NEED_SLEEPY = 3;
 const int NEED_DIRTY = 4;
 const int NEED_BORED = 5;
-const int NEED_SCHOOL = 6;
+const int NEED_STORY = 6;
 const int NEED_SICK = 7;
-const int NEED_CAMPING = 8;
+const int NEED_STARS = 8;
 const int NEED_COUNT = 9;
 
 string need_name(int n) {
@@ -197,9 +201,9 @@ string need_name(int n) {
 	if (n == NEED_SLEEPY) return "sleepy";
 	if (n == NEED_DIRTY) return "dirty";
 	if (n == NEED_BORED) return "bored";
-	if (n == NEED_SCHOOL) return "wants to go to school";
+	if (n == NEED_STORY) return "wants a story";
 	if (n == NEED_SICK) return "feeling sick";
-	if (n == NEED_CAMPING) return "wants to go camping";
+	if (n == NEED_STARS) return "wants to see the stars";
 	return "happy";
 }
 
@@ -207,19 +211,19 @@ string need_name(int n) {
 string need_hint(int n) {
 	if (n == NEED_HUNGRY) return "Feed it some food, or fill the food bowl at home";
 	if (n == NEED_THIRSTY) return "Give it a drink, or fill the water bowl at home";
-	if (n == NEED_SLEEPY) return "Put it to bed at home, or sleep at the Campsite";
+	if (n == NEED_SLEEPY) return "Put it to bed at home, or nap at the Lighthouse";
 	if (n == NEED_DIRTY) return "Give it a bath at home, or swim at the Splash Pool";
 	if (n == NEED_BORED) return "Play at the Park, or throw a Bouncy Ball";
-	if (n == NEED_SCHOOL) return "Go to the Pet School";
+	if (n == NEED_STORY) return "Go to the Library for storytime";
 	if (n == NEED_SICK) return "Go to the Vet Clinic";
-	if (n == NEED_CAMPING) return "Go to the Campsite";
+	if (n == NEED_STARS) return "Go to the top of the Lighthouse";
 	return "";
 }
 
 int need_reward(int n) {
 	if (n == NEED_HUNGRY || n == NEED_THIRSTY) return 20;
 	if (n == NEED_SLEEPY || n == NEED_DIRTY || n == NEED_BORED) return 30;
-	return 40; // trips: school, clinic, camping
+	return 40; // trips: library, clinic, lighthouse
 }
 
 // ---- Places ----
@@ -231,11 +235,11 @@ const int PLACE_FURNITURE = 3;
 const int PLACE_NURSERY = 4;
 const int PLACE_TOYS = 5;
 const int PLACE_TRADING = 6;
-const int PLACE_FOUNTAIN = 7;
+const int PLACE_SHOW = 7;
 const int PLACE_PARK = 8;
 const int PLACE_POOL = 9;
-const int PLACE_CAMPSITE = 10;
-const int PLACE_SCHOOL = 11;
+const int PLACE_LIGHTHOUSE = 10;
+const int PLACE_LIBRARY = 11;
 const int PLACE_CLINIC = 12;
 const int PLACE_COUNT = 13;
 
@@ -245,37 +249,48 @@ string place_name(int p) {
 	if (p == PLACE_MARKET) return "Food Market";
 	if (p == PLACE_FURNITURE) return "Furniture Store";
 	if (p == PLACE_NURSERY) return "Egg Nursery";
-	if (p == PLACE_TOYS) return "Toy and Potion Shop";
+	if (p == PLACE_TOYS) return "Toy and Gear Shop";
 	if (p == PLACE_TRADING) return "Trading Plaza";
-	if (p == PLACE_FOUNTAIN) return "Glow Fountain";
+	if (p == PLACE_SHOW) return "Pet Show Ring";
 	if (p == PLACE_PARK) return "Park";
 	if (p == PLACE_POOL) return "Splash Pool";
-	if (p == PLACE_CAMPSITE) return "Campsite";
-	if (p == PLACE_SCHOOL) return "Pet School";
+	if (p == PLACE_LIGHTHOUSE) return "Lighthouse";
+	if (p == PLACE_LIBRARY) return "Library";
 	if (p == PLACE_CLINIC) return "Vet Clinic";
 	return "Somewhere";
 }
 
+// "your house" or "the Park", for use inside a sentence.
+string the_place(int p) {
+	if (p == PLACE_HOME) return "your house";
+	return "the " + place_name(p);
+}
+
+// "At your house" or "At the Park", to start a sentence.
+string at_place(int p) {
+	return "At " + the_place(p);
+}
+
 // Does this place take care of this need (by being there)?
 bool place_meets_need(int place, int need) {
-	if (need == NEED_SLEEPY) return place == PLACE_HOME || place == PLACE_CAMPSITE;
+	if (need == NEED_SLEEPY) return place == PLACE_HOME || place == PLACE_LIGHTHOUSE;
 	if (need == NEED_DIRTY) return place == PLACE_HOME || place == PLACE_POOL;
 	if (need == NEED_BORED) return place == PLACE_PARK;
-	if (need == NEED_SCHOOL) return place == PLACE_SCHOOL;
+	if (need == NEED_STORY) return place == PLACE_LIBRARY;
 	if (need == NEED_SICK) return place == PLACE_CLINIC;
-	if (need == NEED_CAMPING) return place == PLACE_CAMPSITE;
+	if (need == NEED_STARS) return place == PLACE_LIGHTHOUSE;
 	if (need == NEED_HUNGRY || need == NEED_THIRSTY) return place == PLACE_HOME; // free bowls
 	return false;
 }
 
 // What helping looks like there: "sleep in your bed".
 string place_task_words(int place, int need) {
-	if (need == NEED_SLEEPY) return (place == PLACE_HOME) ? "Put it to bed" : "Sleep in a tent";
+	if (need == NEED_SLEEPY) return (place == PLACE_HOME) ? "Put it to bed" : "Nap in the lighthouse hammock";
 	if (need == NEED_DIRTY) return (place == PLACE_HOME) ? "Give it a bath" : "Go for a swim";
 	if (need == NEED_BORED) return "Play on the playground";
-	if (need == NEED_SCHOOL) return "Go to class";
+	if (need == NEED_STORY) return "Listen to storytime";
 	if (need == NEED_SICK) return "See the vet";
-	if (need == NEED_CAMPING) return "Sit by the campfire";
+	if (need == NEED_STARS) return "Watch the stars from the top";
 	if (need == NEED_HUNGRY) return "Fill the food bowl";
 	if (need == NEED_THIRSTY) return "Fill the water bowl";
 	return "Help";
@@ -286,26 +301,25 @@ string place_task_words(int place, int need) {
 const int ITEM_FOOD = 0;
 const int ITEM_DRINK = 1;
 const int ITEM_TOY = 2;
-const int ITEM_POTION = 3;
+const int ITEM_GEAR = 3;   // kept once bought, used every time you travel
 
-const int POTION_RIDE = 0;
-const int POTION_FLY = 1;
-const int POTION_GROW = 2;
+const int GEAR_SCOOTER = 0;
+const int GEAR_SKATES = 1;
 
 class ItemType {
 	string name;
 	int kind;
 	int price;
 	int growth; // extra tasks of growth it gives
-	int potion;
+	int gear;   // which gear, for ITEM_GEAR
 	int shop;   // which place sells it
 }
 
 ItemType@[] g_items;
 
-void add_item(string name, int kind, int price, int growth, int shop, int potion = -1) {
+void add_item(string name, int kind, int price, int growth, int shop, int gear = -1) {
 	ItemType i;
-	i.name = name; i.kind = kind; i.price = price; i.growth = growth; i.shop = shop; i.potion = potion;
+	i.name = name; i.kind = kind; i.price = price; i.growth = growth; i.shop = shop; i.gear = gear;
 	g_items.insert_last(i);
 }
 
@@ -334,9 +348,9 @@ void init_items() {
 	add_item("Water Bottle", ITEM_DRINK, 5, 0, PLACE_MARKET);
 	add_item("Berry Smoothie", ITEM_DRINK, 35, 1, PLACE_MARKET);
 	add_item("Bouncy Ball", ITEM_TOY, 60, 0, PLACE_TOYS);
-	add_item("Ride Potion", ITEM_POTION, 900, 0, PLACE_TOYS, POTION_RIDE);
-	add_item("Fly Potion", ITEM_POTION, 1400, 0, PLACE_TOYS, POTION_FLY);
-	add_item("Grow-Up Potion", ITEM_POTION, 2500, 0, PLACE_TOYS, POTION_GROW);
+	add_item("Scooter", ITEM_GEAR, 900, 0, PLACE_TOYS, GEAR_SCOOTER);
+	add_item("Rocket Skates", ITEM_GEAR, 1400, 0, PLACE_TOYS, GEAR_SKATES);
+	add_item("Golden Carrot", ITEM_FOOD, 300, 3, PLACE_MARKET);
 
 	add_furniture("Potted Plant", 30, 1, 70, 160, 70);
 	add_furniture("Cozy Rug", 45, 1, 190, 80, 80);
@@ -350,6 +364,124 @@ void init_items() {
 	add_furniture("Crystal Chandelier", 2200, 20, 220, 240, 255);
 }
 
+string gear_words(int gear) {
+	if (gear == GEAR_SKATES) return "Rocket Skates take you anywhere almost at once.";
+	return "The Scooter makes every trip take half the time.";
+}
+
+// ---- Your character (avatar) ----
+
+const int AV_SKIN = 0;
+const int AV_HAIR = 1;
+const int AV_HAIR_COLOR = 2;
+const int AV_EYES = 3;
+const int AV_SHIRT = 4;
+const int AV_PANTS = 5;
+const int AV_HAT = 6;
+const int AV_GLASSES = 7;
+const int AV_PARTS = 8;
+
+// One thing you can change, its choices, and a color for each choice
+// (r, g, b packed as 0xRRGGBB; 0 where a choice has no color of its own).
+class AvatarPart {
+	string name;
+	string[] options;
+	uint[] colors;
+	AvatarPart() {}
+	AvatarPart(string n, string[]@ o, uint[]@ c) { name = n; options = o; colors = c; }
+}
+
+AvatarPart@[] g_avatar_parts;
+
+void init_avatar_parts() {
+	if (g_avatar_parts.length() > 0) return;
+	string[] o1 = {"Light", "Fair", "Medium", "Tan", "Brown", "Deep brown"};
+	uint[] c1 = {0xF8DCC4, 0xEDC29E, 0xD6A273, 0xB98153, 0x8D5A34, 0x5C3A21};
+	g_avatar_parts.insert_last(AvatarPart("Skin", o1, c1));
+	string[] o2 = {"Short", "Long", "Curly", "Ponytail", "Spiky", "Bun", "Bald"};
+	uint[] c2 = {0, 0, 0, 0, 0, 0, 0};
+	g_avatar_parts.insert_last(AvatarPart("Hair style", o2, c2));
+	string[] o3 = {"Black", "Brown", "Blonde", "Red", "Gray", "White", "Blue", "Pink"};
+	uint[] c3 = {0x1E1A18, 0x5A3A22, 0xE8C35A, 0xB6421E, 0x8C8C90, 0xF2F2F2, 0x3A6FE0, 0xF07AB8};
+	g_avatar_parts.insert_last(AvatarPart("Hair color", o3, c3));
+	string[] o4 = {"Brown", "Blue", "Green", "Hazel", "Gray"};
+	uint[] c4 = {0x5B3A1E, 0x3C7DD8, 0x3E9A4A, 0x8E7440, 0x7E8790};
+	g_avatar_parts.insert_last(AvatarPart("Eyes", o4, c4));
+	string[] o5 = {"Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink", "White", "Black"};
+	uint[] c5 = {0xD83A3A, 0xF08A2A, 0xF2D33A, 0x3FA34D, 0x3A78D8, 0x8A4FC8, 0xF07AB8, 0xF4F4F4, 0x26262A};
+	g_avatar_parts.insert_last(AvatarPart("Shirt", o5, c5));
+	string[] o6 = {"Blue jeans", "Black", "Khaki", "Gray", "Green", "Red"};
+	uint[] c6 = {0x34558C, 0x24242A, 0xC8B27E, 0x7A7A80, 0x4A6A3A, 0xA8302E};
+	g_avatar_parts.insert_last(AvatarPart("Pants", o6, c6));
+	string[] o7 = {"No hat", "Baseball cap", "Sun hat", "Beanie", "Crown", "Flower crown"};
+	uint[] c7 = {0, 0xD83A3A, 0xE8D29A, 0x3A78D8, 0xF2C230, 0xF07AB8};
+	g_avatar_parts.insert_last(AvatarPart("Hat", o7, c7));
+	string[] o8 = {"No glasses", "Round glasses", "Square glasses", "Sunglasses"};
+	uint[] c8 = {0, 0x202020, 0x202020, 0x101010};
+	g_avatar_parts.insert_last(AvatarPart("Glasses", o8, c8));
+}
+
+class Avatar {
+	int[] choice;
+
+	Avatar() {
+		reset();
+	}
+
+	void reset() {
+		choice.resize(AV_PARTS);
+		for (int i = 0; i < AV_PARTS; i++) choice[i] = 0;
+		choice[AV_SKIN] = 2;
+		choice[AV_HAIR_COLOR] = 1;
+		choice[AV_SHIRT] = 4;
+	}
+
+	int get(int part) {
+		init_avatar_parts();
+		if (part < 0 || part >= AV_PARTS) return 0;
+		return ph_clampi(choice[part], 0, int(g_avatar_parts[part].options.length()) - 1);
+	}
+
+	void set(int part, int value) {
+		init_avatar_parts();
+		if (part < 0 || part >= AV_PARTS) return;
+		choice[part] = ph_clampi(value, 0, int(g_avatar_parts[part].options.length()) - 1);
+	}
+
+	string option(int part) {
+		return g_avatar_parts[part].options[get(part)];
+	}
+
+	uint color(int part) {
+		return g_avatar_parts[part].colors[get(part)];
+	}
+
+	// "Medium skin, short brown hair, brown eyes, a blue shirt, blue jeans, no hat and no glasses."
+	string describe() {
+		init_avatar_parts();
+		string hair = (option(AV_HAIR) == "Bald") ? "no hair" : option(AV_HAIR).lower() + " " + option(AV_HAIR_COLOR).lower() + " hair";
+		if (option(AV_HAIR) == "Ponytail" || option(AV_HAIR) == "Bun") hair = option(AV_HAIR_COLOR).lower() + " hair in a " + option(AV_HAIR).lower();
+		string pants = option(AV_PANTS).lower();
+		if (pants != "blue jeans") pants += " pants";
+		string hat = (get(AV_HAT) == 0) ? "no hat" : "a " + option(AV_HAT).lower();
+		string glasses = (get(AV_GLASSES) == 0) ? "no glasses" : option(AV_GLASSES).lower();
+		return option(AV_SKIN) + " skin, " + hair + ", " + option(AV_EYES).lower() + " eyes, a " + option(AV_SHIRT).lower()
+			+ " shirt, " + pants + ", " + hat + " and " + glasses + ".";
+	}
+
+	string serialize() {
+		string s = "";
+		for (int i = 0; i < AV_PARTS; i++) s += (i > 0 ? "," : "") + get(i);
+		return s;
+	}
+
+	void deserialize(const string&in v) {
+		reset();
+		string[]@ f = v.split(",");
+		for (uint i = 0; i < f.length() && i < uint(AV_PARTS); i++) set(i, parse_int(f[i]));
+	}
+}
+
 // ---- Pets ----
 
 class Pet {
@@ -358,9 +490,8 @@ class Pet {
 	int egg = EGG_STARTER;
 	int age = 0;
 	int xp = 0;        // tasks done toward the next age (or toward hatching)
-	int glow = 0;      // 0 normal, 1 Glow, 2 Starlight
-	bool ride = false;
-	bool fly = false;
+	int ribbon = 0;    // 0 none, 1 Blue Ribbon, 2 Gold Ribbon
+	int care = 0;      // needs met since it became an Elder (for ribbons)
 	int need = NEED_NONE;
 	float need_timer = 6.0;
 	int last_need = NEED_NONE;
@@ -375,16 +506,13 @@ class Pet {
 
 	string name() {
 		if (is_egg()) return g_eggs[egg].name;
-		return glow_name(glow) + g_species[species].name;
+		return ribbon_name(ribbon) + g_species[species].name;
 	}
 
-	// "Kid Glow Fox, Ultra-Rare, can ride"
+	// "Little Blue Ribbon Fox, Epic"
 	string describe() {
 		if (is_egg()) return name() + ", " + xp + " of " + hatch_tasks() + " tasks to hatch";
-		string s = age_name(age) + " " + name() + ", " + rarity_name(g_species[species].rarity);
-		if (fly) s += ", can fly";
-		else if (ride) s += ", can ride";
-		return s;
+		return age_name(age) + " " + name() + ", " + rarity_name(g_species[species].rarity);
 	}
 
 	// How much traders think it is worth.
@@ -392,11 +520,9 @@ class Pet {
 		if (is_egg()) return g_eggs[egg].price / 50 + 2;
 		int[] base = {2, 5, 12, 30, 90};
 		int v = base[g_species[species].rarity];
-		if (glow == 1) v *= 4;
-		else if (glow >= 2) v *= 16;
+		if (ribbon == 1) v *= 2;
+		else if (ribbon >= 2) v *= 4;
 		v += v * age / 10;
-		if (ride) v += 6;
-		if (fly) v += 10;
 		return v;
 	}
 }
@@ -408,18 +534,18 @@ const int EV_TASK_START = 2;
 const int EV_TASK_DONE = 3;   // val: money earned
 const int EV_GROW = 4;
 const int EV_HATCH = 5;
-const int EV_TRAVEL = 6;      // val: 0 walk, 1 ride, 2 fly
+const int EV_TRAVEL = 6;      // val: 0 walk, 1 scooter, 2 rocket skates
 const int EV_ARRIVE = 7;
 const int EV_BUY = 8;
 const int EV_NO_MONEY = 9;
-const int EV_GLOW = 10;
+const int EV_RIBBON = 10;
 const int EV_TRADE = 11;
 const int EV_GIFT = 12;
 const int EV_INFO = 13;       // plain message
 const int EV_EAT = 14;
 const int EV_DRINK = 15;
 const int EV_PLAY = 16;
-const int EV_POTION = 17;
+const int EV_GEAR = 17;
 
 class WorldEvent {
 	int type;
@@ -454,6 +580,7 @@ class World {
 	int gift_day = -1;      // last day the daily gift was taken
 	int gift_streak = 0;
 	int tasks_done = 0;
+	Avatar avatar;          // how your character looks
 
 	// What is happening now.
 	int task_need = NEED_NONE; // a task in progress at this place
@@ -467,6 +594,7 @@ class World {
 
 	World() {
 		init_catalog();
+		init_avatar_parts();
 		init_items();
 		item_counts.resize(g_items.length());
 		furniture_owned.resize(g_furniture.length());
@@ -482,7 +610,7 @@ class World {
 		return c;
 	}
 
-	// A brand-new game: some money and a free Starter Egg.
+	// A brand-new game: some money and a free Welcome Egg.
 	void new_game() {
 		money = 300;
 		place = PLACE_HOME;
@@ -499,6 +627,7 @@ class World {
 		gift_day = -1;
 		gift_streak = 0;
 		tasks_done = 0;
+		avatar.reset();
 		task_need = NEED_NONE;
 		travel_to = -1;
 	}
@@ -512,12 +641,12 @@ class World {
 		return p;
 	}
 
-	Pet@ add_pet(int species, int age = 0, int glow = 0) {
+	Pet@ add_pet(int species, int age = 0, int ribbon = 0) {
 		Pet p;
 		p.id = next_id++;
 		p.species = species;
 		p.age = age;
-		p.glow = glow;
+		p.ribbon = ribbon;
 		pets.insert_last(p);
 		return p;
 	}
@@ -591,7 +720,8 @@ class World {
 		int n = p.need;
 		int earned = need_reward(n);
 		if (place == PLACE_HOME && place_meets_need(PLACE_HOME, n)) earned += home_bonus();
-		if (!p.is_egg() && p.glow > 0) earned += earned / 2;
+		if (!p.is_egg() && p.ribbon > 0) earned += earned / 2;
+		if (!p.is_egg() && p.age >= AGE_COUNT - 1) p.care++;
 		money += earned;
 		tasks_done++;
 		p.need = NEED_NONE;
@@ -642,7 +772,10 @@ class World {
 		if (item < 0 || item >= int(g_items.length()) || item_counts[item] <= 0) return false;
 		ItemType@ it = g_items[item];
 		Pet@ p = current();
-		if (it.kind == ITEM_POTION) return use_potion(item);
+		if (it.kind == ITEM_GEAR) {
+			emit(EV_INFO, 0, "You use the " + it.name + " every time you go somewhere.");
+			return false;
+		}
 		if (@p == null) return false;
 		if (it.kind == ITEM_FOOD) {
 			if (p.need != NEED_HUNGRY) {
@@ -677,32 +810,6 @@ class World {
 		return false;
 	}
 
-	bool use_potion(int item) {
-		Pet@ p = current();
-		ItemType@ it = g_items[item];
-		if (@p == null || p.is_egg()) {
-			emit(EV_INFO, 0, "Potions are for hatched pets. Choose a pet first.");
-			return false;
-		}
-		if (it.potion == POTION_RIDE) {
-			if (p.ride) { emit(EV_INFO, 0, p.name() + " can already be ridden."); return false; }
-			p.ride = true;
-		} else if (it.potion == POTION_FLY) {
-			if (p.fly) { emit(EV_INFO, 0, p.name() + " can already fly."); return false; }
-			p.fly = true;
-		} else if (it.potion == POTION_GROW) {
-			if (p.age >= AGE_COUNT - 1) { emit(EV_INFO, 0, p.name() + " is already grown."); return false; }
-			p.age = AGE_COUNT - 1;
-			p.xp = 0;
-		}
-		item_counts[item]--;
-		string what = (it.potion == POTION_RIDE) ? "You can ride " + p.name() + " now. Travel is faster."
-			: (it.potion == POTION_FLY) ? p.name() + " can fly now! You fly everywhere in a moment."
-			: p.name() + " is fully grown!";
-		emit(EV_POTION, it.potion, what);
-		return true;
-	}
-
 	// ---- Shops ----
 
 	bool buy_item(int item, int count = 1) {
@@ -712,8 +819,20 @@ class World {
 			emit(EV_NO_MONEY, cost, "Not enough coins. " + it.name + " costs " + cost + ", you have " + money + ".");
 			return false;
 		}
+		if (it.kind == ITEM_GEAR) {
+			if (item_counts[item] > 0) {
+				emit(EV_INFO, 0, "You already have the " + it.name + ".");
+				return false;
+			}
+			count = 1;
+			cost = it.price;
+		}
 		money -= cost;
 		item_counts[item] += count;
+		if (it.kind == ITEM_GEAR) {
+			emit(EV_GEAR, it.gear, "You got the " + it.name + "! " + gear_words(it.gear) + " You have " + money + " coins.");
+			return true;
+		}
 		emit(EV_BUY, cost, "Bought " + (count > 1 ? count + " " : "") + it.name + ". You have " + money + " coins.");
 		return true;
 	}
@@ -749,10 +868,24 @@ class World {
 
 	// ---- Travel ----
 
+	bool has_gear(int gear) {
+		for (uint i = 0; i < g_items.length(); i++) {
+			if (g_items[i].kind == ITEM_GEAR && g_items[i].gear == gear && item_counts[i] > 0) return true;
+		}
+		return false;
+	}
+
+	// 0 walking, 1 scooter, 2 rocket skates: the fastest you own.
+	int travel_how() {
+		if (has_gear(GEAR_SKATES)) return 2;
+		if (has_gear(GEAR_SCOOTER)) return 1;
+		return 0;
+	}
+
 	float travel_time() {
-		Pet@ p = current();
-		if (@p != null && p.fly) return 0.4;
-		if (@p != null && p.ride) return 1.0;
+		int how = travel_how();
+		if (how == 2) return 0.4;
+		if (how == 1) return 1.0;
 		return 2.0;
 	}
 
@@ -761,42 +894,43 @@ class World {
 		travel_to = to;
 		travel_timer = travel_time();
 		task_need = NEED_NONE; // leaving stops a task
-		Pet@ p = current();
-		int how = (@p != null && p.fly) ? 2 : ((@p != null && p.ride) ? 1 : 0);
-		string verb = (how == 2) ? "Flying" : ((how == 1) ? "Riding" : "Walking");
-		emit(EV_TRAVEL, how, verb + " to the " + place_name(to) + ".");
+		int how = travel_how();
+		string verb = (how == 2) ? "Zooming on your Rocket Skates" : ((how == 1) ? "Riding your Scooter" : "Walking");
+		emit(EV_TRAVEL, how, verb + " to " + the_place(to) + ".");
 		return true;
 	}
 
-	// ---- Glow Fountain ----
+	// ---- Pet Show Ring ----
 
-	// How many grown pets of this species and glow you have.
-	int count_grown(int species, int glow) {
-		int c = 0;
-		for (uint i = 0; i < pets.length(); i++) {
-			Pet@ p = pets[i];
-			if (!p.is_egg() && p.species == species && p.glow == glow && p.age >= AGE_COUNT - 1) c++;
-		}
-		return c;
+	// Care still needed for this pet's next ribbon, or -1 if it cannot win one.
+	int care_for_next_ribbon(Pet@ p) {
+		if (@p == null || p.is_egg() || p.age < AGE_COUNT - 1 || p.ribbon >= 2) return -1;
+		int need = (p.ribbon == 0) ? BLUE_RIBBON_CARE : GOLD_RIBBON_CARE;
+		return (p.care >= need) ? 0 : need - p.care;
 	}
 
-	// Four grown pets of the same kind become one Baby Glow pet (or four
-	// grown Glow pets become a Starlight pet).
-	bool make_glow(int species, int glow) {
-		if (glow >= 2 || count_grown(species, glow) < 4) return false;
-		bool had_companion = false;
-		int removed = 0;
-		for (int i = int(pets.length()) - 1; i >= 0 && removed < 4; i--) {
-			Pet@ p = pets[i];
-			if (!p.is_egg() && p.species == species && p.glow == glow && p.age >= AGE_COUNT - 1) {
-				if (p.id == companion) had_companion = true;
-				pets.remove_at(i);
-				removed++;
-			}
+	// The judges look at an Elder pet. A well cared for one wins a ribbon.
+	bool enter_show(int id) {
+		Pet@ p = find_pet(id);
+		if (@p == null || p.is_egg()) {
+			emit(EV_INFO, 0, "Only hatched pets can be in the show.");
+			return false;
 		}
-		Pet@ n = add_pet(species, 0, glow + 1);
-		if (had_companion) companion = n.id;
-		emit(EV_GLOW, glow + 1, "The fountain sparkles! You made a " + n.name() + ".");
+		if (p.age < AGE_COUNT - 1) {
+			emit(EV_INFO, 0, "The judges only look at Elder pets. " + p.name() + " is " + age_name(p.age) + ".");
+			return false;
+		}
+		int left = care_for_next_ribbon(p);
+		if (left < 0) {
+			emit(EV_INFO, 0, p.name() + " already has the Gold Ribbon, the best there is.");
+			return false;
+		}
+		if (left > 0) {
+			emit(EV_INFO, 0, "The judges say: take care of " + p.name() + " " + left + " more times, then come back.");
+			return false;
+		}
+		p.ribbon++;
+		emit(EV_RIBBON, p.ribbon, "The crowd cheers! " + g_species[p.species].name + " wins the " + ribbon_name(p.ribbon) + "! It earns half again as many coins now.");
 		return true;
 	}
 
@@ -831,7 +965,7 @@ class World {
 			if (best < 0) best = 0;
 			o.gives.species = best;
 			o.gives.age = random(0, AGE_COUNT - 1);
-			o.gives.glow = (random(1, 100) <= 8) ? 1 : 0;
+			o.gives.ribbon = (o.gives.age == AGE_COUNT - 1 && random(1, 100) <= 15) ? 1 : 0;
 			offers.insert_last(o);
 		}
 	}
@@ -863,7 +997,7 @@ class World {
 		bool was_companion = (want.id == companion);
 		string old_name = want.name();
 		remove_pet(want.id);
-		Pet@ n = add_pet(o.gives.species, o.gives.age, o.gives.glow);
+		Pet@ n = add_pet(o.gives.species, o.gives.age, o.gives.ribbon);
 		if (was_companion) companion = n.id;
 		o.done = true;
 		emit(EV_TRADE, 0, "Traded your " + old_name + " for a " + n.describe() + ". Thanks, says " + o.trader + ".");
@@ -909,7 +1043,7 @@ class World {
 				place = travel_to;
 				travel_to = -1;
 				if (place == PLACE_TRADING) make_offers();
-				emit(EV_ARRIVE, place, "You are at the " + place_name(place) + ".");
+				emit(EV_ARRIVE, place, "You are at " + the_place(place) + ".");
 			}
 			return;
 		}
@@ -930,7 +1064,7 @@ class World {
 
 	string status() {
 		Pet@ p = current();
-		string s = "At the " + place_name(place) + ". " + money + " coins.";
+		string s = at_place(place) + ". " + money + " coins.";
 		if (@p == null) return s + " No pet with you. Choose one from your backpack.";
 		s += " With you: " + p.describe() + ".";
 		if (!p.is_egg() && p.age < AGE_COUNT - 1) s += " " + p.xp + " of " + tasks_to_grow(p.age) + " tasks to grow up.";
@@ -943,12 +1077,13 @@ class World {
 	// ---- Saving ----
 
 	string serialize() {
-		string s = "version=1\n";
+		string s = "version=2\n";
+		s += "avatar=" + avatar.serialize() + "\n";
 		s += "money=" + money + "\nplace=" + place + "\ncompanion=" + companion + "\nnext_id=" + next_id + "\n";
 		s += "starter_given=" + (starter_given ? 1 : 0) + "\ngift_day=" + gift_day + "\ngift_streak=" + gift_streak + "\ntasks_done=" + tasks_done + "\n";
 		for (uint i = 0; i < pets.length(); i++) {
 			Pet@ p = pets[i];
-			s += "pet=" + p.id + "," + p.species + "," + p.egg + "," + p.age + "," + p.xp + "," + p.glow + "," + (p.ride ? 1 : 0) + "," + (p.fly ? 1 : 0) + "\n";
+			s += "pet=" + p.id + "," + p.species + "," + p.egg + "," + p.age + "," + p.xp + "," + p.ribbon + "," + p.care + "\n";
 		}
 		for (uint i = 0; i < item_counts.length(); i++) {
 			if (item_counts[i] > 0) s += "item=" + i + "," + item_counts[i] + "\n";
@@ -979,9 +1114,10 @@ class World {
 			else if (k == "gift_day") gift_day = parse_int(v);
 			else if (k == "gift_streak") gift_streak = parse_int(v);
 			else if (k == "tasks_done") tasks_done = parse_int(v);
+			else if (k == "avatar") avatar.deserialize(v);
 			else if (k == "pet") {
 				string[]@ f = v.split(",");
-				if (f.length() < 8) continue;
+				if (f.length() < 7) continue;
 				Pet p;
 				p.id = parse_int(f[0]);
 				p.species = parse_int(f[1]);
@@ -989,9 +1125,8 @@ class World {
 				if (p.species >= int(g_species.length())) p.species = -1;
 				p.age = ph_clampi(parse_int(f[3]), 0, AGE_COUNT - 1);
 				p.xp = parse_int(f[4]);
-				p.glow = ph_clampi(parse_int(f[5]), 0, 2);
-				p.ride = (f[6] == "1");
-				p.fly = (f[7] == "1");
+				p.ribbon = ph_clampi(parse_int(f[5]), 0, 2);
+				p.care = parse_int(f[6]);
 				p.need_timer = 8.0;
 				pets.insert_last(p);
 			} else if (k == "item") {

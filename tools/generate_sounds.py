@@ -256,27 +256,10 @@ def task_play():
     return loopify(out, 20)
 
 
-def task_school():
-    out = [0.0] * secs(2.0)
-    for at, f in ((0.0, 1318.5), (0.25, 1046.5), (0.5, 1174.7), (0.75, 784.0)):
-        place(out, tone(f, 0.9, 0.25, 3.0, (1.0, 0.4, 0.25, 0.1)), at)
-    return loopify(out)
-
-
 def task_vet():
     out = [0.0] * secs(1.0)
     place(out, tone(1500, 0.12, 0.3, 4, (1.0,)), 0.0)
     return loopify(out, 10)
-
-
-def task_camp():
-    n = secs(2.0)
-    nz = lowpass(noise(n, 14), 0.15)
-    r = random.Random(15)
-    out = [v * 0.25 for v in nz]
-    for k in range(25):
-        place(out, [v * math.exp(-i / 90) * 0.6 for i, v in enumerate(noise(secs(0.01), 100 + k))], r.uniform(0, 1.95))
-    return loopify(out)
 
 
 def task_bowl():
@@ -331,16 +314,6 @@ def no_money():
     return fade(out)
 
 
-def glow():
-    left, right = chord([(0.0, 1046.5), (0.08, 1318.5), (0.16, 1568.0), (0.24, 2093.0), (0.32, 2637.0), (0.4, 3136.0)], 1.8, 2.5, 0.22)
-    r = random.Random(31)
-    for k in range(20):
-        sp = tone(r.uniform(3000, 6000), 0.15, 0.08, 20, (1.0,))
-        at = r.uniform(0.0, 1.5)
-        place(left if k % 2 else right, sp, at)
-    return left, right
-
-
 def trade():
     l1 = sweep(400, 900, 0.3, 0.3, (1.0, 0.2))
     left, right = chord([(0.3, 783.99), (0.4, 987.77)], 0.9, 5.0, 0.25)
@@ -366,28 +339,6 @@ def walk():
         step = [v * math.exp(-i / 500) * 0.45 for i, v in enumerate(lowpass(noise(secs(0.07), 40 + k), 0.25))]
         place(out, step, k * 0.25)
     return loopify(out, 10)
-
-
-def ride():
-    out = [0.0] * secs(0.6)
-    for k, at in enumerate((0.0, 0.08, 0.16, 0.3, 0.38, 0.46)):
-        hoof = [v * math.exp(-i / 250) * 0.5 for i, v in enumerate(lowpass(noise(secs(0.05), 50 + k), 0.5))]
-        place(out, hoof, at)
-        place(out, tone(220, 0.05, 0.2, 60, (1.0,)), at)
-    return loopify(out, 10)
-
-
-def fly():
-    n = secs(0.8)
-    nz = noise(n, 60)
-    out = []
-    y = 0.0
-    for i in range(n):
-        t = i / n
-        a = 0.02 + 0.25 * t
-        y += a * (nz[i] - y)
-        out.append(y * math.sin(math.pi * t) * 1.2)
-    return fade(out)
 
 
 # ---------- Places (true stereo, 4 second loops) ----------
@@ -429,23 +380,129 @@ def amb_pool():
     return amb(110, 0.08, 0.1, [(splash, 6), (lambda r: sweep(r.uniform(500, 800), r.uniform(900, 1400), 0.05, 0.05, (1.0,)), 10)])
 
 
-def amb_camp():
-    return amb(120, 0.1, 0.06, [(lambda r: tone(4200, 0.04, 0.05, 30, (1.0,)), 30),
-                                (lambda r: [v * math.exp(-i / 100) * 0.2 for i, v in enumerate(noise(secs(0.01), r.randint(0, 999)))], 20)])
-
-
-def amb_school():
-    return amb(130, 0.06, 0.1, [(lambda r: sweep(r.uniform(300, 420), r.uniform(280, 480), 0.2, 0.04, (1.0, 0.4)), 16)])
-
-
 def amb_clinic():
     return amb(140, 0.02, 0.05, [(lambda r: tone(1000, 0.08, 0.04, 10, (1.0,)), 4)])
 
 
-def amb_fountain():
-    def drop(r):
-        return sweep(r.uniform(900, 1500), r.uniform(1500, 2400), 0.04, 0.05, (1.0,))
-    return amb(150, 0.2, 0.06, [(drop, 30), (lambda r: tone(r.uniform(2000, 3200), 0.4, 0.02, 6, (1.0,)), 6)])
+
+# ---------- Paw Haven's own places and things ----------
+
+def page_turn(seed, vol=0.3):
+    n = secs(0.22)
+    nz = noise(n, seed)
+    out = []
+    y = 0.0
+    for i in range(n):
+        t = i / n
+        y += (0.05 + 0.4 * t) * (nz[i] - y)
+        out.append(y * math.sin(math.pi * t) * vol)
+    return out
+
+
+def task_story():
+    # Pages turning and a soft music box while the story is read.
+    out = [0.0] * secs(2.0)
+    place(out, page_turn(201, 0.5), 0.05)
+    for at, f in ((0.4, 1046.5), (0.7, 1318.5), (1.0, 1568.0), (1.3, 1318.5), (1.6, 1174.7)):
+        place(out, tone(f, 0.6, 0.12, 7.0, (1.0, 0.15, 0.05)), at)
+    return loopify(out)
+
+
+def task_stars():
+    # High twinkles, like stars, over a soft night wind.
+    out = [v * 0.06 for v in lowpass(noise(secs(2.0), 202), 0.01)]
+    r = random.Random(203)
+    for k in range(14):
+        place(out, tone(r.choice([2093.0, 2349.3, 2637.0, 3136.0, 3520.0]), 0.35, 0.07, 9.0, (1.0, 0.2)), r.uniform(0.0, 1.7))
+    return loopify(out)
+
+
+def scooter():
+    # Little wheels rolling, with a click at each crack in the path.
+    n = secs(1.0)
+    out = [v * 0.25 for v in lowpass(noise(n, 210), 0.04)]
+    for k in range(n):
+        out[k] += 0.05 * math.sin(TAU * 95 * k / RATE)
+    for at in (0.1, 0.6):
+        place(out, [v * math.exp(-i / 120) * 0.35 for i, v in enumerate(noise(secs(0.02), 211))], at)
+    return loopify(out, 10)
+
+
+def skates():
+    # A rocket roar that rises and zooms away.
+    n = secs(0.9)
+    nz = noise(n, 220)
+    out = []
+    y = 0.0
+    for i in range(n):
+        t = i / n
+        y += (0.03 + 0.35 * t) * (nz[i] - y)
+        out.append((y * 1.1 + 0.15 * math.sin(TAU * (60 + 200 * t) * i / RATE)) * math.sin(math.pi * t))
+    return fade(out)
+
+
+def ribbon():
+    # A short fanfare, then the crowd claps.
+    left, right = chord([(0.0, 523.25), (0.15, 659.25), (0.3, 783.99), (0.45, 1046.5), (0.45, 783.99), (0.45, 659.25)], 2.2, 2.2, 0.2)
+    r = random.Random(230)
+    for k in range(60):
+        clap = [v * math.exp(-i / 180) * 0.25 for i, v in enumerate(lowpass(noise(secs(0.03), 300 + k), 0.6))]
+        place(left if k % 2 else right, clap, 0.6 + r.uniform(0.0, 1.4))
+    return left, right
+
+
+def gear():
+    # Something new to ride: a jingle and a zoom up.
+    left, right = chord([(0.0, 783.99), (0.1, 987.77), (0.2, 1174.7)], 0.9, 5.0, 0.25)
+    z = sweep(200, 900, 0.5, 0.25, (1.0, 0.3))
+    place(left, z, 0.3)
+    place(right, z, 0.35)
+    return left, right
+
+
+def avatar():
+    # A soft swish when you change how you look.
+    n = secs(0.25)
+    nz = noise(n, 240)
+    out = []
+    y = 0.0
+    for i in range(n):
+        t = i / n
+        y += (0.02 + 0.3 * (1 - t)) * (nz[i] - y)
+        out.append(y * math.sin(math.pi * t) * 0.6)
+    place(out, tone(1568.0, 0.2, 0.12, 14.0, (1.0, 0.2)), 0.08)
+    return fade(out)
+
+
+def amb_show():
+    # A crowd talking quietly in the stands, and a few claps.
+    def clap(r):
+        return [v * math.exp(-i / 160) * 0.12 for i, v in enumerate(lowpass(noise(secs(0.03), r.randint(0, 999)), 0.6))]
+    return amb(250, 0.06, 0.12, [(lambda r: sweep(r.uniform(200, 320), r.uniform(180, 340), 0.3, 0.03, (1.0, 0.5, 0.3)), 18), (clap, 8)])
+
+
+def amb_lighthouse():
+    # Slow waves on the rocks and gulls far away.
+    n = secs(4.2)
+    l = lowpass(noise(n, 260), 0.05)
+    r = lowpass(noise(n, 261), 0.05)
+    for i in range(n):
+        t = i / RATE
+        wl = 0.5 + 0.5 * math.sin(TAU * t / 4.2)
+        wr = 0.5 + 0.5 * math.sin(TAU * t / 4.2 + 1.2)
+        l[i] *= 0.08 + 0.25 * wl * wl
+        r[i] *= 0.08 + 0.25 * wr * wr
+    rnd = random.Random(262)
+    for k in range(4):
+        g = sweep(rnd.uniform(1500, 1800), rnd.uniform(1100, 1300), 0.35, 0.05, (1.0, 0.3))
+        place(l if k % 2 else r, g, rnd.uniform(0.0, 3.6))
+    return loopify(l, 150), loopify(r, 150)
+
+
+def amb_library():
+    # A quiet room: a clock ticking and pages now and then.
+    return amb(270, 0.02, 0.03, [(lambda r: tone(2600, 0.02, 0.05, 90, (1.0,)), 8),
+                                 (lambda r: page_turn(r.randint(0, 999), 0.12), 2)])
 
 
 # ---------- Menus ----------
@@ -475,13 +532,14 @@ SOUNDS = {
     "voice_bird.wav": voice_bird, "voice_water.wav": voice_water, "voice_big.wav": voice_big,
     "egg_wobble.wav": egg_wobble, "hatch.wav": hatch, "need_chime.wav": need_chime,
     "task_sleep.wav": task_sleep, "task_wash.wav": task_wash, "task_play.wav": task_play,
-    "task_school.wav": task_school, "task_vet.wav": task_vet, "task_camp.wav": task_camp,
+    "task_story.wav": task_story, "task_vet.wav": task_vet, "task_stars.wav": task_stars,
     "task_bowl.wav": task_bowl, "coins.wav": coins, "grow_up.wav": grow_up, "eat.wav": eat,
-    "drink.wav": drink, "buy.wav": buy, "no_money.wav": no_money, "glow.wav": glow,
-    "trade.wav": trade, "gift.wav": gift, "info.wav": info, "walk.wav": walk, "ride.wav": ride,
-    "fly.wav": fly, "amb_home.wav": amb_home, "amb_town.wav": amb_town, "amb_shop.wav": amb_shop,
-    "amb_park.wav": amb_park, "amb_pool.wav": amb_pool, "amb_camp.wav": amb_camp,
-    "amb_school.wav": amb_school, "amb_clinic.wav": amb_clinic, "amb_fountain.wav": amb_fountain,
+    "drink.wav": drink, "buy.wav": buy, "no_money.wav": no_money, "ribbon.wav": ribbon,
+    "gear.wav": gear, "avatar.wav": avatar,
+    "trade.wav": trade, "gift.wav": gift, "info.wav": info, "walk.wav": walk, "scooter.wav": scooter,
+    "skates.wav": skates, "amb_home.wav": amb_home, "amb_town.wav": amb_town, "amb_shop.wav": amb_shop,
+    "amb_park.wav": amb_park, "amb_pool.wav": amb_pool, "amb_lighthouse.wav": amb_lighthouse,
+    "amb_library.wav": amb_library, "amb_clinic.wav": amb_clinic, "amb_show.wav": amb_show,
     "menu_move.wav": menu_move, "menu_select.wav": menu_select, "menu_open.wav": menu_open,
     "menu_close.wav": menu_close, "menu_edge.wav": menu_edge,
 }

@@ -14,9 +14,9 @@ string ambience_file(int place) {
 	if (place == PLACE_TOWN || place == PLACE_TRADING) return "sounds/amb_town.wav";
 	if (place == PLACE_PARK) return "sounds/amb_park.wav";
 	if (place == PLACE_POOL) return "sounds/amb_pool.wav";
-	if (place == PLACE_FOUNTAIN) return "sounds/amb_fountain.wav";
-	if (place == PLACE_CAMPSITE) return "sounds/amb_camp.wav";
-	if (place == PLACE_SCHOOL) return "sounds/amb_school.wav";
+	if (place == PLACE_SHOW) return "sounds/amb_show.wav";
+	if (place == PLACE_LIGHTHOUSE) return "sounds/amb_lighthouse.wav";
+	if (place == PLACE_LIBRARY) return "sounds/amb_library.wav";
 	if (place == PLACE_CLINIC) return "sounds/amb_clinic.wav";
 	return "sounds/amb_shop.wav";
 }
@@ -26,16 +26,27 @@ string task_file(int need) {
 	if (need == NEED_SLEEPY) return "sounds/task_sleep.wav";
 	if (need == NEED_DIRTY) return "sounds/task_wash.wav";
 	if (need == NEED_BORED) return "sounds/task_play.wav";
-	if (need == NEED_SCHOOL) return "sounds/task_school.wav";
+	if (need == NEED_STORY) return "sounds/task_story.wav";
 	if (need == NEED_SICK) return "sounds/task_vet.wav";
-	if (need == NEED_CAMPING) return "sounds/task_camp.wav";
+	if (need == NEED_STARS) return "sounds/task_stars.wav";
 	return "sounds/task_bowl.wav";
+}
+
+// How the avatar screen works. Accessible: every choice and every change is
+// said in full words. Picture: a big picture of your character with color
+// swatches you can click or tap, and short spoken words.
+const int AVATAR_STYLE_ACCESSIBLE = 0;
+const int AVATAR_STYLE_PICTURE = 1;
+
+string avatar_style_name(int s) {
+	return (s == AVATAR_STYLE_PICTURE) ? "Picture" : "Accessible";
 }
 
 class PawSettings {
 	int volume = 0;      // dB, -30 to 0
 	bool ambience = true;
 	int touch_mode = TOUCH_MODE_TAP;
+	int avatar_style = AVATAR_STYLE_ACCESSIBLE;
 
 	string path() {
 		return get_preferences_path("SonaGroop", "PawHaven") + "/settings.cfg";
@@ -53,11 +64,12 @@ class PawSettings {
 			if (k == "volume") volume = ph_clampi(parse_int(v), -30, 0);
 			else if (k == "ambience") ambience = (v == "1");
 			else if (k == "touch_mode") touch_mode = ph_clampi(parse_int(v), 0, 2);
+			else if (k == "avatar_style") avatar_style = ph_clampi(parse_int(v), 0, 1);
 		}
 	}
 
 	void save() {
-		file_put_contents(path(), "volume=" + volume + "\nambience=" + (ambience ? 1 : 0) + "\ntouch_mode=" + touch_mode + "\n");
+		file_put_contents(path(), "volume=" + volume + "\nambience=" + (ambience ? 1 : 0) + "\ntouch_mode=" + touch_mode + "\navatar_style=" + avatar_style + "\n");
 	}
 }
 
@@ -173,8 +185,8 @@ class PawAudio {
 			say(e.text, false);
 		} else if (e.type == EV_TRAVEL) {
 			stop_loop(task_loop);
-			if (e.val == 2) play("sounds/fly.wav");
-			else start_loop(travel_loop, (e.val == 1) ? "sounds/ride.wav" : "sounds/walk.wav", -3.0);
+			if (e.val == 2) play("sounds/skates.wav");
+			else start_loop(travel_loop, (e.val == 1) ? "sounds/scooter.wav" : "sounds/walk.wav", -3.0);
 			say(e.text, true);
 		} else if (e.type == EV_ARRIVE) {
 			stop_loop(travel_loop);
@@ -186,8 +198,8 @@ class PawAudio {
 		} else if (e.type == EV_NO_MONEY) {
 			play("sounds/no_money.wav");
 			say(e.text, true);
-		} else if (e.type == EV_GLOW) {
-			play("sounds/glow.wav");
+		} else if (e.type == EV_RIBBON) {
+			play("sounds/ribbon.wav");
 			say(e.text, true);
 		} else if (e.type == EV_TRADE) {
 			play("sounds/trade.wav");
@@ -204,8 +216,8 @@ class PawAudio {
 		} else if (e.type == EV_PLAY) {
 			play("sounds/task_play.wav");
 			say(e.text, true);
-		} else if (e.type == EV_POTION) {
-			play("sounds/glow.wav", -3.0, 80.0);
+		} else if (e.type == EV_GEAR) {
+			play("sounds/gear.wav");
 			say(e.text, true);
 		} else {
 			play("sounds/info.wav", -6.0);

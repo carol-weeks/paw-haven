@@ -6,47 +6,63 @@ Primary owners: Joshua Hildebrand and Carol Weeks
 
 HOW IT WORKS
 ------------
-You start with a Starter Egg, 300 coins, three apples and three water bottles.
+First you can make your avatar, the person you play as. Then you get a Welcome
+Egg, 300 coins, three apples and three water bottles.
 Your egg or pet asks for things now and then: hungry, thirsty, sleepy, dirty,
-bored, wants to go to school, feeling sick, or wants to go camping. You hear
-its voice and a chime, and the game says what it needs and where to go.
+bored, wants a story, feeling sick, or wants to see the stars. You hear its
+voice and a chime, and the game says what it needs and where to go.
 Taking care of a need pays coins and helps it grow. Eggs hatch after 2 tasks
-(Starter Egg) or 3 (other eggs). Pets grow from Baby to Kid, Junior, Teen,
-Adult and Grown.
+(Welcome Egg) or 3 (other eggs). Pets grow from Tiny to Little, Playful,
+Brave, Wise and Elder.
 
 WHERE TO TAKE CARE OF EACH NEED
 -------------------------------
 - Hungry: any food from your backpack, or the free food bowl at home.
 - Thirsty: any drink, or the free water bowl at home.
-- Sleepy: your bed at home, or a tent at the Campsite.
+- Sleepy: your bed at home, or the hammock at the Lighthouse.
 - Dirty: your bathtub at home, or the Splash Pool.
 - Bored: the playground at the Park, or throw a Bouncy Ball anywhere.
-- School: the Pet School. Feeling sick: the Vet Clinic. Camping: the Campsite.
-Trips pay the most. Pet Treats and Berry Smoothies count as two tasks.
+- Wants a story: storytime at the Library. Feeling sick: the Vet Clinic.
+  Wants to see the stars: the top of the Lighthouse.
+Trips pay the most. Pet Treats and Berry Smoothies count as two tasks, and a
+Golden Carrot counts as four.
 
 PLACES
 ------
 Your House, Town Square, Food Market, Furniture Store, Egg Nursery, Toy and
-Potion Shop, Trading Plaza, Glow Fountain, Park, Splash Pool, Campsite, Pet
-School and Vet Clinic. Choose "Go somewhere" to travel. Walking takes 2
-seconds, riding 1 second, flying almost no time. Each place has its own sound.
+Gear Shop, Trading Plaza, Pet Show Ring, Park, Splash Pool, Lighthouse,
+Library and Vet Clinic. Choose "Go somewhere" to travel. Walking takes 2
+seconds, the Scooter 1 second, Rocket Skates almost no time. Each place has
+its own sound.
 
 PETS AND EGGS
 -------------
-- Starter Egg (free): Puppy, Kitten, Bunny, Hamster, Fox, Moonlight Wolf.
+- Welcome Egg (free): Puppy, Kitten, Bunny, Hamster, Fox, Moonlight Wolf.
 - Meadow Egg (400 coins): Lamb, Duckling, Hedgehog, Deer, Honey Badger, Clover Stag.
 - Ocean Egg (750 coins): Crab, Seal, Otter, Sea Turtle, Manta Ray, Pearl Whale.
 - Sky Egg (1450 coins): Sparrow, Pigeon, Hummingbird, Hawk, Flamingo, Comet Hawk.
-Pets are Common (about 45 in 100), Uncommon (23), Rare (15), Ultra-Rare (8) or
+Pets are Common (about 45 in 100), Uncommon (23), Rare (15), Epic (8) or
 Legendary (2).
 
 MORE TO DO
 ----------
-- Potions: Ride Potion (900) lets you ride your pet; Fly Potion (1400) lets it
-  fly; Grow-Up Potion (2500) makes it fully grown.
+- Your avatar: choose your skin, hair style and color, eyes, shirt, pants, hat
+  and glasses. Look in the mirror at home, or choose "Change your avatar" in
+  the game menu. Your character stands next to your pet on every screen.
+  There are two avatar screens, and you can switch between them on the
+  avatar screen itself or in Settings:
+  Accessible (the first one): every choice says its full name and number,
+  and every change says how you look now, also shown in large white words.
+  Picture: a big picture of your character, with every choice shown as a
+  small picture you can click or tap. Short spoken words.
+  "Surprise me" gives you a random look.
+- Gear from the Toy and Gear Shop is yours to keep: the Scooter (900) makes
+  every trip take half the time; Rocket Skates (1400) take you anywhere
+  almost at once.
 - Furniture: makes your house cozy, so every task done at home pays extra.
-- Glow Fountain: four grown pets of the same kind become one Glow pet; four
-  grown Glow pets become a Starlight pet. Glow pets earn half again as much.
+- Pet Show Ring: the judges give a Blue Ribbon to an Elder pet after you meet
+  8 of its needs as an Elder, and a Gold Ribbon after 20. Ribbon pets earn
+  half again as many coins and are worth more in trades.
 - Trading Plaza: traders offer one of their pets for one of yours. The game
   tells you if it is a fair trade, a good deal for you, or a bad deal.
 - Daily gift: once a day, more coins each day in a row, a Meadow Egg on day 7.

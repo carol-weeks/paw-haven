@@ -65,6 +65,19 @@ class ScreenButton {
 	}
 }
 
+// The avatar screen tells the pictures what is being changed.
+class AvatarEdit {
+	bool active = false;
+	int part = -1;        // the part whose choices are listed, or -1 for the main list
+	Avatar@ av = null;    // the avatar being changed
+}
+
+AvatarEdit g_avatar_edit;
+
+uint col_r(uint c) { return (c >> 16) & 0xFF; }
+uint col_g(uint c) { return (c >> 8) & 0xFF; }
+uint col_b(uint c) { return c & 0xFF; }
+
 class PawView {
 	game_window@ win;
 	text_font@ font_small;
@@ -89,6 +102,10 @@ class PawView {
 	timer settle;
 	menu@ last_menu = null;
 	int last_focus = -1;
+	// Extra things on screen that choose a menu item when clicked or tapped
+	// (the choices on the avatar screen).
+	ScreenButton@[] extra_buttons;
+	int[] extra_index;
 
 	void setup(game_window@ w) {
 		@win = w;
@@ -247,13 +264,13 @@ class PawView {
 		float sz = size * (0.62 + float(p.age) * 0.08);
 		float bob = sin(anim * 3.0) * sz * 0.03;
 		cy += bob;
-		// Glow and Starlight pets shine.
-		if (p.glow >= 1) {
+		// Ribbon winners shine: Blue Ribbon with a ring, Gold Ribbon with sparkles.
+		if (p.ribbon >= 1) {
 			uint gr = uint(150 + 100 * (0.5 + 0.5 * sin(anim * 4.0)));
 			circle(cx, cy, sz * 0.95, gr, 255, 200, false);
 			circle(cx, cy, sz * 0.98, gr, 255, 200, false);
 		}
-		if (p.glow >= 2) {
+		if (p.ribbon >= 2) {
 			for (int k = 0; k < 6; k++) {
 				float a = anim * 1.5 + float(k) * 1.047;
 				circle(cx + cos(a) * sz * 1.05, cy + sin(a) * sz * 0.9, 3.0, 255, 255, 180);
@@ -305,12 +322,244 @@ class PawView {
 		circle(hx + hr * 0.37, hy - hr * 0.08, hr * 0.09, 20, 20, 20);
 		if (s.shape == 3) triangle(hx - hr * 0.2, hy + hr * 0.25, hx + hr * 0.2, hy + hr * 0.25, hx, hy + hr * 0.65, 250, 170, 40);
 		else circle(hx, hy + hr * 0.35, hr * 0.12, 40, 30, 30);
-		// Wings when it can fly, a saddle when it can be ridden.
-		if (p.fly) {
-			triangle(cx + sz * 0.1, cy, cx + sz * 0.9, cy - sz * 0.6, cx + sz * 0.5, cy + sz * 0.1, 245, 245, 255);
-		} else if (p.ride) {
-			rect(cx - sz * 0.1, cy + sz * 0.02, sz * 0.4, sz * 0.12, 150, 40, 40);
+		// A ribbon rosette on the chest of a show winner.
+		if (p.ribbon >= 1) {
+			uint rr = (p.ribbon >= 2) ? 240 : 50;
+			uint rg = (p.ribbon >= 2) ? 190 : 110;
+			uint rb = (p.ribbon >= 2) ? 40 : 230;
+			triangle(cx - sz * 0.05, cy + sz * 0.2, cx - sz * 0.15, cy + sz * 0.5, cx + sz * 0.02, cy + sz * 0.45, rr, rg, rb);
+			triangle(cx + sz * 0.05, cy + sz * 0.2, cx + sz * 0.15, cy + sz * 0.5, cx - sz * 0.02, cy + sz * 0.45, rr, rg, rb);
+			circle(cx, cy + sz * 0.2, sz * 0.11, rr, rg, rb);
+			circle(cx, cy + sz * 0.2, sz * 0.05, 255, 255, 255);
 		}
+	}
+
+	// ---- Your character ----
+
+	void rect_outline(float x, float y, float w, float h, uint r, uint g, uint b) {
+		win.draw_rect(x, y, w, h, r, g, b, false);
+		win.draw_rect(x + 1.0, y + 1.0, w - 2.0, h - 2.0, r, g, b, false);
+	}
+
+	// Draws your character standing with its feet at (cx, feet), h pixels tall.
+	void draw_avatar(Avatar@ a, float cx, float feet, float h) {
+		if (@a == null) return;
+		uint sk = a.color(AV_SKIN);
+		uint hc = a.color(AV_HAIR_COLOR);
+		uint sh = a.color(AV_SHIRT);
+		uint pa = a.color(AV_PANTS);
+		float u = h / 10.0;          // one tenth of the height
+		float hr = u * 1.15;         // head radius
+		float hy = feet - u * 8.6;   // head centre
+		float body_top = hy + hr * 0.95;
+		float bob = sin(anim * 2.0) * u * 0.06;
+		hy += bob;
+		// Shadow, legs and shoes.
+		for (int k = -3; k <= 3; k++) circle(cx + float(k) * u * 0.3, feet + u * 0.05, u * 0.28, 60, 80, 60);
+		rect(cx - u * 0.95, feet - u * 3.4, u * 0.85, u * 3.2, col_r(pa), col_g(pa), col_b(pa));
+		rect(cx + u * 0.1, feet - u * 3.4, u * 0.85, u * 3.2, col_r(pa), col_g(pa), col_b(pa));
+		rect(cx - u * 1.1, feet - u * 0.35, u * 1.0, u * 0.4, 40, 35, 35);
+		rect(cx + u * 0.1, feet - u * 0.35, u * 1.0, u * 0.4, 40, 35, 35);
+		// Body and arms in the shirt color, hands in the skin color.
+		rect(cx - u * 1.2, body_top, u * 2.4, feet - u * 3.3 - body_top, col_r(sh), col_g(sh), col_b(sh));
+		rect(cx - u * 1.75, body_top + u * 0.15, u * 0.55, u * 2.3, col_r(sh), col_g(sh), col_b(sh));
+		rect(cx + u * 1.2, body_top + u * 0.15, u * 0.55, u * 2.3, col_r(sh), col_g(sh), col_b(sh));
+		circle(cx - u * 1.47, body_top + u * 2.65, u * 0.33, col_r(sk), col_g(sk), col_b(sk));
+		circle(cx + u * 1.47, body_top + u * 2.65, u * 0.33, col_r(sk), col_g(sk), col_b(sk));
+		rect(cx - u * 0.3, hy + hr * 0.8, u * 0.6, u * 0.4, col_r(sk), col_g(sk), col_b(sk));
+		// Hair behind the head.
+		string sname = a.option(AV_HAIR);
+		if (sname == "Long") rect(cx - hr * 1.08, hy - hr * 0.2, hr * 2.16, hr * 1.9, col_r(hc), col_g(hc), col_b(hc));
+		if (sname == "Ponytail") {
+			circle(cx + hr * 1.05, hy + hr * 0.1, hr * 0.42, col_r(hc), col_g(hc), col_b(hc));
+			circle(cx + hr * 1.25, hy + hr * 0.6, hr * 0.32, col_r(hc), col_g(hc), col_b(hc));
+		}
+		if (sname == "Bun") circle(cx, hy - hr * 1.1, hr * 0.48, col_r(hc), col_g(hc), col_b(hc));
+		if (sname == "Curly") {
+			for (int k = 0; k < 9; k++) {
+				float ang = 3.14159 + float(k) * 3.14159 / 8.0;
+				circle(cx + cos(ang) * hr * 0.95, hy + sin(ang) * hr * 0.95, hr * 0.36, col_r(hc), col_g(hc), col_b(hc));
+			}
+		}
+		if (sname == "Spiky") {
+			for (int k = 0; k < 5; k++) {
+				float sx = cx - hr * 0.8 + float(k) * hr * 0.4;
+				triangle(sx - hr * 0.25, hy - hr * 0.5, sx, hy - hr * 1.45, sx + hr * 0.25, hy - hr * 0.5, col_r(hc), col_g(hc), col_b(hc));
+			}
+		}
+		if (sname != "Bald") circle(cx, hy - hr * 0.18, hr * 1.02, col_r(hc), col_g(hc), col_b(hc));
+		// Face.
+		float fr = (sname == "Bald") ? hr : hr * 0.9;
+		float fy = (sname == "Bald") ? hy : hy + hr * 0.1;
+		circle(cx, fy, fr, col_r(sk), col_g(sk), col_b(sk));
+		uint ey = a.color(AV_EYES);
+		circle(cx - fr * 0.36, fy - fr * 0.05, fr * 0.19, 255, 255, 255);
+		circle(cx + fr * 0.36, fy - fr * 0.05, fr * 0.19, 255, 255, 255);
+		circle(cx - fr * 0.36, fy - fr * 0.03, fr * 0.11, col_r(ey), col_g(ey), col_b(ey));
+		circle(cx + fr * 0.36, fy - fr * 0.03, fr * 0.11, col_r(ey), col_g(ey), col_b(ey));
+		circle(cx - fr * 0.36, fy - fr * 0.03, fr * 0.05, 15, 15, 15);
+		circle(cx + fr * 0.36, fy - fr * 0.03, fr * 0.05, 15, 15, 15);
+		for (int k = -3; k <= 3; k++) {
+			float mx = cx + float(k) * fr * 0.08;
+			float my = fy + fr * 0.42 + (9.0 - float(k * k)) * fr * 0.012;
+			circle(mx, my, fr * 0.04 + 1.0, 170, 60, 70);
+		}
+		// Glasses.
+		int gl = a.get(AV_GLASSES);
+		float gw = fr * 0.5;
+		if (gl == 1) {
+			circle(cx - fr * 0.36, fy - fr * 0.05, fr * 0.27, 30, 30, 30, false);
+			circle(cx + fr * 0.36, fy - fr * 0.05, fr * 0.27, 30, 30, 30, false);
+			win.draw_line(cx - fr * 0.1, fy - fr * 0.07, cx + fr * 0.1, fy - fr * 0.07, 30, 30, 30);
+		} else if (gl == 2) {
+			rect_outline(cx - fr * 0.36 - gw / 2.0, fy - fr * 0.25, gw, fr * 0.4, 30, 30, 30);
+			rect_outline(cx + fr * 0.36 - gw / 2.0, fy - fr * 0.25, gw, fr * 0.4, 30, 30, 30);
+			win.draw_line(cx - fr * 0.11, fy - fr * 0.07, cx + fr * 0.11, fy - fr * 0.07, 30, 30, 30);
+		} else if (gl == 3) {
+			rect(cx - fr * 0.36 - gw / 2.0, fy - fr * 0.25, gw, fr * 0.36, 15, 15, 20);
+			rect(cx + fr * 0.36 - gw / 2.0, fy - fr * 0.25, gw, fr * 0.36, 15, 15, 20);
+			rect(cx - fr * 0.11, fy - fr * 0.12, fr * 0.22, fr * 0.06, 15, 15, 20);
+		}
+		// Hat.
+		int hat = a.get(AV_HAT);
+		uint hcol = a.color(AV_HAT);
+		uint htr = col_r(hcol);
+		uint htg = col_g(hcol);
+		uint htb = col_b(hcol);
+		float top = hy - hr * 1.0;
+		if (hat == 1) {
+			// Baseball cap: crown and a brim to one side.
+			circle(cx, top + hr * 0.45, hr * 0.85, htr, htg, htb);
+			rect(cx - hr * 0.9, top + hr * 0.4, hr * 1.8, hr * 0.3, htr, htg, htb);
+			rect(cx, top + hr * 0.55, hr * 1.5, hr * 0.18, htr * 3 / 4, htg * 3 / 4, htb * 3 / 4);
+		} else if (hat == 2) {
+			// Sun hat: a wide brim with a ribbon.
+			rect(cx - hr * 1.7, top + hr * 0.35, hr * 3.4, hr * 0.22, htr, htg, htb);
+			circle(cx, top + hr * 0.25, hr * 0.75, htr, htg, htb);
+			rect(cx - hr * 0.75, top + hr * 0.2, hr * 1.5, hr * 0.15, 200, 60, 60);
+		} else if (hat == 3) {
+			// Beanie with a pompom.
+			circle(cx, top + hr * 0.5, hr * 0.95, htr, htg, htb);
+			rect(cx - hr * 1.0, top + hr * 0.45, hr * 2.0, hr * 0.32, htr * 4 / 5, htg * 4 / 5, htb * 4 / 5);
+			circle(cx, top - hr * 0.45, hr * 0.28, 245, 245, 245);
+		} else if (hat == 4) {
+			// Crown with three points and jewels.
+			rect(cx - hr * 0.8, top + hr * 0.05, hr * 1.6, hr * 0.4, htr, htg, htb);
+			for (int k = -1; k <= 1; k++) {
+				float px = cx + float(k) * hr * 0.55;
+				triangle(px - hr * 0.25, top + hr * 0.1, px, top - hr * 0.5, px + hr * 0.25, top + hr * 0.1, htr, htg, htb);
+				circle(px, top + hr * 0.25, hr * 0.08, (k == 0) ? 220 : 60, 40, (k == 0) ? 60 : 220);
+			}
+		} else if (hat == 5) {
+			// A ring of flowers.
+			for (int k = 0; k < 7; k++) {
+				float fx = cx - hr * 0.9 + float(k) * hr * 0.3;
+				uint fc = (k % 3 == 0) ? 0xF07AB8 : ((k % 3 == 1) ? 0xF2D33A : 0xFFFFFF);
+				circle(fx, top + hr * 0.2, hr * 0.17, col_r(fc), col_g(fc), col_b(fc));
+				circle(fx, top + hr * 0.2, hr * 0.06, 240, 150, 40);
+			}
+		}
+	}
+
+	// Breaks text into lines that fit a width.
+	string[]@ wrap_text(const string&in t, float w, text_font@ f) {
+		string[] lines;
+		string[]@ words = t.split(" ");
+		string line = "";
+		for (uint i = 0; i < words.length(); i++) {
+			string tryline = line.empty() ? words[i] : line + " " + words[i];
+			if (float(text_width(tryline, f)) > w && !line.empty()) {
+				lines.insert_last(line);
+				line = words[i];
+			} else {
+				line = tryline;
+			}
+		}
+		if (!line.empty()) lines.insert_last(line);
+		return lines;
+	}
+
+	// The top of the avatar screen. Returns where the list starts.
+	float draw_avatar_area(menu@ m) {
+		AvatarEdit@ e = g_avatar_edit;
+		Avatar@ a = e.av;
+		bool picture = g_settings.avatar_style == AVATAR_STYLE_PICTURE;
+		// While a choice list is open, show the choice that has focus.
+		Avatar preview;
+		preview.deserialize(a.serialize());
+		int focused = m.focused_item;
+		int nopts = (e.part >= 0) ? int(g_avatar_parts[e.part].options.length()) : 0;
+		if (e.part >= 0 && focused >= 0 && focused < nopts) preview.set(e.part, focused);
+		rect(0, 0, float(width), 44.0, 20, 22, 32);
+		text("Your avatar", 14.0, 10.0, 255, 220, 110);
+		string mode = "Screen: " + avatar_style_name(g_settings.avatar_style);
+		text(mode, float(width) - float(text_width(mode, font_normal)) - 14.0, 10.0, 200, 210, 255);
+		float area_h = float(height) * (picture ? 0.52 : 0.42);
+		rect(0, 44.0, float(width), area_h, 205, 225, 240);
+		rect(0, 44.0 + area_h * 0.82, float(width), area_h * 0.18, 140, 190, 120);
+		if (picture) {
+			// A big picture on the left, and the choices as small pictures to click.
+			float ah = area_h * 0.85;
+			float acx = float(width) * 0.22;
+			draw_avatar(preview, acx, 44.0 + area_h * 0.92, ah);
+			if (e.part >= 0) {
+				float gx = float(width) * 0.42;
+				float gw = float(width) - gx - 16.0;
+				int cols = (nopts > 6) ? 5 : 3;
+				if (nopts > 10) cols = 6;
+				int rows = (nopts + cols - 1) / cols;
+				float cw = gw / float(cols);
+				float ch = (area_h - 20.0) / float(rows);
+				if (ch > cw * 1.3) ch = cw * 1.3;
+				AvatarPart@ part = g_avatar_parts[e.part];
+				for (int i = 0; i < nopts; i++) {
+					float bx = gx + float(i % cols) * cw;
+					float by = 54.0 + float(i / cols) * ch;
+					bool on = (i == focused);
+					bool chosen = (i == a.get(e.part));
+					rect(bx + 3.0, by + 3.0, cw - 6.0, ch - 6.0, on ? 70 : 245, on ? 110 : 245, on ? 200 : 250);
+					if (chosen) rect_outline(bx + 3.0, by + 3.0, cw - 6.0, ch - 6.0, 240, 170, 30);
+					uint c = part.colors[i];
+					if (c != 0 && e.part != AV_HAT && e.part != AV_GLASSES) {
+						circle(bx + cw / 2.0, by + ch * 0.42, ch * 0.28, col_r(c), col_g(c), col_b(c));
+					} else {
+						Avatar mini;
+						mini.deserialize(a.serialize());
+						mini.set(e.part, i);
+						draw_avatar(mini, bx + cw / 2.0, by + ch * 0.78, ch * 0.7);
+					}
+					string lab = part.options[i];
+					label_box(lab, bx + cw / 2.0, by + ch - 24.0);
+					ScreenButton b;
+					b.x = bx + 3.0; b.y = by + 3.0; b.w = cw - 6.0; b.h = ch - 6.0;
+					extra_buttons.insert_last(b);
+					extra_index.insert_last(i);
+				}
+			} else {
+				string[]@ lines = wrap_text(preview.describe(), float(width) * 0.5, font_normal);
+				for (uint i = 0; i < lines.length() && i < 6; i++) text(lines[i], float(width) * 0.45, 70.0 + float(i) * 26.0, 30, 30, 40);
+			}
+		} else {
+			// Accessible: a clear picture and large, high-contrast words that
+			// say exactly how you look.
+			float ah = area_h * 0.85;
+			draw_avatar(preview, float(width) * 0.17, 44.0 + area_h * 0.92, ah);
+			float tx = float(width) * 0.34;
+			float tw = float(width) - tx - 16.0;
+			rect(tx - 8.0, 52.0, tw + 8.0, area_h - 16.0, 10, 10, 14);
+			string words = "You look like this: " + preview.describe();
+			if (e.part >= 0 && focused >= 0 && focused < nopts) words = g_avatar_parts[e.part].name + ": " + g_avatar_parts[e.part].options[focused] + ". " + words;
+			text_font@ f = (@font_big != null) ? font_big : font_normal;
+			string[]@ lines = wrap_text(words, tw - 8.0, f);
+			float lh = 40.0;
+			if (float(lines.length()) * lh > area_h - 24.0) {
+				@f = font_normal;
+				@lines = wrap_text(words, tw - 8.0, f);
+				lh = 26.0;
+			}
+			for (uint i = 0; i < lines.length(); i++) text(lines[i], tx, 58.0 + float(i) * lh, 255, 255, 255, f);
+		}
+		return 44.0 + area_h + 10.0;
 	}
 
 	// ---- Places ----
@@ -345,7 +594,7 @@ class PawView {
 		} else if (place == PLACE_TOWN || place == PLACE_TRADING) {
 			rect(x, y, w, h, 150, 200, 240);
 			rect(x, y + h * 0.7, w, h * 0.3, 120, 120, 125);
-			string[] signs = {"Market", "Furniture", "Eggs", "Toys", "School", "Clinic"};
+			string[] signs = {"Market", "Furniture", "Eggs", "Toys", "Library", "Clinic"};
 			for (int k = 0; k < 6; k++) {
 				float bx = x + 15.0 + float(k) * (w - 30.0) / 6.0;
 				float bw = (w - 30.0) / 6.0 - 12.0;
@@ -379,15 +628,21 @@ class PawView {
 					circle(x + w * (0.25 + 0.25 * float(k - 1)), y + h * 0.62, 22.0, e.r, e.g, e.b);
 				}
 			}
-		} else if (place == PLACE_FOUNTAIN) {
-			rect(x, y, w, h, 60, 60, 110);
-			circle(x + w / 2.0, y + h * 0.65, 90.0, 120, 120, 140);
-			circle(x + w / 2.0, y + h * 0.65, 78.0, 90, 160, 230);
-			for (int k = 0; k < 12; k++) {
-				float a = anim * 2.0 + float(k) * 0.52;
-				circle(x + w / 2.0 + cos(a) * 60.0, y + h * 0.65 + sin(a) * 25.0, 3.0, 255, 255, 200);
+		} else if (place == PLACE_SHOW) {
+			// Stands full of people, a sandy ring and the winners' podium.
+			rect(x, y, w, h, 120, 170, 230);
+			for (int row = 0; row < 3; row++) {
+				rect(x, y + 10.0 + float(row) * 26.0, w, 22.0, 150 - row * 20, 110, 80);
+				for (int k = 0; k < 22; k++) {
+					float px = x + 12.0 + float(k) * (w - 24.0) / 21.0;
+					uint c = uint((k * 47 + row * 83) % 180 + 60);
+					circle(px, y + 18.0 + float(row) * 26.0, 7.0, c, 200 - c / 2, 255 - c);
+				}
 			}
-			rect(x + w / 2.0 - 8.0, y + h * 0.3, 16.0, h * 0.35, 200, 200, 220);
+			rect(x, y + h * 0.55, w, h * 0.45, 225, 200, 150);
+			rect(x + w * 0.78, y + h * 0.6, 50.0, 30.0, 240, 190, 40);
+			rect(x + w * 0.78 + 50.0, y + h * 0.66, 50.0, 24.0, 50, 110, 230);
+			label_box("Podium", x + w * 0.78 + 50.0, y + h * 0.6 + 34.0);
 		} else if (place == PLACE_PARK) {
 			rect(x, y, w, h, 150, 210, 250);
 			rect(x, y + h * 0.6, w, h * 0.4, 90, 170, 80);
@@ -406,20 +661,40 @@ class PawView {
 				win.draw_line(wx - 20.0, y + h * 0.55, wx + 20.0, y + h * 0.55, 200, 240, 255);
 			}
 			label_box("Splash Pool", x + w / 2.0, y + h * 0.36);
-		} else if (place == PLACE_CAMPSITE) {
-			rect(x, y, w, h, 25, 30, 70);
-			rect(x, y + h * 0.7, w, h * 0.3, 40, 70, 40);
-			for (int k = 0; k < 15; k++) circle(x + float((k * 97) % int(w)), y + float((k * 37) % int(h * 0.5)), 1.5, 255, 255, 220);
-			triangle(x + w * 0.15, y + h * 0.85, x + w * 0.3, y + h * 0.4, x + w * 0.45, y + h * 0.85, 220, 140, 60);
-			float fl = 10.0 + sin(anim * 9.0) * 4.0;
-			triangle(x + w * 0.75 - 20.0, y + h * 0.85, x + w * 0.75, y + h * 0.85 - 30.0 - fl, x + w * 0.75 + 20.0, y + h * 0.85, 255, 150, 30);
-			label_box("Tent", x + w * 0.3, y + h * 0.88);
-			label_box("Campfire", x + w * 0.75, y + h * 0.88);
-		} else if (place == PLACE_SCHOOL) {
-			rect(x, y, w, h, 245, 235, 200);
-			rect(x + w * 0.2, y + 20.0, w * 0.6, h * 0.4, 40, 80, 60);
-			text_centered("A B C  1 2 3", x + w / 2.0, y + 40.0, 255, 255, 255, font_normal);
-			for (int k = 0; k < 4; k++) rect(x + 40.0 + float(k) * (w - 80.0) / 4.0, y + h * 0.7, 70.0, 30.0, 170, 120, 70);
+		} else if (place == PLACE_LIGHTHOUSE) {
+			// Night sea, rocks, and a striped lighthouse with a turning beam.
+			rect(x, y, w, h, 20, 25, 60);
+			for (int k = 0; k < 18; k++) circle(x + float((k * 97) % int(w)), y + float((k * 37) % int(h * 0.45)), 1.5, 255, 255, 220);
+			rect(x, y + h * 0.7, w, h * 0.3, 30, 60, 110);
+			for (int k = 0; k < 7; k++) {
+				float wx = x + float(k) * w / 6.0 + sin(anim * 1.5 + float(k)) * 12.0;
+				win.draw_line(wx - 25.0, y + h * 0.8, wx + 25.0, y + h * 0.8, 150, 190, 230);
+			}
+			circle(x + w * 0.2, y + h * 0.78, 50.0, 90, 85, 80);
+			float lx = x + w * 0.2;
+			for (int k = 0; k < 5; k++) rect(lx - 22.0 + float(k) * 1.5, y + h * 0.3 + float(k) * h * 0.08, 44.0 - float(k) * 3.0, h * 0.08, (k % 2 == 0) ? 230 : 210, (k % 2 == 0) ? 230 : 50, (k % 2 == 0) ? 230 : 50);
+			circle(lx, y + h * 0.26, 16.0, 255, 240, 150);
+			float beam = sin(anim * 0.8);
+			triangle(lx, y + h * 0.26, lx + w * 0.6 * beam, y + h * 0.15, lx + w * 0.6 * beam, y + h * 0.37, 255, 245, 170);
+			label_box("Hammock", x + w * 0.45, y + h * 0.62);
+			win.draw_line(x + w * 0.38, y + h * 0.58, x + w * 0.52, y + h * 0.58, 200, 160, 110);
+		} else if (place == PLACE_LIBRARY) {
+			// Tall bookshelves, a reading rug and a big armchair for storytime.
+			rect(x, y, w, h, 235, 220, 190);
+			for (int k = 0; k < 4; k++) {
+				float sx = x + 20.0 + float(k) * (w - 40.0) / 4.0;
+				float sw = (w - 40.0) / 4.0 - 20.0;
+				rect(sx, y + 10.0, sw, h * 0.5, 120, 80, 45);
+				for (int row = 0; row < 4; row++) {
+					for (int b = 0; b < 8; b++) {
+						uint c = uint((b * 61 + row * 29 + k * 13) % 190 + 50);
+						rect(sx + 4.0 + float(b) * (sw - 8.0) / 8.0, y + 14.0 + float(row) * h * 0.12, (sw - 8.0) / 8.0 - 2.0, h * 0.1, c, (c * 2) % 255, 255 - c);
+					}
+				}
+			}
+			circle(x + w * 0.5, y + h * 0.85, 70.0, 180, 60, 70);
+			rect(x + w * 0.78, y + h * 0.6, 80.0, 70.0, 120, 60, 140);
+			label_box("Storytime rug", x + w * 0.5, y + h * 0.9);
 		} else if (place == PLACE_CLINIC) {
 			rect(x, y, w, h, 240, 245, 250);
 			rect(x + w / 2.0 - 40.0, y + 30.0, 80.0, 24.0, 220, 40, 40);
@@ -438,8 +713,12 @@ class PawView {
 		read_mouse();
 		anim = float(clock.elapsed) / 1000.0;
 		win.clear(25, 30, 40);
+		extra_buttons.resize(0);
+		extra_index.resize(0);
 		float list_top = 100.0;
-		if (@world != null) {
+		if (g_avatar_edit.active && @g_avatar_edit.av != null) {
+			list_top = draw_avatar_area(m);
+		} else if (@world != null) {
 			// Top bar.
 			rect(0, 0, float(width), 44.0, 20, 22, 32);
 			Pet@ p = world.current();
@@ -453,6 +732,8 @@ class PawView {
 			// The place and your pet.
 			float sh = float(height) * 0.42;
 			draw_place(world.travel_to >= 0 ? world.travel_to : world.place, 0, 44.0, float(width), sh);
+			// You stand next to your pet.
+			draw_avatar(world.avatar, float(width) / 2.0 - sh * 0.55, 44.0 + sh * 0.93, sh * 0.62);
 			if (@p != null) {
 				float pcx = float(width) / 2.0;
 				float pcy = 44.0 + sh * 0.62;
@@ -489,7 +770,7 @@ class PawView {
 				Pet demo;
 				demo.species = (k * 7) % int(g_species.length());
 				demo.age = 3;
-				demo.glow = (k == 2) ? 1 : 0;
+				demo.ribbon = (k == 2) ? 1 : 0;
 				draw_pet(demo, float(width) * (0.2 + 0.2 * float(k)), 140.0, 60.0);
 			}
 			list_top = 230.0;
@@ -498,6 +779,8 @@ class PawView {
 	}
 
 	int draw_list(menu@ m, float top, bool &out back) {
+		// An "out" answer starts with no set value, so say "not back" first.
+		back = false;
 		string intro = m.intro_text;
 		int dot = intro.find(". ");
 		string title = (dot > 0) ? intro.substr(0, dot) : intro;
@@ -583,6 +866,12 @@ class PawView {
 				m.set_focused_item(to, true);
 				last_focus = to;
 				return -1;
+			}
+			for (uint k = 0; k < extra_buttons.length(); k++) {
+				if (extra_buttons[k].contains(cx, cy) && extra_index[k] < count) {
+					last_focus = extra_index[k];
+					return extra_index[k];
+				}
 			}
 			for (int i = first; i < count && i < first + visible; i++) {
 				float y = top + float(i - first) * row_h;
