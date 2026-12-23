@@ -1,0 +1,402 @@
+// Paw Haven: the Game Arcade, playing together, and naming pets.
+// Time in Paw Haven stands still while you play a game, so your pet does
+// not call you away from it.
+
+// Asks one question with choices. Returns the choice, or -1 for Escape or Back.
+int game_ask(const string&in intro, string[]@ options, int focus = 0) {
+	menu@ m = make_menu(intro);
+	for (uint i = 0; i < options.length(); i++) m.add_item(options[i], "" + i);
+	m.add_item("Stop playing", "stop");
+	m.focus_first_item = false;
+	m.set_focused_item(ph_clampi(focus, 0, options.length() - 1), false);
+	string id = run_menu(m);
+	if (id.empty() || id == "stop") return -1;
+	return parse_int(id);
+}
+
+void game_sound(const string&in name) {
+	sound s;
+	if (s.load("sounds/" + name + ".wav")) {
+		s.play_wait();
+	}
+}
+
+string pet_or_friend(World@ w) {
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) return "Your friend";
+	return p.name();
+}
+
+// ---- The arcade ----
+
+void arcade_screen() {
+	World@ w = g_world;
+	// Time stands still while you play.
+	@g_world = null;
+	@g_view.world = w;
+	int keep = 0;
+	while (true) {
+		menu@ m = make_menu("Game Arcade. Win coins in seven games. Time stands still while you play. You have " + w.money + " coins." + nav_hint());
+		m.add_item("Pet Trivia: answer 10 animal questions, " + coins_trivia(1) + " coins for each one you get right. Your best is " + w.trivia_best + " of 10", "trivia");
+		m.add_item("Treat Hunt: guess which of 20 boxes has the treat", "treat");
+		m.add_item("Hide and Seek: find where your pet is hiding", "hide");
+		m.add_item("Pet Says: remember the moves and do them in order", "says");
+		m.add_item("Rock Paper Scissors: first to 3 wins", "rps");
+		m.add_item("Word Scramble: put the letters of pet words in order", "scramble");
+		m.add_item("Math Snacks: solve 10 problems to earn snacks", "math");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") break;
+		keep = m.get_item_index(id);
+		if (id == "trivia") game_trivia(w);
+		else if (id == "treat") game_treat_hunt(w);
+		else if (id == "hide") game_hide(w);
+		else if (id == "says") game_pet_says(w);
+		else if (id == "rps") game_rps(w);
+		else if (id == "scramble") game_scramble(w);
+		else if (id == "math") game_math(w);
+		// Coins and messages from the game are said now.
+		WorldEvent@[] evs = w.take_events();
+		for (uint i = 0; i < evs.length(); i++) g_audio.handle(w, evs[i]);
+		w.save();
+	}
+	@g_world = w;
+	g_tick_timer.restart();
+}
+
+void game_trivia(World@ w) {
+	init_trivia();
+	int[] qs = pick_some(10, g_trivia.length());
+	int score = 0;
+	string fb = "";
+	for (int i = 0; i < 10; i++) {
+		TriviaQuestion@ t = g_trivia[qs[i]];
+		int pick = game_ask(fb + "Question " + (i + 1) + " of 10. " + t.question, t.answers);
+		if (pick < 0) {
+			w.add_game_coins(coins_trivia(score), "You stopped Pet Trivia with " + score + " right.");
+			return;
+		}
+		if (pick == t.correct) {
+			score++;
+			game_sound("buy");
+			fb = "Correct! " + t.answers[t.correct] + ". ";
+		} else {
+			game_sound("info");
+			fb = "Not quite. The answer is " + t.answers[t.correct] + ". ";
+		}
+	}
+	if (score > w.trivia_best) w.trivia_best = score;
+	w.add_game_coins(coins_trivia(score), fb + "Trivia finished! You got " + score + " out of 10. Your best is " + w.trivia_best + ".");
+}
+
+void game_treat_hunt(World@ w) {
+	string name = pet_or_friend(w);
+	int secret = random(1, 20);
+	bool[] tried(21);
+	string fb = name + " hid a treat in one of 20 boxes. You have 6 guesses. ";
+	int last = 0;
+	for (int tries = 1; tries <= 6; tries++) {
+		string[] boxes;
+		for (int b = 1; b <= 20; b++) boxes.insert_last("Box " + b + (tried[b] ? ", already looked" : ""));
+		int pick = game_ask(fb + "Which box?", boxes, last);
+		if (pick < 0) return;
+		int guess = pick + 1;
+		last = pick;
+		tried[guess] = true;
+		string hint = treat_hint(secret, guess);
+		if (hint.empty()) {
+			g_audio.pet_voice(w.current());
+			w.add_game_coins(coins_treat_hunt(tries, true), "You found the treat in box " + secret + " in " + tries + (tries == 1 ? " try!" : " tries!") + " " + name + " is thrilled.");
+			return;
+		}
+		game_sound("info");
+		fb = "Not in box " + guess + ". Try " + hint + ". " + (6 - tries) + " guesses left. ";
+	}
+	w.add_game_coins(coins_treat_hunt(6, false), "Out of guesses. The treat was in box " + secret + ". Here are some coins for trying.");
+}
+
+void game_hide(World@ w) {
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		say("Hide and Seek needs a hatched pet with you.", true);
+		return;
+	}
+	int[] pick6 = pick_some(6, g_hide_places.length());
+	string[] places;
+	for (int i = 0; i < 6; i++) places.insert_last(g_hide_places[pick6[i]]);
+	int spot = random(0, 5);
+	bool[] looked(6);
+	string fb = p.name() + " is hiding! You have 3 tries. Where could " + p.they() + " be? ";
+	for (int tries = 1; tries <= 3; tries++) {
+		string[] opts;
+		for (int i = 0; i < 6; i++) opts.insert_last("Look " + places[i] + (looked[i] ? ", already looked" : ""));
+		int pick = game_ask(fb, opts);
+		if (pick < 0) return;
+		looked[pick] = true;
+		if (pick == spot) {
+			g_audio.pet_voice(p);
+			w.add_game_coins(coins_hide(tries, true), "Found " + p.name() + " " + places[spot] + "! " + g_species[p.species].word);
+			return;
+		}
+		bool near = (pick - spot == 1 || spot - pick == 1);
+		game_sound("info");
+		fb = "Not " + places[pick] + ". " + (near ? "You hear a giggle nearby! " : "It is very quiet here. ");
+	}
+	g_audio.pet_voice(p);
+	w.add_game_coins(coins_hide(3, false), p.name() + " pops out from " + places[spot] + ". Surprise!");
+}
+
+void game_pet_says(World@ w) {
+	string name = pet_or_friend(w);
+	string[] moves = {"Sit", "Spin", "Jump", "Roll"};
+	int[] seq = {random(0, 3)};
+	while (true) {
+		string said = "";
+		for (uint i = 0; i < seq.length(); i++) said += (i > 0 ? ", " : "") + moves[seq[i]];
+		g_audio.pet_voice(w.current());
+		string[] ready = {"I'm ready"};
+		if (game_ask("Round " + seq.length() + ". " + name + " says: " + said + ". Remember the order!", ready) < 0) return;
+		for (uint k = 0; k < seq.length(); k++) {
+			int pick = game_ask("Move " + (k + 1) + " of " + seq.length() + ".", moves);
+			if (pick < 0) return;
+			if (pick != seq[k]) {
+				int rounds = int(seq.length()) - 1;
+				game_sound("info");
+				w.add_game_coins(coins_pet_says(rounds), "Oops! That was " + moves[pick] + ", but it should be " + moves[seq[k]] + ". You remembered " + rounds + (rounds == 1 ? " round." : " rounds."));
+				return;
+			}
+		}
+		if (seq.length() >= 10) {
+			w.add_game_coins(coins_pet_says(10), "Incredible memory! You beat all 10 rounds!");
+			return;
+		}
+		game_sound("buy");
+		seq.insert_last(random(0, 3));
+	}
+}
+
+void game_rps(World@ w) {
+	string name = pet_or_friend(w);
+	string[] opts = {"Rock", "Paper", "Scissors"};
+	int you = 0;
+	int pet = 0;
+	string fb = "Best of five against " + name + "! First to 3 wins. ";
+	while (you < 3 && pet < 3) {
+		int pick = game_ask(fb + "Rock, paper or scissors?", opts);
+		if (pick < 0) return;
+		int other = random(0, 2);
+		int r = rps_result(pick, other);
+		string res = (r == 0) ? "It's a tie!" : ((r > 0) ? "You win this round!" : name + " wins this round!");
+		if (r > 0) you++;
+		else if (r < 0) pet++;
+		fb = "You chose " + rps_name(pick) + ". " + name + " chose " + rps_name(other) + ". " + res + " Score: you " + you + ", " + name + " " + pet + ". ";
+	}
+	if (you == 3) w.add_game_coins(coins_rps(true), fb + "You win the match!");
+	else w.add_game_coins(coins_rps(false), fb + name + " wins the match! Good game.");
+}
+
+void game_scramble(World@ w) {
+	int[] pick5 = pick_some(5, g_scramble_words.length());
+	int points = 0;
+	string fb = "Word Scramble! Choose the letters in the right order to make the word. ";
+	for (int n = 0; n < 5; n++) {
+		string word = g_scramble_words[pick5[n]];
+		string mixed = scramble_word(word);
+		string left = mixed;
+		string sofar = "";
+		int misses = 0;
+		bool hint = false;
+		bool solved = false;
+		while (true) {
+			string[] opts;
+			for (uint i = 0; i < left.length(); i++) opts.insert_last("Letter " + left.substr(i, 1).upper());
+			opts.insert_last("Hint, please");
+			opts.insert_last("Skip this word");
+			string intro = fb + "Word " + (n + 1) + " of 5. Letters: " + spell_out(left) + ". So far: " + (sofar.empty() ? "nothing" : spell_out(sofar)) + ".";
+			int pick = game_ask(intro, opts);
+			if (pick < 0) {
+				w.add_game_coins(coins_scramble(points), "You stopped Word Scramble.");
+				return;
+			}
+			fb = "";
+			if (pick == int(left.length())) {
+				hint = true;
+				fb = "The word starts with " + word.substr(0, 1).upper() + " and has " + word.length() + " letters. ";
+				continue;
+			}
+			if (pick == int(left.length()) + 1) break;
+			string c = left.substr(pick, 1);
+			if (c == word.substr(sofar.length(), 1)) {
+				sofar += c;
+				left = left.substr(0, pick) + left.substr(pick + 1);
+				if (sofar == word) { solved = true; break; }
+				fb = "Yes, " + c.upper() + ". ";
+			} else {
+				misses++;
+				game_sound("info");
+				if (misses >= 3) break;
+				fb = "Not " + c.upper() + " yet. ";
+			}
+		}
+		if (solved) {
+			int got = (hint || misses > 0) ? 1 : 2;
+			points += got;
+			game_sound("buy");
+			fb = "Yes! The word was " + word + ". ";
+		} else {
+			fb = "The word was " + word + ", spelled " + spell_out(word) + ". ";
+		}
+	}
+	w.add_game_coins(coins_scramble(points), fb + "Word Scramble done! " + points + " points.");
+}
+
+void game_math(World@ w) {
+	int score = 0;
+	string fb = "Math Snacks! ";
+	for (int i = 0; i < 10; i++) {
+		MathProblem@ m = make_math_problem();
+		string[] opts;
+		for (uint k = 0; k < m.choices.length(); k++) opts.insert_last("" + m.choices[k]);
+		int pick = game_ask(fb + "Snack " + (i + 1) + " of 10. What is " + m.text + "?", opts);
+		if (pick < 0) {
+			w.add_game_coins(coins_math(score), "You stopped Math Snacks with " + score + " right.");
+			return;
+		}
+		if (pick == m.correct) {
+			score++;
+			game_sound("eat");
+			fb = "Correct! Crunch, a snack for your pet. ";
+		} else {
+			game_sound("info");
+			fb = "Not quite, it was " + m.answer + ". ";
+		}
+	}
+	w.add_game_coins(coins_math(score), fb + "Math Snacks done! " + score + " out of 10.");
+	Pet@ p = w.current();
+	if (score >= 5 && @p != null && p.need == NEED_HUNGRY) {
+		Pet@ was = p;
+		w.emit(EV_EAT, 0, was.name() + " eats the snacks you won.");
+		w.complete_need();
+	}
+}
+
+// ---- Playing together ----
+
+void together_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (@g_world != null && !g_quit_to_title) {
+		Pet@ p = w.current();
+		if (@p == null) {
+			say("No pet is with you. Choose one from your backpack.", true);
+			return;
+		}
+		string n = p.name();
+		menu@ m = make_menu("Play with " + n + "." + nav_hint());
+		m.add_item("Pet and cuddle " + p.them(), "0");
+		if (!p.is_egg()) {
+			m.add_item("Play fetch", "1");
+			m.add_item("Talk to " + p.them(), "2");
+			m.add_item("Dance party", "3");
+			Species@ s = g_species[p.species];
+			int known = p.trick_count();
+			if (known < int(s.tricks.length())) m.add_item("Teach a trick. " + n + " knows " + known + " of " + s.tricks.length(), "4");
+			else m.add_item("Teach a trick. " + n + " knows them all", "4");
+			m.add_item("Show off a trick" + (known > 0 ? ": " + p.trick_list() : ""), "5");
+			m.add_item("Take a photo", "6");
+			m.add_item("Dress up " + p.them() + (p.wearing_text().empty() ? "" : ". Wearing " + p.wearing_text()), "dress");
+			m.add_item(p.nickname.empty() ? "Give " + n + " a name" : "Change " + n + "'s name", "name");
+			m.add_item("Girl or boy: " + (p.gender == 1 ? "girl" : (p.gender == 2 ? "boy" : "not chosen yet")), "gender");
+		} else {
+			m.add_item("Talk to it", "2");
+		}
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		if (keep > 0) m.automatic_intro = false;
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "name") name_pet_screen(p);
+		else if (id == "dress") dress_screen();
+		else if (id == "gender") gender_screen(p);
+		else w.play_together(parse_int(id));
+		tick_game();
+		w.save();
+	}
+}
+
+// ---- Naming a pet ----
+
+void name_pet_screen(Pet@ p) {
+	World@ w = playing_world();
+	if (@p == null || p.is_egg() || @w == null) return;
+	string kind = g_species[p.species].name;
+	menu@ m = make_menu("Choose a name for your " + kind + ", or spell your own." + nav_hint());
+	m.add_item("Spell my own name", "spell");
+	for (uint i = 0; i < g_pet_names.length(); i++) m.add_item(g_pet_names[i], "n" + i);
+	m.add_item("Not now", "back");
+	string id = run_menu(m);
+	p.name_asked = true;
+	if (id.empty() || id == "back") return;
+	string chosen = "";
+	if (id == "spell") chosen = spell_name_screen(kind);
+	else chosen = g_pet_names[parse_int(id.substr(1))];
+	if (chosen.empty()) return;
+	w.set_name(p.id, chosen);
+	if (p.gender == 0) gender_screen(p);
+	w.save();
+}
+
+// Letter by letter, so it works with a screen reader, a mouse or a phone.
+string spell_name_screen(const string&in kind) {
+	string name = "";
+	string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	int keep = 0;
+	while (true) {
+		menu@ m = make_menu("Spell a name for your " + kind + ". So far: " + (name.empty() ? "nothing" : name + ", spelled " + spell_out(name)) + "." + nav_hint());
+		m.add_item("Done", "done");
+		for (uint i = 0; i < letters.length(); i++) m.add_item(letters.substr(i, 1), "l" + i);
+		m.add_item("Space", "space");
+		m.add_item("Delete the last letter", "del");
+		m.add_item("Cancel", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		m.intro_interrupt = true;
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return "";
+		keep = m.get_item_index(id);
+		if (id == "done") {
+			if (clean_name(name).empty()) {
+				say("Choose some letters first.", true);
+				continue;
+			}
+			return name;
+		}
+		if (id == "del") {
+			if (!name.empty()) name = name.substr(0, name.length() - 1);
+		} else if (id == "space") {
+			if (!name.empty() && name.substr(name.length() - 1) != " ") name += " ";
+		} else if (name.length() < 20) {
+			string c = letters.substr(parse_int(id.substr(1)), 1);
+			bool cap = name.empty() || name.substr(name.length() - 1) == " ";
+			name += cap ? c : c.lower();
+		}
+	}
+	return "";
+}
+
+void gender_screen(Pet@ p) {
+	World@ w = playing_world();
+	if (@p == null || p.is_egg() || @w == null) return;
+	menu@ m = make_menu("Is " + p.name() + " a girl or a boy?" + nav_hint());
+	m.add_item("Girl", "1");
+	m.add_item("Boy", "2");
+	m.add_item("Not now", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	w.set_gender(p.id, parse_int(id));
+	w.save();
+}

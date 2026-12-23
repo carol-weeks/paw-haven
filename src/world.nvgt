@@ -2,6 +2,8 @@
 // Nothing here draws or plays sound; it sends events that the sound and
 // picture code turn into what the player hears and sees.
 
+#include "games_data.nvgt"
+
 // ---- Small helpers ----
 
 int ph_clampi(int v, int lo, int hi) {
@@ -47,28 +49,42 @@ string rarity_name(int r) {
 }
 
 // ---- Species ----
-// voice: which kind of sound the pet makes.
-const int VOICE_DOG = 0;
-const int VOICE_CAT = 1;
-const int VOICE_SMALL = 2;
-const int VOICE_BIRD = 3;
-const int VOICE_WATER = 4;
-const int VOICE_BIG = 5;
 
 // shape: how it is drawn. 0 round ears, 1 pointed ears, 2 long ears,
 // 3 beak and wings, 4 fins, 5 antlers or horns.
+// sound: its own recording, sounds/pet_<sound>.wav (a real animal: cats meow,
+// dogs bark). word: how that sounds in words. tricks: what it can learn.
 class Species {
 	string name;
 	int rarity;
-	int voice;
 	int shape;
 	uint r;
 	uint g;
 	uint b;
+	string sound;
+	string word;
+	string[] tricks;
+	string about;
+	// Magic the picture shows on top of the real animal photo, as words:
+	// horn, wings, fire, moon, clover, shimmer, comet, aurora, star, gold, foxfire.
+	string magic = "";
 
 	Species() {}
-	Species(string n, int rar, int v, int sh, uint cr, uint cg, uint cb) {
-		name = n; rarity = rar; voice = v; shape = sh; r = cr; g = cg; b = cb;
+	Species(string n, int rar, int sh, uint cr, uint cg, uint cb) {
+		name = n; rarity = rar; shape = sh; r = cr; g = cg; b = cb;
+	}
+
+	string sound_file() {
+		return "sounds/pet_" + sound + ".wav";
+	}
+
+	// A real photo of the animal (pictures/pet_<sound>.png).
+	string picture_file() {
+		return "pictures/pet_" + sound + ".png";
+	}
+
+	bool has_magic(const string&in what) {
+		return magic.find(what) >= 0;
 	}
 }
 
@@ -81,19 +97,30 @@ class EggType {
 	uint r;
 	uint g;
 	uint b;
+	bool boosted = false; // Legendary and Mythological Eggs: rare pets come much more often
 }
 
 EggType@[] g_eggs;
 const int EGG_STARTER = 0;
+const int EGG_MEADOW = 1;
+const int EGG_HOLIDAY = 6;
+const int EGG_LEGENDARY = 7;
+const int EGG_MYTH = 8;
 
-int add_species(string n, int rar, int v, int sh, uint cr, uint cg, uint cb) {
-	Species@ s = Species(n, rar, v, sh, cr, cg, cb);
+// sound, word, tricks (split by |) and about.
+int add_species(string n, int rar, int sh, uint cr, uint cg, uint cb, string snd, string word, string tricks, string about) {
+	Species@ s = Species(n, rar, sh, cr, cg, cb);
+	s.sound = snd;
+	s.word = word;
+	s.tricks = tricks.split("|");
+	s.about = about;
 	g_species.insert_last(s);
 	return int(g_species.length()) - 1;
 }
 
-void add_egg(string name, int price, uint r, uint g, uint b, int[]@ pool) {
+void add_egg(string name, int price, uint r, uint g, uint b, int[]@ pool, bool boosted = false) {
 	EggType e;
+	e.boosted = boosted;
 	e.name = name;
 	e.price = price;
 	e.r = r; e.g = g; e.b = b;
@@ -101,45 +128,169 @@ void add_egg(string name, int price, uint r, uint g, uint b, int[]@ pool) {
 	g_eggs.insert_last(e);
 }
 
+// New pets and eggs always go at the end, so saved games keep their pets.
 void init_catalog() {
 	if (g_species.length() > 0) return;
 	// Welcome Egg
-	int puppy = add_species("Puppy", RAR_COMMON, VOICE_DOG, 0, 205, 150, 90);
-	int kitten = add_species("Kitten", RAR_COMMON, VOICE_CAT, 1, 240, 170, 80);
-	int bunny = add_species("Bunny", RAR_UNCOMMON, VOICE_SMALL, 2, 235, 235, 235);
-	int hamster = add_species("Hamster", RAR_RARE, VOICE_SMALL, 0, 225, 175, 120);
-	int fox = add_species("Fox", RAR_ULTRA, VOICE_DOG, 1, 235, 110, 40);
-	int moon_wolf = add_species("Moonlight Wolf", RAR_LEGENDARY, VOICE_DOG, 1, 150, 160, 220);
+	int puppy = add_species("Puppy", RAR_COMMON, 0, 205, 150, 90, "puppy", "Woof woof!",
+		"sit|shake paws|roll over|play dead|spin", "Loyal and playful. Loves walks and fetch.");
+	int kitten = add_species("Kitten", RAR_COMMON, 1, 240, 170, 80, "kitten", "Meow!",
+		"high five|jump through a hoop|sit|spin|come when called", "Curious and cuddly. Loves naps and string toys.");
+	int bunny = add_species("Bunny", RAR_UNCOMMON, 2, 235, 235, 235, "bunny", "Thump thump!",
+		"binky jump|spin|stand up tall|come when called|hop over a stick", "Soft and gentle. Does happy jumps called binkies.");
+	int hamster = add_species("Hamster", RAR_RARE, 0, 225, 175, 120, "hamster", "Squeak!",
+		"run the wheel|stand up|spin|climb the ladder|stuff its cheeks", "Tiny and busy. Stuffs food in its cheeks.");
+	int fox = add_species("Fox", RAR_ULTRA, 1, 235, 110, 40, "fox", "A happy little yip!",
+		"pounce|spin|hide and peek|sit|high five", "Clever, quick and very playful.");
+	int moon_wolf = add_species("Moonlight Wolf", RAR_LEGENDARY, 1, 150, 160, 220, "moon_wolf", "Aroooo!",
+		"howl at the moon|sit|run in circles|shake paws|glow softly", "A magical wolf whose fur shines like the moon.");
 	// Meadow Egg
-	int lamb = add_species("Lamb", RAR_COMMON, VOICE_SMALL, 0, 245, 240, 225);
-	int duckling = add_species("Duckling", RAR_COMMON, VOICE_BIRD, 3, 250, 220, 60);
-	int hedgehog = add_species("Hedgehog", RAR_UNCOMMON, VOICE_SMALL, 0, 140, 110, 80);
-	int deer = add_species("Deer", RAR_RARE, VOICE_BIG, 5, 180, 120, 70);
-	int badger = add_species("Honey Badger", RAR_ULTRA, VOICE_BIG, 0, 90, 90, 90);
-	int clover_stag = add_species("Clover Stag", RAR_LEGENDARY, VOICE_BIG, 5, 80, 200, 110);
+	int lamb = add_species("Lamb", RAR_COMMON, 0, 245, 240, 225, "lamb", "Baa!",
+		"hop|spin|follow you|bow|nuzzle", "Fluffy and friendly. Loves green grass.");
+	int duckling = add_species("Duckling", RAR_COMMON, 3, 250, 220, 60, "duckling", "Quack quack!",
+		"waddle in a line|splash|flap wings|follow you|paddle a lap", "Fluffy and yellow. Follows you everywhere.");
+	int hedgehog = add_species("Hedgehog", RAR_UNCOMMON, 0, 140, 110, 80, "hedgehog", "Huff huff!",
+		"roll into a ball|sniff around|spin|come when called|wiggle its nose", "Small and spiky but very sweet.");
+	int deer = add_species("Deer", RAR_RARE, 5, 180, 120, 70, "deer", "A soft little bleat!",
+		"leap|bow|prance|stand very still|nuzzle", "Gentle and graceful, with big dark eyes.");
+	int badger = add_species("Honey Badger", RAR_ULTRA, 0, 90, 90, 90, "honey_badger", "Grrr!",
+		"dig a hole|roll over|stand up|growl a hello|find honey", "Small, brave and fearless.");
+	int clover_stag = add_species("Clover Stag", RAR_LEGENDARY, 5, 80, 200, 110, "clover_stag", "A deep, proud bellow!",
+		"bow its antlers|leap a stream|make clovers grow|prance|stand tall", "A magical stag with clover leaves on its antlers.");
 	// Ocean Egg
-	int crab = add_species("Crab", RAR_COMMON, VOICE_WATER, 4, 230, 80, 60);
-	int seal = add_species("Seal", RAR_COMMON, VOICE_WATER, 4, 160, 170, 180);
-	int otter = add_species("Otter", RAR_UNCOMMON, VOICE_WATER, 0, 130, 90, 60);
-	int turtle = add_species("Sea Turtle", RAR_RARE, VOICE_WATER, 4, 70, 160, 100);
-	int manta = add_species("Manta Ray", RAR_ULTRA, VOICE_WATER, 4, 60, 80, 140);
-	int pearl_whale = add_species("Pearl Whale", RAR_LEGENDARY, VOICE_WATER, 4, 200, 225, 245);
+	int crab = add_species("Crab", RAR_COMMON, 4, 230, 80, 60, "crab", "Click clack!",
+		"walk sideways|wave a claw|dig in the sand|snap hello|hide in a shell", "Walks sideways and waves its claws.");
+	int seal = add_species("Seal", RAR_COMMON, 4, 160, 170, 180, "seal", "Arf arf!",
+		"clap flippers|balance a ball|belly slide|wave|swim a lap", "Playful and loud. Claps its flippers.");
+	int otter = add_species("Otter", RAR_UNCOMMON, 0, 130, 90, 60, "otter", "Squeak squeak!",
+		"float on its back|juggle a pebble|hold hands|swim a lap|wash its face", "Holds hands while it sleeps so it won't float away.");
+	int turtle = add_species("Sea Turtle", RAR_RARE, 4, 70, 160, 100, "sea_turtle", "A slow, happy sigh.",
+		"peek out|swim a lap|stretch its neck|nap in the sun|slow race", "Calm and wise. Takes life slow and steady.");
+	int manta = add_species("Manta Ray", RAR_ULTRA, 4, 60, 80, 140, "manta_ray", "Swoosh!",
+		"glide|flip|swim a loop|wave a fin|ride a wave", "Glides through the water like it is flying.");
+	int pearl_whale = add_species("Pearl Whale", RAR_LEGENDARY, 4, 200, 225, 245, "pearl_whale", "A long, beautiful whale song.",
+		"sing a song|blow a spout|splash its tail|dive deep|make bubbles shine", "A huge, gentle whale that shines like a pearl.");
 	// Sky Egg
-	int sparrow = add_species("Sparrow", RAR_COMMON, VOICE_BIRD, 3, 160, 120, 90);
-	int pigeon = add_species("Pigeon", RAR_COMMON, VOICE_BIRD, 3, 150, 150, 165);
-	int hummingbird = add_species("Hummingbird", RAR_UNCOMMON, VOICE_BIRD, 3, 60, 200, 150);
-	int hawk = add_species("Hawk", RAR_RARE, VOICE_BIRD, 3, 150, 100, 60);
-	int flamingo = add_species("Flamingo", RAR_ULTRA, VOICE_BIRD, 3, 250, 130, 170);
-	int comet_hawk = add_species("Comet Hawk", RAR_LEGENDARY, VOICE_BIRD, 3, 255, 200, 90);
+	int sparrow = add_species("Sparrow", RAR_COMMON, 3, 160, 120, 90, "sparrow", "Cheep cheep!",
+		"hop|fly to your hand|sing|flap wings|peck a seed", "Small, quick and cheerful.");
+	int pigeon = add_species("Pigeon", RAR_COMMON, 3, 150, 150, 165, "pigeon", "Coo coo!",
+		"bob its head|fly home|strut|coo a hello|flap wings", "Always finds its way home.");
+	int hummingbird = add_species("Hummingbird", RAR_UNCOMMON, 3, 60, 200, 150, "hummingbird", "Bzzz, chip chip!",
+		"hover|fly backwards|zoom|sip nectar|spin in the air", "So fast its wings hum.");
+	int hawk = add_species("Hawk", RAR_RARE, 3, 150, 100, 60, "hawk", "Kreeee!",
+		"soar|dive|land on your arm|spot a mouse|spread its wings", "Sharp eyes and a mighty cry.");
+	int flamingo = add_species("Flamingo", RAR_ULTRA, 3, 250, 130, 170, "flamingo", "Honk honk!",
+		"stand on one leg|march|flap pink wings|dance|bow", "Pink, tall, and stands on one leg.");
+	int comet_hawk = add_species("Comet Hawk", RAR_LEGENDARY, 3, 255, 200, 90, "comet_hawk", "A bright cry like a shooting star!",
+		"streak across the sky|soar|leave a trail of sparkles|land on your arm|glow", "A magical hawk with a tail like a comet.");
+	// Friendship Egg
+	int goldfish = add_species("Goldfish", RAR_COMMON, 4, 250, 160, 40, "goldfish", "Blub blub!",
+		"swim through a hoop|follow your finger|blow bubbles|spin|zoom", "Shiny and peaceful. Loves bubbles.");
+	int pig = add_species("Pig", RAR_COMMON, 0, 245, 170, 180, "pig", "Oink oink!",
+		"sit|spin|push a ball|jump|bow", "Very smart. Loves mud baths and belly rubs.");
+	int parrot = add_species("Parrot", RAR_UNCOMMON, 3, 60, 190, 80, "parrot", "Hello! Pretty bird!",
+		"say hello|wave|whistle a song|dance|fly to your hand", "Bright and chatty. Can learn to talk.");
+	int horse = add_species("Horse", RAR_RARE, 1, 150, 95, 55, "horse", "Neigh!",
+		"bow|trot|jump a fence|nod yes|shake its head no", "Strong and kind. Loves running in fields.");
+	int unicorn = add_species("Unicorn", RAR_ULTRA, 5, 250, 245, 255, "unicorn", "A magical, sparkly neigh!",
+		"make sparkles|prance|bow|jump a rainbow|glow", "A magical pet. Leaves sparkles everywhere.");
+	int dragon = add_species("Dragon", RAR_LEGENDARY, 5, 200, 50, 60, "dragon", "Rawr! A puff of warm smoke.",
+		"breathe a smoke ring|fly a loop|roar|guard treasure|spin", "A magical pet. Breathes smoke rings.");
+	// Snowy Egg
+	int penguin = add_species("Penguin", RAR_COMMON, 3, 40, 45, 60, "penguin", "Squawk squawk!",
+		"waddle dance|belly slide|flap wings|bow|swim a lap", "Waddles, slides on its belly and loves cold water.");
+	int owl = add_species("Owl", RAR_COMMON, 3, 140, 110, 80, "owl", "Hoo hoo!",
+		"turn its head around|fly a circle|blink slowly|hoot a song|land on your arm", "Wise and quiet. Can turn its head way around.");
+	int panda = add_species("Panda", RAR_UNCOMMON, 0, 245, 245, 245, "panda", "A soft, happy bleat!",
+		"somersault|climb a tree|wave|roll over|sit", "Gentle and silly, and loves to munch bamboo.");
+	int polar_bear = add_species("Polar Bear", RAR_RARE, 0, 250, 250, 240, "polar_bear", "A deep, friendly growl!",
+		"swim in icy water|stand up tall|roll in the snow|wave a paw|catch a fish", "Big, white and fluffy. Loves the snow.");
+	int snow_leopard = add_species("Snow Leopard", RAR_ULTRA, 1, 220, 220, 210, "snow_leopard", "A soft chuff!",
+		"pounce|climb a cliff|wrap its tail|leap|purr", "Quiet and strong, with a long fluffy tail.");
+	int reindeer = add_species("Aurora Reindeer", RAR_LEGENDARY, 5, 160, 120, 200, "aurora_reindeer", "A happy grunt and a jingle of bells!",
+		"fly through the sky|make the northern lights|prance|jingle its bells|bow", "A magical reindeer that paints the sky with northern lights.");
 
 	int[] starter = {puppy, kitten, bunny, hamster, fox, moon_wolf};
 	int[] meadow = {lamb, duckling, hedgehog, deer, badger, clover_stag};
 	int[] ocean = {crab, seal, otter, turtle, manta, pearl_whale};
 	int[] sky = {sparrow, pigeon, hummingbird, hawk, flamingo, comet_hawk};
+	int[] pals = {goldfish, pig, parrot, horse, unicorn, dragon};
+	int[] snowy = {penguin, owl, panda, polar_bear, snow_leopard, reindeer};
 	add_egg("Welcome Egg", 0, 250, 240, 200, starter);
 	add_egg("Meadow Egg", 400, 140, 210, 110, meadow);
 	add_egg("Ocean Egg", 750, 90, 160, 230, ocean);
 	add_egg("Sky Egg", 1450, 200, 220, 255, sky);
+	add_egg("Friendship Egg", 600, 250, 190, 210, pals);
+	add_egg("Snowy Egg", 1100, 225, 240, 255, snowy);
+
+	// Holiday Egg: animals of the holidays all through the year (Paw Haven 1.2.0).
+	int black_cat = add_species("Black Cat", RAR_COMMON, 1, 30, 30, 34, "black_cat", "Mrrrow!",
+		"arch its back|pounce on a leaf|sit in a pumpkin|wink one eye|purr loudly", "A sleek black cat with golden eyes. The star of every Halloween.");
+	int turkey = add_species("Turkey", RAR_COMMON, 3, 120, 80, 50, "turkey", "Gobble gobble!",
+		"fan its tail|strut|gobble a hello|hop on a fence|spin", "Fans out a beautiful tail. Big on Thanksgiving.");
+	int chick = add_species("Spring Chick", RAR_UNCOMMON, 3, 245, 215, 90, "chick", "Peep peep!",
+		"peep a song|hop|flap tiny wings|hide in an egg|follow you", "A fluffy new chick, as bright as a spring morning.");
+	int holiday_reindeer = add_species("Reindeer", RAR_RARE, 5, 150, 120, 90, "reindeer", "A soft grunt and a click of hooves!",
+		"pull a sled|prance|bow its antlers|jingle bells|dash through snow", "Strong and friendly. Pulls sleds through the snow.");
+	int arctic_fox = add_species("Arctic Fox", RAR_ULTRA, 1, 245, 245, 250, "arctic_fox", "Yip yip!",
+		"dive into snow|curl its tail|pounce|sit|hide in a snowdrift", "Snow-white fur that keeps it warm all winter.");
+	int star_dove = add_species("Star Dove", RAR_LEGENDARY, 3, 250, 250, 245, "star_dove", "A gentle coo, like a soft bell.",
+		"carry a message|fly a circle|glow like a star|bow|bring peace", "A magical white dove that shines like the holiday star.");
+	g_species[star_dove].magic = "star";
+	// Legendary Egg: big, rare animals. Rare pets come much more often.
+	int red_panda = add_species("Red Panda", RAR_COMMON, 0, 190, 80, 40, "red_panda", "A happy little twitter!",
+		"climb a branch|stand up tall|curl its tail|wave|roll over", "Fluffy and red, with a long striped tail.");
+	int koala = add_species("Koala", RAR_COMMON, 0, 160, 160, 165, "koala", "A deep, rumbly bellow!",
+		"hug a tree|sleep in a branch|munch leaves|wave|climb", "Sleepy and cuddly. Hugs trees all day.");
+	int cheetah = add_species("Cheetah", RAR_UNCOMMON, 1, 225, 180, 90, "cheetah", "Chirp chirp! A purr like a motor.",
+		"sprint|pounce|leap|sit tall|run a lap", "The fastest runner of all the animals.");
+	int tiger = add_species("Tiger", RAR_RARE, 1, 230, 130, 40, "tiger", "A deep, rumbling chuff!",
+		"pounce|swim|roar|stretch|stalk", "Strong and striped, and it loves to swim.");
+	int lion = add_species("Lion", RAR_ULTRA, 1, 215, 165, 90, "lion", "ROAR!",
+		"roar|shake its mane|leap|stand proud|nap in the sun", "The king of the animals, with a big golden mane.");
+	int golden_tiger = add_species("Golden Tiger", RAR_LEGENDARY, 1, 240, 200, 120, "golden_tiger", "A soft, golden chuff!",
+		"shine in the sun|pounce|roar|swim|bow", "A rare tiger with soft golden stripes.");
+	g_species[golden_tiger].magic = "gold";
+	// Mythological Egg: creatures from old stories. Rare pets come much more often.
+	int pegasus = add_species("Pegasus", RAR_COMMON, 5, 245, 245, 250, "pegasus", "A neigh and a whoosh of wings!",
+		"fly over clouds|bow|trot on air|spread its wings|land softly", "A winged horse from the old Greek stories.");
+	g_species[pegasus].magic = "wings";
+	int griffin = add_species("Griffin", RAR_COMMON, 3, 200, 160, 80, "griffin", "A mighty screech and a growl!",
+		"soar|guard gold|stretch its wings|pounce|land on a cliff", "Half eagle and half lion, from the old stories.");
+	g_species[griffin].magic = "gold";
+	int hippocampus = add_species("Hippocampus", RAR_UNCOMMON, 4, 120, 200, 210, "hippocampus", "A bubbly whinny!",
+		"swim a loop|ride a wave|curl its tail|blow bubbles|race a dolphin", "A sea horse from the old stories, part horse and part fish.");
+	g_species[hippocampus].magic = "shimmer";
+	int kitsune = add_species("Kitsune", RAR_RARE, 1, 240, 140, 60, "kitsune", "A yip and a tinkle of bells!",
+		"make foxfire|vanish and appear|swish its tails|bow|play a trick", "A clever magic fox from Japanese stories, with glowing foxfire.");
+	g_species[kitsune].magic = "foxfire";
+	int sphinx = add_species("Sphinx", RAR_ULTRA, 1, 230, 200, 170, "sphinx", "A wise, deep purr.",
+		"ask a riddle|sit very still|stretch|bow|guard the door", "A wise cat from the old stories that loves riddles.");
+	g_species[sphinx].magic = "gold";
+	int phoenix = add_species("Phoenix", RAR_LEGENDARY, 3, 240, 120, 40, "phoenix", "A bright song and a crackle of flame!",
+		"burst into flame|soar|sing|glow|rise from the ashes", "A fire bird from the old stories that is born again from its ashes.");
+	g_species[phoenix].magic = "fire";
+	int[] holiday = {black_cat, turkey, chick, holiday_reindeer, arctic_fox, star_dove};
+	int[] legend = {red_panda, koala, cheetah, tiger, lion, golden_tiger};
+	int[] myth = {pegasus, griffin, hippocampus, kitsune, sphinx, phoenix};
+	add_egg("Holiday Egg", 900, 230, 60, 60, holiday);
+	add_egg("Legendary Egg", 5000, 245, 200, 60, legend, true);
+	add_egg("Mythological Egg", 8000, 150, 90, 220, myth, true);
+
+	// Magic on the photos of the magical pets from before.
+	g_species[moon_wolf].magic = "moon";
+	g_species[clover_stag].magic = "clover";
+	g_species[pearl_whale].magic = "shimmer";
+	g_species[comet_hawk].magic = "comet";
+	g_species[unicorn].magic = "horn";
+	g_species[dragon].magic = "wings fire";
+	g_species[reindeer].magic = "aurora";
+}
+
+// The species with this sound name (like "puppy"), or -1.
+int species_by_sound(const string&in snd) {
+	for (uint i = 0; i < g_species.length(); i++) if (g_species[i].sound == snd) return int(i);
+	return -1;
 }
 
 // Picks a pet from an egg: commons 45 percent (split over two), uncommon 30,
@@ -147,6 +298,15 @@ void init_catalog() {
 int roll_egg(int egg) {
 	EggType@ e = g_eggs[egg];
 	int r = random(1, 100);
+	if (e.boosted) {
+		// Legendary and Mythological Eggs: legendary 12, epic 20, rare 25, uncommon 23, common 20.
+		if (r <= 12) return e.pool[5];
+		if (r <= 32) return e.pool[4];
+		if (r <= 57) return e.pool[3];
+		if (r <= 80) return e.pool[2];
+		if (r <= 90) return e.pool[1];
+		return e.pool[0];
+	}
 	if (r <= 2) return e.pool[5];
 	if (r <= 10) return e.pool[4];
 	if (r <= 25) return e.pool[3];
@@ -167,9 +327,31 @@ string age_name(int a) {
 	return "Elder";
 }
 
-// Tasks needed to reach the next age.
-int tasks_to_grow(int age) {
-	return age + 2;
+// ---- Levels: every pet has its own level, from 1 to 60 ----
+// The six ages are steps along the way: Tiny 1 to 10, Little 11 to 20,
+// Playful 21 to 30, Brave 31 to 40, Wise 41 to 50, Elder 51 to 60.
+
+const int MAX_LEVEL = 60;
+const int LEVELS_PER_AGE = 10;
+
+int age_for_level(int level) {
+	return ph_clampi((ph_clampi(level, 1, MAX_LEVEL) - 1) / LEVELS_PER_AGE, 0, AGE_COUNT - 1);
+}
+
+// The first level of an age: Little starts at 11.
+int first_level_of_age(int age) {
+	return ph_clampi(age, 0, AGE_COUNT - 1) * LEVELS_PER_AGE + 1;
+}
+
+// Tasks needed to go from this level to the next: 1 up to level 19,
+// 2 up to level 39, then 3. About 120 tasks from level 1 to 60.
+int tasks_to_level_up(int level) {
+	return 1 + ph_clampi(level, 1, MAX_LEVEL) / 20;
+}
+
+// Coins for reaching a level.
+int level_reward(int level) {
+	return level * 2;
 }
 
 // Elder pets that keep getting care win ribbons at the Pet Show.
@@ -207,16 +389,22 @@ string need_name(int n) {
 	return "happy";
 }
 
+// "is hungry", or "wants a story": the need after a name, as a sentence.
+string need_is(int n) {
+	if (n == NEED_STORY || n == NEED_STARS) return need_name(n);
+	return "is " + need_name(n);
+}
+
 // What to do for a need, in words.
 string need_hint(int n) {
 	if (n == NEED_HUNGRY) return "Feed it some food, or fill the food bowl at home";
 	if (n == NEED_THIRSTY) return "Give it a drink, or fill the water bowl at home";
-	if (n == NEED_SLEEPY) return "Put it to bed at home, or nap at the Lighthouse";
-	if (n == NEED_DIRTY) return "Give it a bath at home, or swim at the Splash Pool";
-	if (n == NEED_BORED) return "Play at the Park, or throw a Bouncy Ball";
-	if (n == NEED_STORY) return "Go to the Library for storytime";
+	if (n == NEED_SLEEPY) return "Put it to bed at home, nap at the Lighthouse, or sleep in a tent at the Campground";
+	if (n == NEED_DIRTY) return "Give it a bath at home, the Pet Salon, or swim at the Splash Pool or the Beach";
+	if (n == NEED_BORED) return "Play at the Park or the Beach, take a walk, or throw a Bouncy Ball";
+	if (n == NEED_STORY) return "Go to the Library, or tell campfire stories at the Campground";
 	if (n == NEED_SICK) return "Go to the Vet Clinic";
-	if (n == NEED_STARS) return "Go to the top of the Lighthouse";
+	if (n == NEED_STARS) return "Go to the top of the Lighthouse, or the Campground";
 	return "";
 }
 
@@ -241,7 +429,13 @@ const int PLACE_POOL = 9;
 const int PLACE_LIGHTHOUSE = 10;
 const int PLACE_LIBRARY = 11;
 const int PLACE_CLINIC = 12;
-const int PLACE_COUNT = 13;
+const int PLACE_ARCADE = 13;
+const int PLACE_BOUTIQUE = 14;
+const int PLACE_SALON = 15;
+const int PLACE_CAMP = 16;
+const int PLACE_BEACH = 17;
+const int PLACE_WOODS = 18;   // Egg Hunt Woods
+const int PLACE_COUNT = 19;
 
 string place_name(int p) {
 	if (p == PLACE_HOME) return "Your House";
@@ -257,6 +451,12 @@ string place_name(int p) {
 	if (p == PLACE_LIGHTHOUSE) return "Lighthouse";
 	if (p == PLACE_LIBRARY) return "Library";
 	if (p == PLACE_CLINIC) return "Vet Clinic";
+	if (p == PLACE_ARCADE) return "Game Arcade";
+	if (p == PLACE_BOUTIQUE) return "Pet Boutique";
+	if (p == PLACE_SALON) return "Pet Salon";
+	if (p == PLACE_CAMP) return "Campground";
+	if (p == PLACE_BEACH) return "Beach";
+	if (p == PLACE_WOODS) return "Egg Hunt Woods";
 	return "Somewhere";
 }
 
@@ -273,26 +473,39 @@ string at_place(int p) {
 
 // Does this place take care of this need (by being there)?
 bool place_meets_need(int place, int need) {
-	if (need == NEED_SLEEPY) return place == PLACE_HOME || place == PLACE_LIGHTHOUSE;
-	if (need == NEED_DIRTY) return place == PLACE_HOME || place == PLACE_POOL;
-	if (need == NEED_BORED) return place == PLACE_PARK;
-	if (need == NEED_STORY) return place == PLACE_LIBRARY;
+	if (need == NEED_SLEEPY) return place == PLACE_HOME || place == PLACE_LIGHTHOUSE || place == PLACE_CAMP;
+	if (need == NEED_DIRTY) return place == PLACE_HOME || place == PLACE_POOL || place == PLACE_SALON || place == PLACE_BEACH;
+	if (need == NEED_BORED) return place == PLACE_PARK || place == PLACE_BEACH || place == PLACE_CAMP || place == PLACE_WOODS;
+	if (need == NEED_STORY) return place == PLACE_LIBRARY || place == PLACE_CAMP;
 	if (need == NEED_SICK) return place == PLACE_CLINIC;
-	if (need == NEED_STARS) return place == PLACE_LIGHTHOUSE;
-	if (need == NEED_HUNGRY || need == NEED_THIRSTY) return place == PLACE_HOME; // free bowls
+	if (need == NEED_STARS) return place == PLACE_LIGHTHOUSE || place == PLACE_CAMP;
+	if (need == NEED_HUNGRY) return place == PLACE_HOME || place == PLACE_CAMP; // free bowls, campfire dinner
+	if (need == NEED_THIRSTY) return place == PLACE_HOME || place == PLACE_BEACH; // free bowls, coconut stand
 	return false;
 }
 
 // What helping looks like there: "sleep in your bed".
 string place_task_words(int place, int need) {
-	if (need == NEED_SLEEPY) return (place == PLACE_HOME) ? "Put it to bed" : "Nap in the lighthouse hammock";
-	if (need == NEED_DIRTY) return (place == PLACE_HOME) ? "Give it a bath" : "Go for a swim";
-	if (need == NEED_BORED) return "Play on the playground";
-	if (need == NEED_STORY) return "Listen to storytime";
+	if (need == NEED_SLEEPY) {
+		if (place == PLACE_CAMP) return "Snuggle up in the tent";
+		return (place == PLACE_HOME) ? "Put it to bed" : "Nap in the lighthouse hammock";
+	}
+	if (need == NEED_DIRTY) {
+		if (place == PLACE_SALON) return "Get a bubble bath at the salon";
+		if (place == PLACE_BEACH) return "Swim in the waves";
+		return (place == PLACE_HOME) ? "Give it a bath" : "Go for a swim";
+	}
+	if (need == NEED_BORED) {
+		if (place == PLACE_BEACH) return "Build a sandcastle together";
+		if (place == PLACE_CAMP) return "Go on a hike";
+		if (place == PLACE_WOODS) return "Explore the woods";
+		return "Play on the playground";
+	}
+	if (need == NEED_STORY) return (place == PLACE_CAMP) ? "Tell stories around the campfire" : "Listen to storytime";
 	if (need == NEED_SICK) return "See the vet";
-	if (need == NEED_STARS) return "Watch the stars from the top";
-	if (need == NEED_HUNGRY) return "Fill the food bowl";
-	if (need == NEED_THIRSTY) return "Fill the water bowl";
+	if (need == NEED_STARS) return (place == PLACE_CAMP) ? "Lie by the campfire and watch the stars" : "Watch the stars from the top";
+	if (need == NEED_HUNGRY) return (place == PLACE_CAMP) ? "Cook dinner over the campfire" : "Fill the food bowl";
+	if (need == NEED_THIRSTY) return (place == PLACE_BEACH) ? "Get a drink at the coconut stand" : "Fill the water bowl";
 	return "Help";
 }
 
@@ -302,6 +515,10 @@ const int ITEM_FOOD = 0;
 const int ITEM_DRINK = 1;
 const int ITEM_TOY = 2;
 const int ITEM_GEAR = 3;   // kept once bought, used every time you travel
+const int ITEM_CARE = 4;   // takes care of one need anywhere, used up
+const int ITEM_ENERGY = 5; // gives back all of a pet's energy for playing, used up
+const int ITEM_VITAMIN = 6; // helps a pet grow, used up
+const int ITEM_STROLLER = 7; // kept once bought: your pet can ride and nap in it
 
 const int GEAR_SCOOTER = 0;
 const int GEAR_SKATES = 1;
@@ -313,14 +530,162 @@ class ItemType {
 	int growth; // extra tasks of growth it gives
 	int gear;   // which gear, for ITEM_GEAR
 	int shop;   // which place sells it
+	int need = NEED_NONE; // for care items: which need it takes care of
+	string use_words;     // what happens, for toys and care items
+	bool holiday = false; // a holiday treat
+	string about = "";    // more words (holiday treats: which holiday)
 }
 
 ItemType@[] g_items;
 
-void add_item(string name, int kind, int price, int growth, int shop, int gear = -1) {
+void add_item(string name, int kind, int price, int growth, int shop, int gear = -1, int need = NEED_NONE, string use_words = "") {
 	ItemType i;
 	i.name = name; i.kind = kind; i.price = price; i.growth = growth; i.shop = shop; i.gear = gear;
+	i.need = need; i.use_words = use_words;
 	g_items.insert_last(i);
+}
+
+void add_holiday_treat(string name, int kind, int price, int growth, string holiday, string about) {
+	add_item(name, kind, price, growth, PLACE_MARKET);
+	ItemType@ it = g_items[g_items.length() - 1];
+	it.holiday = true;
+	it.about = about + " For " + holiday + ".";
+}
+
+int item_by_name(const string&in name) {
+	for (uint i = 0; i < g_items.length(); i++) if (g_items[i].name == name) return int(i);
+	return -1;
+}
+
+// ---- Clothes for your pet (Pet Boutique) ----
+
+const int WEAR_HEAD = 0;
+const int WEAR_FACE = 1;
+const int WEAR_NECK = 2;
+const int WEAR_BODY = 3;
+const int WEAR_FEET = 4;
+const int WEAR_COSTUME = 5;
+const int WEAR_SLOTS = 6;
+
+string wear_slot_name(int slot) {
+	if (slot == WEAR_HEAD) return "Head";
+	if (slot == WEAR_FACE) return "Face";
+	if (slot == WEAR_NECK) return "Neck";
+	if (slot == WEAR_BODY) return "Body";
+	if (slot == WEAR_COSTUME) return "Costume";
+	return "Feet";
+}
+
+class ClothesType {
+	string name;
+	int slot;
+	int price;
+	uint color; // 0xRRGGBB
+	int species = -1;     // a costume made for one kind of pet, or -1 for any pet
+	bool holiday = false; // a holiday costume or hat
+	string about = "";
+
+	bool fits(int sp) {
+		return species < 0 || species == sp;
+	}
+}
+
+ClothesType@[] g_clothes;
+
+void add_clothes(string name, int slot, int price, uint color) {
+	ClothesType c;
+	c.name = name; c.slot = slot; c.price = price; c.color = color;
+	g_clothes.insert_last(c);
+}
+
+void init_clothes() {
+	if (g_clothes.length() > 0) return;
+	init_catalog();
+	add_clothes("Red Bow", WEAR_HEAD, 60, 0xE03A3A);
+	add_clothes("Party Hat", WEAR_HEAD, 80, 0x4AA8F0);
+	add_clothes("Cowboy Hat", WEAR_HEAD, 140, 0x9A6A3A);
+	add_clothes("Pirate Hat", WEAR_HEAD, 160, 0x202024);
+	add_clothes("Wizard Hat", WEAR_HEAD, 220, 0x5A3AB0);
+	add_clothes("Tiny Crown", WEAR_HEAD, 400, 0xF2C230);
+	add_clothes("Cool Sunglasses", WEAR_FACE, 100, 0x151515);
+	add_clothes("Heart Glasses", WEAR_FACE, 120, 0xF04A8A);
+	add_clothes("Bow Tie", WEAR_NECK, 70, 0xD02030);
+	add_clothes("Bandana", WEAR_NECK, 70, 0x3A6FE0);
+	add_clothes("Flower Collar", WEAR_NECK, 110, 0xF5A0C8);
+	add_clothes("Cozy Scarf", WEAR_NECK, 90, 0x3FA34D);
+	add_clothes("Pearl Necklace", WEAR_NECK, 350, 0xF4F0E6);
+	add_clothes("Cozy Sweater", WEAR_BODY, 150, 0xC0504D);
+	add_clothes("Yellow Raincoat", WEAR_BODY, 170, 0xF2D33A);
+	add_clothes("Sparkly Tutu", WEAR_BODY, 190, 0xF07AB8);
+	add_clothes("Superhero Cape", WEAR_BODY, 240, 0xD83A3A);
+	add_clothes("Space Suit", WEAR_BODY, 600, 0xE6E8EE);
+	add_clothes("Rain Boots", WEAR_FEET, 90, 0xF2D33A);
+	add_clothes("Sneakers", WEAR_FEET, 110, 0xF4F4F4);
+	add_clothes("Ballet Slippers", WEAR_FEET, 130, 0xF5B6CF);
+	add_clothes("Golden Booties", WEAR_FEET, 500, 0xF2C230);
+	// Holiday hats and costumes for any pet (Paw Haven 1.2.0). New clothes always go at the end.
+	add_holiday_clothes("Santa Hat", WEAR_HEAD, 120, 0xD82020, "Red and white, with a fluffy pom-pom.");
+	add_holiday_clothes("Reindeer Antlers", WEAR_HEAD, 110, 0x8A5A30, "Soft antlers with little bells.");
+	add_holiday_clothes("Witch Hat", WEAR_HEAD, 110, 0x3A2A5A, "A tall pointy hat for Halloween.");
+	add_holiday_clothes("Bunny Ears", WEAR_HEAD, 90, 0xF5D0E0, "Floppy pink ears for Easter.");
+	add_holiday_clothes("New Year Tiara", WEAR_HEAD, 150, 0xE8E8F0, "A sparkly tiara that says Happy New Year.");
+	add_holiday_clothes("Elf Costume", WEAR_COSTUME, 260, 0x2E9A3A, "Green with pointy shoes and a jingle bell.");
+	add_holiday_clothes("Santa Suit", WEAR_COSTUME, 320, 0xD82020, "A red suit with a black belt and a white beard.");
+	add_holiday_clothes("Snowman Costume", WEAR_COSTUME, 280, 0xF4F6FA, "Round and white, with a carrot nose.");
+	add_holiday_clothes("Pumpkin Costume", WEAR_COSTUME, 240, 0xF08A2A, "A round orange pumpkin with a green stem.");
+	add_holiday_clothes("Ghost Costume", WEAR_COSTUME, 200, 0xF4F4F4, "A friendly sheet ghost that says boo.");
+	add_holiday_clothes("Cupid Costume", WEAR_COSTUME, 240, 0xF07AB8, "Little wings and a heart for Valentine's Day.");
+	add_holiday_clothes("Firework Costume", WEAR_COSTUME, 260, 0x3A6FE0, "Red, white and blue sparkles.");
+	add_holiday_clothes("Turkey Costume", WEAR_COSTUME, 240, 0x9A6A3A, "A big feather tail for Thanksgiving.");
+	add_holiday_clothes("Gingerbread Costume", WEAR_COSTUME, 260, 0xB0703A, "Brown with white icing and gumdrop buttons.");
+	// A costume made for every kind of pet.
+	for (uint i = 0; i < g_species.length(); i++) {
+		string c = costume_for(g_species[i].sound);
+		if (c.empty()) c = g_species[i].name + " Party Costume";
+		add_clothes(c, WEAR_COSTUME, 180 + 60 * g_species[i].rarity, costume_color(i));
+		ClothesType@ ct = g_clothes[g_clothes.length() - 1];
+		ct.species = int(i);
+		ct.about = "Made just for a " + g_species[i].name + ".";
+	}
+}
+
+void add_holiday_clothes(string name, int slot, int price, uint color, string about) {
+	add_clothes(name, slot, price, color);
+	ClothesType@ c = g_clothes[g_clothes.length() - 1];
+	c.holiday = true;
+	c.about = about;
+}
+
+uint costume_color(int i) {
+	uint[] c = {0xD83A3A, 0x3A78D8, 0x3FA34D, 0xF2C230, 0x8A4FC8, 0xF07AB8, 0xF08A2A, 0x26A6A6};
+	return c[i % c.length()];
+}
+
+// Each kind of pet has a costume made just for it.
+string costume_for(const string&in snd) {
+	dictionary d = {
+		{"puppy", "Firefighter Pup Costume"}, {"kitten", "Little Lion Costume"}, {"bunny", "Carrot Costume"},
+		{"hamster", "Astronaut Hamster Suit"}, {"fox", "Detective Fox Coat"}, {"moon_wolf", "Starry Night Cloak"},
+		{"lamb", "Cloud Costume"}, {"duckling", "Rain Slicker and Sou'wester"}, {"hedgehog", "Cactus Costume"},
+		{"deer", "Forest Fairy Costume"}, {"honey_badger", "Beekeeper Costume"}, {"clover_stag", "Clover King Robe"},
+		{"crab", "Pirate Captain Costume"}, {"seal", "Circus Star Costume"}, {"otter", "Scuba Diver Suit"},
+		{"sea_turtle", "Surfer Costume"}, {"manta_ray", "Superhero Cape Suit"}, {"pearl_whale", "Ocean Queen Gown"},
+		{"sparrow", "Little Mail Carrier Costume"}, {"pigeon", "Pilot Costume"}, {"hummingbird", "Flower Fairy Costume"},
+		{"hawk", "Knight Armor"}, {"flamingo", "Ballerina Costume"}, {"comet_hawk", "Space Ranger Suit"},
+		{"goldfish", "Mermaid Tail Costume"}, {"pig", "Chef Costume"}, {"parrot", "Pirate Parrot Costume"},
+		{"horse", "Cowboy Costume"}, {"unicorn", "Rainbow Princess Costume"}, {"dragon", "Knight-Slayer Costume"},
+		{"penguin", "Tuxedo and Top Hat"}, {"owl", "Graduation Gown"}, {"panda", "Kung Fu Costume"},
+		{"polar_bear", "Ice Skater Costume"}, {"snow_leopard", "Mountain Climber Costume"}, {"aurora_reindeer", "Northern Lights Cape"},
+		{"black_cat", "Vampire Cape"}, {"turkey", "Pilgrim Costume"}, {"chick", "Eggshell Costume"},
+		{"reindeer", "Sleigh Leader Harness"}, {"arctic_fox", "Snow Queen Costume"}, {"star_dove", "Angel Costume"},
+		{"red_panda", "Ninja Costume"}, {"koala", "Pajama Onesie"}, {"cheetah", "Track Star Costume"},
+		{"tiger", "Jungle Explorer Costume"}, {"lion", "Royal King Robe"}, {"golden_tiger", "Golden Emperor Robe"},
+		{"pegasus", "Cloud Rider Armor"}, {"griffin", "Treasure Guard Armor"}, {"hippocampus", "Sea Knight Armor"},
+		{"kitsune", "Festival Kimono"}, {"sphinx", "Pharaoh Costume"}, {"phoenix", "Flame Dancer Costume"}
+	};
+	string v = "";
+	if (d.get(snd, v)) return v;
+	return "";
 }
 
 class FurnitureType {
@@ -347,10 +712,54 @@ void init_items() {
 	add_item("Pet Treat", ITEM_FOOD, 40, 1, PLACE_MARKET);
 	add_item("Water Bottle", ITEM_DRINK, 5, 0, PLACE_MARKET);
 	add_item("Berry Smoothie", ITEM_DRINK, 35, 1, PLACE_MARKET);
-	add_item("Bouncy Ball", ITEM_TOY, 60, 0, PLACE_TOYS);
+	add_item("Bouncy Ball", ITEM_TOY, 60, 0, PLACE_TOYS, -1, NEED_BORED, "You throw the ball, and NAME loves it.");
 	add_item("Scooter", ITEM_GEAR, 900, 0, PLACE_TOYS, GEAR_SCOOTER);
 	add_item("Rocket Skates", ITEM_GEAR, 1400, 0, PLACE_TOYS, GEAR_SKATES);
 	add_item("Golden Carrot", ITEM_FOOD, 300, 3, PLACE_MARKET);
+	// More for the shops (Paw Haven 1.1.0). New items always go at the end.
+	add_item("Yummy Treat", ITEM_FOOD, 10, 0, PLACE_MARKET);
+	add_item("Healthy Meal", ITEM_FOOD, 20, 0, PLACE_MARKET);
+	add_item("Favorite Food", ITEM_FOOD, 45, 1, PLACE_MARKET);
+	add_item("Pizza Party", ITEM_FOOD, 60, 1, PLACE_MARKET);
+	add_item("Birthday Cake", ITEM_FOOD, 120, 2, PLACE_MARKET);
+	add_item("Fresh Milk", ITEM_DRINK, 8, 0, PLACE_MARKET);
+	add_item("Coconut Water", ITEM_DRINK, 15, 0, PLACE_MARKET);
+	add_item("Rainbow Lemonade", ITEM_DRINK, 70, 1, PLACE_MARKET);
+	add_item("Squeaky Toy", ITEM_TOY, 50, 0, PLACE_TOYS, -1, NEED_BORED, "You squeak the toy, and NAME pounces on it.");
+	add_item("Chew Bone", ITEM_TOY, 45, 0, PLACE_TOYS, -1, NEED_BORED, "NAME chews the bone happily.");
+	add_item("Feather Wand", ITEM_TOY, 70, 0, PLACE_TOYS, -1, NEED_BORED, "You wave the feather wand, and NAME leaps for it.");
+	add_item("Puzzle Toy", ITEM_TOY, 90, 0, PLACE_TOYS, -1, NEED_BORED, "NAME solves the puzzle toy and finds a treat inside.");
+	add_item("Bubble Machine", ITEM_TOY, 150, 0, PLACE_TOYS, -1, NEED_BORED, "Bubbles everywhere! NAME chases them all.");
+	add_item("Bubble Shampoo", ITEM_CARE, 35, 0, PLACE_TOYS, -1, NEED_DIRTY, "You wash NAME with bubble shampoo. Squeaky clean!");
+	add_item("Medicine", ITEM_CARE, 45, 0, PLACE_TOYS, -1, NEED_SICK, "NAME takes the medicine and feels much better.");
+	add_item("Travel Pillow", ITEM_CARE, 35, 0, PLACE_TOYS, -1, NEED_SLEEPY, "NAME curls up on the travel pillow for a nap.");
+	add_item("Storybook", ITEM_CARE, 45, 0, PLACE_TOYS, -1, NEED_STORY, "You read NAME a story from the storybook.");
+	add_item("Star Projector", ITEM_CARE, 45, 0, PLACE_TOYS, -1, NEED_STARS, "The star projector fills the room with stars. NAME is amazed.");
+	add_item("Energy Snack", ITEM_ENERGY, 20, 0, PLACE_TOYS, -1, NEED_NONE, "NAME munches the energy snack and is ready to play again.");
+	add_item("Vitamins", ITEM_VITAMIN, 80, 1, PLACE_TOYS, -1, NEED_NONE, "NAME takes the vitamins and grows a little.");
+	// Holiday treats (Paw Haven 1.2.0), at the Food Market. New items always go at the end.
+	add_holiday_treat("Candy Cane", ITEM_FOOD, 25, 1, "Christmas", "A striped peppermint candy cane.");
+	add_holiday_treat("Gingerbread Cookie", ITEM_FOOD, 30, 1, "Christmas", "A gingerbread cookie shaped like a little pet.");
+	add_holiday_treat("Christmas Cookie", ITEM_FOOD, 30, 1, "Christmas", "A sugar cookie with red and green sprinkles.");
+	add_holiday_treat("Hot Cocoa", ITEM_DRINK, 25, 1, "winter", "Warm cocoa with tiny marshmallows.");
+	add_holiday_treat("Holiday Punch", ITEM_DRINK, 30, 1, "New Year", "Sparkly fruit punch for the New Year.");
+	add_holiday_treat("Potato Latkes", ITEM_FOOD, 35, 1, "Hanukkah", "Crispy potato pancakes with apple sauce.");
+	add_holiday_treat("Sweet Potato Pie", ITEM_FOOD, 40, 1, "Kwanzaa and Thanksgiving", "A warm slice of sweet potato pie.");
+	add_holiday_treat("Mooncake", ITEM_FOOD, 40, 1, "the Moon Festival", "A round cake with a sweet filling.");
+	add_holiday_treat("Heart Cookie", ITEM_FOOD, 30, 1, "Valentine's Day", "A pink cookie shaped like a heart.");
+	add_holiday_treat("Easter Egg Treat", ITEM_FOOD, 35, 1, "Easter", "A pet-safe treat egg with a surprise inside.");
+	add_holiday_treat("Firework Popsicle", ITEM_FOOD, 30, 1, "the Fourth of July", "A red, white and blue ice pop.");
+	add_holiday_treat("Pumpkin Pie", ITEM_FOOD, 40, 1, "Halloween and Thanksgiving", "A slice of pumpkin pie with whipped cream.");
+	add_holiday_treat("Candy Corn", ITEM_FOOD, 20, 1, "Halloween", "A handful of candy corn.");
+	add_holiday_treat("Turkey Dinner", ITEM_FOOD, 90, 2, "Thanksgiving", "A whole holiday dinner. A feast!");
+	add_holiday_treat("Birthday Cupcake", ITEM_FOOD, 45, 1, "your pet's birthday", "A cupcake with one candle.");
+	add_holiday_treat("Eggnog Smoothie", ITEM_DRINK, 35, 1, "Christmas", "A creamy, pet-safe holiday smoothie.");
+	// Strollers (Paw Haven 1.2.0), at the Pet Boutique. Yours to keep.
+	add_item("Classic Stroller", ITEM_STROLLER, 250, 0, PLACE_BOUTIQUE, -1, NEED_NONE, "A comfy stroller with a sun shade.");
+	add_item("Jogging Stroller", ITEM_STROLLER, 450, 0, PLACE_BOUTIQUE, -1, NEED_NONE, "Three big wheels for fast, bumpy walks.");
+	add_item("Red Wagon", ITEM_STROLLER, 350, 0, PLACE_BOUTIQUE, -1, NEED_NONE, "A red wagon with soft blankets.");
+	add_item("Holiday Sleigh Stroller", ITEM_STROLLER, 900, 0, PLACE_BOUTIQUE, -1, NEED_NONE, "A little sleigh on wheels, with jingle bells.");
+	add_item("Royal Carriage Stroller", ITEM_STROLLER, 1500, 0, PLACE_BOUTIQUE, -1, NEED_NONE, "A golden carriage with velvet pillows.");
 
 	add_furniture("Potted Plant", 30, 1, 70, 160, 70);
 	add_furniture("Cozy Rug", 45, 1, 190, 80, 80);
@@ -484,17 +893,66 @@ class Avatar {
 
 // ---- Pets ----
 
+// Playing together uses some of a pet's energy; it comes back as it rests.
+const int PLAY_ENERGY = 6;
+const float REST_SECONDS = 15.0;
+
+// Names you give pets: letters, numbers, spaces, - and ', at most 20.
+string clean_name(const string&in raw) {
+	string res = "";
+	string ok = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -'";
+	for (uint i = 0; i < raw.length() && res.length() < 20; i++) {
+		string c = raw.substr(i, 1);
+		if (ok.find(c) >= 0) res += c;
+	}
+	return res.trim_whitespace();
+}
+
+// Names to pick from when naming a pet.
+string[] g_pet_names = {"Biscuit", "Luna", "Max", "Bella", "Charlie", "Daisy", "Pepper", "Coco", "Milo", "Rosie",
+	"Sunny", "Buddy", "Ziggy", "Willow", "Oreo", "Pip", "Maple", "Rocky", "Honey", "Shadow", "Sparkle", "Bubbles", "Nugget", "Clover"};
+
 class Pet {
 	int id = 0;
 	int species = -1;  // -1 while it is still an egg
 	int egg = EGG_STARTER;
-	int age = 0;
-	int xp = 0;        // tasks done toward the next age (or toward hatching)
+	int age = 0;       // Tiny to Elder; always follows the level
+	int level = 1;     // 1 to 60
+	int xp = 0;        // tasks done toward the next level (or toward hatching)
 	int ribbon = 0;    // 0 none, 1 Blue Ribbon, 2 Gold Ribbon
 	int care = 0;      // needs met since it became an Elder (for ribbons)
 	int need = NEED_NONE;
 	float need_timer = 6.0;
 	int last_need = NEED_NONE;
+	string nickname = "";  // the name you gave it
+	int gender = 0;        // 0 not chosen, 1 girl, 2 boy
+	int tricks = 0;        // tricks it knows: one bit for each of its species' tricks
+	int energy = PLAY_ENERGY; // for playing together; comes back as it rests
+	float rest_timer = 0.0;
+	bool name_asked = false;
+	int[] wearing = {-1, -1, -1, -1, -1, -1}; // clothes on head, face, neck, body, feet, and a costume
+	// Pet Salon (Paw Haven 1.2.0): a fur style, nail polish and a scent; -1 for none.
+	int salon_style = -1;
+	int polish = -1;
+	int scent = -1;
+	bool groomed = false;   // fresh from the salon (until it next gets dirty)
+	int show_wins = 0;      // first places at the Pet Show
+	float show_wait = 0.0;  // seconds until it can be in the show again (not saved)
+
+	// "a Party Hat and Rain Boots", or "" when it wears nothing.
+	string wearing_text() {
+		string[] parts;
+		for (int i = 0; i < WEAR_SLOTS; i++) {
+			if (wearing[i] >= 0 && wearing[i] < int(g_clothes.length())) parts.insert_last(g_clothes[wearing[i]].name);
+		}
+		if (parts.length() == 0) return "";
+		string t = "";
+		for (uint i = 0; i < parts.length(); i++) {
+			if (i > 0) t += (i == parts.length() - 1) ? " and " : ", ";
+			t += parts[i];
+		}
+		return t;
+	}
 
 	bool is_egg() {
 		return species < 0;
@@ -504,15 +962,54 @@ class Pet {
 		return (egg == EGG_STARTER) ? 2 : 3;
 	}
 
-	string name() {
+	// What kind of pet: "Blue Ribbon Fox" (or the egg).
+	string kind() {
 		if (is_egg()) return g_eggs[egg].name;
 		return ribbon_name(ribbon) + g_species[species].name;
 	}
 
-	// "Little Blue Ribbon Fox, Epic"
+	// Its own name if you gave it one, otherwise what kind of pet it is.
+	string name() {
+		if (!is_egg() && !nickname.empty()) return nickname;
+		return kind();
+	}
+
+	void set_level(int l) {
+		level = ph_clampi(l, 1, MAX_LEVEL);
+		age = age_for_level(level);
+	}
+
+	// "Biscuit, level 12 Little Blue Ribbon Fox, Epic, girl"
 	string describe() {
 		if (is_egg()) return name() + ", " + xp + " of " + hatch_tasks() + " tasks to hatch";
-		return age_name(age) + " " + name() + ", " + rarity_name(g_species[species].rarity);
+		string s = "level " + level + " " + age_name(age) + " " + kind() + ", " + rarity_name(g_species[species].rarity);
+		if (gender == 1) s += ", girl";
+		else if (gender == 2) s += ", boy";
+		if (!nickname.empty()) s = nickname + ", " + s;
+		return s;
+	}
+
+	string they() { return gender == 1 ? "she" : (gender == 2 ? "he" : "it"); }
+	string them() { return gender == 1 ? "her" : (gender == 2 ? "him" : "it"); }
+	string their() { return gender == 1 ? "her" : (gender == 2 ? "his" : "its"); }
+	string They() { return gender == 1 ? "She" : (gender == 2 ? "He" : "It"); }
+
+	int trick_count() {
+		if (is_egg()) return 0;
+		int c = 0;
+		for (uint i = 0; i < g_species[species].tricks.length(); i++) if ((tricks & (1 << i)) != 0) c++;
+		return c;
+	}
+
+	string trick_list() {
+		string t = "";
+		if (is_egg()) return t;
+		string[]@ all = g_species[species].tricks;
+		for (uint i = 0; i < all.length(); i++) {
+			if ((tricks & (1 << i)) == 0) continue;
+			t += (t.empty() ? "" : ", ") + all[i];
+		}
+		return t;
 	}
 
 	// How much traders think it is worth.
@@ -522,7 +1019,7 @@ class Pet {
 		int v = base[g_species[species].rarity];
 		if (ribbon == 1) v *= 2;
 		else if (ribbon >= 2) v *= 4;
-		v += v * age / 10;
+		v += v * level / 50;
 		return v;
 	}
 }
@@ -546,6 +1043,22 @@ const int EV_EAT = 14;
 const int EV_DRINK = 15;
 const int EV_PLAY = 16;
 const int EV_GEAR = 17;
+const int EV_TOGETHER = 18;   // playing together; val: what you did
+const int EV_TRICK = 19;      // learned a trick
+const int EV_GAME = 20;       // coins from a game at the Game Arcade; val: coins
+const int EV_TIRED = 21;      // pet needs a rest from playing
+const int EV_CARE = 22;       // a care item used; val: the need
+const int EV_DRESS = 23;      // pet puts on or takes off clothes
+const int EV_LEVEL = 24;      // pet reached a new level; val: the level
+const int EV_SALON = 25;      // a Pet Salon service; val: the service
+const int EV_STROLLER = 26;   // in or out of a stroller; val: 1 in, 0 out
+const int EV_WALK = 27;       // home from a walk; val: coins
+const int EV_FRIEND = 28;     // played with another pet; val: coins
+const int EV_SHOW = 29;       // Pet Show result; val: the place (1 is first)
+const int EV_BEACH = 30;      // beach fun; val: what you did
+const int EV_CAMP = 31;       // campground fun; val: what happened
+const int EV_HUNT = 32;       // egg hunt news; val: 0 start, 1 nothing, 2 coins, 3 over
+const int EV_EGG_FOUND = 33;  // found an egg; val: the egg type
 
 class WorldEvent {
 	int type;
@@ -567,6 +1080,7 @@ class TradeOffer {
 // ---- The world ----
 
 const float TASK_TIME = 6.0;
+const int START_COINS = 20000; // every new game starts with this many coins
 
 class World {
 	int money = 0;
@@ -581,6 +1095,20 @@ class World {
 	int gift_streak = 0;
 	int tasks_done = 0;
 	Avatar avatar;          // how your character looks
+	int trivia_best = 0;    // best Pet Trivia score
+	int game_coins = 0;     // coins won at the Game Arcade, all together
+	// Paw Haven 1.2.0
+	string player_name = "";  // the name you play by
+	int stroller = -1;        // the stroller you push (an item), or -1
+	bool riding = false;      // your pet is riding in the stroller
+	float hunt_wait = 0.0;    // seconds until the next egg hunt
+	int eggs_found = 0;       // eggs found on egg hunts
+	int walks_done = 0;
+	int steps_walked = 0;
+	int shells = 0;           // seashells found: one bit for each kind
+	PetFriend@[] friends;     // other people's pets you have played with
+	PetFriend@[] visitors;    // other pets here right now (not saved)
+	EggHunt hunt;             // the egg hunt going on now (not saved)
 
 	// What is happening now.
 	int task_need = NEED_NONE; // a task in progress at this place
@@ -592,12 +1120,17 @@ class World {
 	string save_path = "";
 	WorldEvent@[] events;
 
+	bool[] clothes_owned;
+	bool topped_up = false; // coins were topped up to 20,000 when this game was loaded
+
 	World() {
 		init_catalog();
 		init_avatar_parts();
 		init_items();
+		init_clothes();
 		item_counts.resize(g_items.length());
 		furniture_owned.resize(g_furniture.length());
+		clothes_owned.resize(g_clothes.length());
 	}
 
 	void emit(int t, int v = 0, string s = "") {
@@ -610,15 +1143,29 @@ class World {
 		return c;
 	}
 
-	// A brand-new game: some money and a free Welcome Egg.
+	// A brand-new game: 20,000 coins and a free Welcome Egg.
 	void new_game() {
-		money = 300;
+		money = START_COINS;
 		place = PLACE_HOME;
 		pets.resize(0);
 		companion = -1;
 		next_id = 1;
 		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
 		for (uint i = 0; i < furniture_owned.length(); i++) furniture_owned[i] = false;
+		for (uint i = 0; i < clothes_owned.length(); i++) clothes_owned[i] = false;
+		trivia_best = 0;
+		game_coins = 0;
+		player_name = "";
+		stroller = -1;
+		riding = false;
+		hunt_wait = 0.0;
+		eggs_found = 0;
+		walks_done = 0;
+		steps_walked = 0;
+		shells = 0;
+		friends.resize(0);
+		visitors.resize(0);
+		hunt.active = false;
 		item_counts[0] = 3; // three apples
 		item_counts[3] = 3; // three water bottles
 		Pet@ egg = add_pet_egg(EGG_STARTER);
@@ -641,11 +1188,11 @@ class World {
 		return p;
 	}
 
-	Pet@ add_pet(int species, int age = 0, int ribbon = 0) {
+	Pet@ add_pet(int species, int level = 1, int ribbon = 0) {
 		Pet p;
 		p.id = next_id++;
 		p.species = species;
-		p.age = age;
+		p.set_level(level);
 		p.ribbon = ribbon;
 		pets.insert_last(p);
 		return p;
@@ -710,7 +1257,8 @@ class World {
 		if (n == p.last_need) n = (n % (NEED_COUNT - 1)) + 1;
 		p.need = n;
 		p.last_need = n;
-		emit(EV_NEED, n, p.name() + " is " + need_name(n) + ". " + need_hint(n) + ".");
+		if (n == NEED_DIRTY) p.groomed = false;
+		emit(EV_NEED, n, p.name() + " " + need_is(n) + ". " + need_hint(n) + ".");
 	}
 
 	// The pet's need is met: money, growth, maybe a new age or a hatching.
@@ -731,24 +1279,30 @@ class World {
 		add_growth(p, 1 + extra_growth);
 	}
 
+	// Growth from tasks, tricks and some foods: levels up, and now and then a new age.
 	void add_growth(Pet@ p, int amount) {
 		p.xp += amount;
 		if (p.is_egg()) {
 			if (p.xp >= p.hatch_tasks()) hatch(p);
 			return;
 		}
-		while (p.age < AGE_COUNT - 1 && p.xp >= tasks_to_grow(p.age)) {
-			p.xp -= tasks_to_grow(p.age);
-			p.age++;
-			emit(EV_GROW, p.age, p.name() + " grew up! Now " + age_name(p.age) + ".");
+		while (p.level < MAX_LEVEL && p.xp >= tasks_to_level_up(p.level)) {
+			p.xp -= tasks_to_level_up(p.level);
+			int old_age = p.age;
+			p.set_level(p.level + 1);
+			int coins = level_reward(p.level);
+			money += coins;
+			string top = (p.level == MAX_LEVEL) ? " That is the top level!" : "";
+			emit(EV_LEVEL, p.level, p.name() + " reached level " + p.level + " of " + MAX_LEVEL + "!" + top + " Plus " + coins + " coins.");
+			if (p.age != old_age) emit(EV_GROW, p.age, p.name() + " grew up! Now " + age_name(p.age) + ".");
 		}
-		if (p.age >= AGE_COUNT - 1) p.xp = 0;
+		if (p.level >= MAX_LEVEL) p.xp = 0;
 	}
 
 	void hatch(Pet@ p) {
 		int egg = p.egg;
 		p.species = roll_egg(egg);
-		p.age = 0;
+		p.set_level(1);
 		p.xp = 0;
 		p.need = NEED_NONE;
 		p.need_timer = 10.0;
@@ -798,13 +1352,44 @@ class World {
 			return true;
 		}
 		if (it.kind == ITEM_TOY) {
-			// A ball is not used up.
+			// Toys are not used up.
+			string words = it.use_words.replace("NAME", p.name(), true);
 			if (p.need != NEED_BORED) {
-				emit(EV_PLAY, 0, "You throw the ball. " + p.name() + " fetches it.");
+				emit(EV_PLAY, 0, words);
 				return true;
 			}
-			emit(EV_PLAY, 1, "You throw the ball, and " + p.name() + " loves it.");
+			emit(EV_PLAY, 1, words);
 			complete_need();
+			return true;
+		}
+		if (it.kind == ITEM_CARE) {
+			if (p.need != it.need) {
+				emit(EV_INFO, 0, "The " + it.name + " is for a pet that " + need_is(it.need) + ". " + p.name() + " " + need_is(p.need) + ".");
+				return false;
+			}
+			item_counts[item]--;
+			emit(EV_CARE, it.need, it.use_words.replace("NAME", p.name(), true));
+			complete_need();
+			return true;
+		}
+		if (it.kind == ITEM_ENERGY) {
+			if (p.is_egg() || p.energy >= PLAY_ENERGY) {
+				emit(EV_INFO, 0, p.name() + " is not tired right now.");
+				return false;
+			}
+			item_counts[item]--;
+			p.energy = PLAY_ENERGY;
+			emit(EV_EAT, item, it.use_words.replace("NAME", p.name(), true));
+			return true;
+		}
+		if (it.kind == ITEM_VITAMIN) {
+			if (p.is_egg() || p.level >= MAX_LEVEL) {
+				emit(EV_INFO, 0, p.is_egg() ? "Eggs cannot take vitamins." : p.name() + " is at the top level already.");
+				return false;
+			}
+			item_counts[item]--;
+			emit(EV_EAT, item, it.use_words.replace("NAME", p.name(), true));
+			add_growth(p, it.growth);
 			return true;
 		}
 		return false;
@@ -819,7 +1404,7 @@ class World {
 			emit(EV_NO_MONEY, cost, "Not enough coins. " + it.name + " costs " + cost + ", you have " + money + ".");
 			return false;
 		}
-		if (it.kind == ITEM_GEAR) {
+		if (it.kind == ITEM_GEAR || it.kind == ITEM_STROLLER) {
 			if (item_counts[item] > 0) {
 				emit(EV_INFO, 0, "You already have the " + it.name + ".");
 				return false;
@@ -831,6 +1416,10 @@ class World {
 		item_counts[item] += count;
 		if (it.kind == ITEM_GEAR) {
 			emit(EV_GEAR, it.gear, "You got the " + it.name + "! " + gear_words(it.gear) + " You have " + money + " coins.");
+			return true;
+		}
+		if (it.kind == ITEM_STROLLER) {
+			emit(EV_BUY, cost, "You got the " + it.name + "! Choose Stroller rides to put your pet in it. You have " + money + " coins.");
 			return true;
 		}
 		emit(EV_BUY, cost, "Bought " + (count > 1 ? count + " " : "") + it.name + ". You have " + money + " coins.");
@@ -850,6 +1439,48 @@ class World {
 		money -= ft.price;
 		furniture_owned[f] = true;
 		emit(EV_BUY, ft.price, "The " + ft.name + " is in your house now. Home tasks give " + home_bonus() + " extra coins.");
+		return true;
+	}
+
+	bool buy_clothes(int c) {
+		if (c < 0 || c >= int(g_clothes.length())) return false;
+		ClothesType@ ct = g_clothes[c];
+		if (clothes_owned[c]) {
+			emit(EV_INFO, 0, "You already have the " + ct.name + ".");
+			return false;
+		}
+		if (money < ct.price) {
+			emit(EV_NO_MONEY, ct.price, "Not enough coins. The " + ct.name + " costs " + ct.price + ", you have " + money + ".");
+			return false;
+		}
+		money -= ct.price;
+		clothes_owned[c] = true;
+		emit(EV_BUY, ct.price, "You bought the " + ct.name + ". It is in your closet. You have " + money + " coins.");
+		return true;
+	}
+
+	// Puts clothes on your pet (c = -1 takes off what it wears there).
+	bool dress(int slot, int c) {
+		Pet@ p = current();
+		if (@p == null || p.is_egg()) {
+			emit(EV_INFO, 0, "Only a hatched pet can wear clothes.");
+			return false;
+		}
+		if (slot < 0 || slot >= WEAR_SLOTS) return false;
+		if (c < 0) {
+			if (p.wearing[slot] < 0) return false;
+			string old = g_clothes[p.wearing[slot]].name;
+			p.wearing[slot] = -1;
+			emit(EV_DRESS, 0, p.name() + " takes off the " + old + ".");
+			return true;
+		}
+		if (c >= int(g_clothes.length()) || !clothes_owned[c] || g_clothes[c].slot != slot) return false;
+		if (!g_clothes[c].fits(p.species)) {
+			emit(EV_INFO, 0, "The " + g_clothes[c].name + " is made for a " + g_species[g_clothes[c].species].name + ". It does not fit " + p.name() + ".");
+			return false;
+		}
+		p.wearing[slot] = c;
+		emit(EV_DRESS, 1, p.name() + " looks adorable in the " + g_clothes[c].name + "!");
 		return true;
 	}
 
@@ -896,6 +1527,8 @@ class World {
 		task_need = NEED_NONE; // leaving stops a task
 		int how = travel_how();
 		string verb = (how == 2) ? "Zooming on your Rocket Skates" : ((how == 1) ? "Riding your Scooter" : "Walking");
+		Pet@ rider = current();
+		if (how == 0 && riding && stroller >= 0 && @rider != null) verb = "Pushing " + rider.name() + " in the " + g_items[stroller].name;
 		emit(EV_TRAVEL, how, verb + " to " + the_place(to) + ".");
 		return true;
 	}
@@ -964,7 +1597,7 @@ class World {
 			}
 			if (best < 0) best = 0;
 			o.gives.species = best;
-			o.gives.age = random(0, AGE_COUNT - 1);
+			o.gives.set_level(random(1, MAX_LEVEL));
 			o.gives.ribbon = (o.gives.age == AGE_COUNT - 1 && random(1, 100) <= 15) ? 1 : 0;
 			offers.insert_last(o);
 		}
@@ -997,7 +1630,7 @@ class World {
 		bool was_companion = (want.id == companion);
 		string old_name = want.name();
 		remove_pet(want.id);
-		Pet@ n = add_pet(o.gives.species, o.gives.age, o.gives.ribbon);
+		Pet@ n = add_pet(o.gives.species, o.gives.level, o.gives.ribbon);
 		if (was_companion) companion = n.id;
 		o.done = true;
 		emit(EV_TRADE, 0, "Traded your " + old_name + " for a " + n.describe() + ". Thanks, says " + o.trader + ".");
@@ -1006,6 +1639,127 @@ class World {
 			if (find_pet(offers[i].want_pet) is null) offers[i].done = true;
 		}
 		return true;
+	}
+
+	// ---- Naming ----
+
+	bool set_name(int id, const string&in raw) {
+		Pet@ p = find_pet(id);
+		if (@p == null || p.is_egg()) return false;
+		string n = clean_name(raw);
+		if (n.empty()) return false;
+		p.nickname = n;
+		p.name_asked = true;
+		emit(EV_INFO, 0, "Your " + g_species[p.species].name + " is called " + n + " now.");
+		return true;
+	}
+
+	bool set_gender(int id, int gender) {
+		Pet@ p = find_pet(id);
+		if (@p == null || p.is_egg() || gender < 1 || gender > 2) return false;
+		p.gender = gender;
+		emit(EV_INFO, 0, p.name() + " is a " + (gender == 1 ? "girl" : "boy") + ".");
+		return true;
+	}
+
+	// ---- Playing together ----
+
+	// What you can do with your pet anywhere.
+	// 0 cuddle, 1 fetch, 2 talk, 3 dance, 4 teach a trick, 5 show off a trick, 6 photo.
+	bool play_together(int what) {
+		Pet@ p = current();
+		if (@p == null) {
+			emit(EV_INFO, 0, "No pet is with you. Choose one from your backpack.");
+			return false;
+		}
+		if (p.is_egg()) {
+			if (what == 0 || what == 2) {
+				emit(EV_TOGETHER, what, (what == 0) ? "You hug your " + p.name() + ". It wiggles happily." : "You talk to your " + p.name() + ". Something inside taps back!");
+				return true;
+			}
+			emit(EV_INFO, 0, "Your " + p.name() + " has to hatch first.");
+			return false;
+		}
+		Species@ s = g_species[p.species];
+		string n = p.name();
+		int cost = (what == 1 || what == 3 || what == 4 || what == 5) ? 1 : 0;
+		if (cost > 0 && p.energy < cost) {
+			emit(EV_TIRED, 0, n + " is tired. Let " + p.them() + " rest a little, then play again.");
+			return false;
+		}
+		p.energy -= cost;
+		if (what == 0) {
+			string[] t = {"You cuddle " + n + ". " + s.word, n + " snuggles up close. " + s.word, "You pet " + n + " gently. " + p.They() + " loves it. " + s.word};
+			emit(EV_TOGETHER, what, t[random(0, t.length() - 1)]);
+		} else if (what == 1) {
+			string msg = (s.shape == 4) ? "You float a little ball. " + n + " nudges it back to you!" : "You throw the ball far! " + n + " races after it and brings it back.";
+			emit(EV_TOGETHER, what, msg);
+			if (p.need == NEED_BORED) complete_need();
+		} else if (what == 2) {
+			string[] t = {n + " tilts " + p.their() + " head and listens to every word.", n + " says: " + s.word, n + " snuggles closer while you talk.",
+				n + " answers with a happy wiggle.", n + " blinks slowly. That means I love you."};
+			emit(EV_TOGETHER, what, t[random(0, t.length() - 1)]);
+		} else if (what == 3) {
+			string[] moves = {"spins in a circle", "wiggles " + p.their() + " tail", "hops up and down", "sways side to side"};
+			emit(EV_TOGETHER, what, "Dance party! " + n + " " + moves[random(0, moves.length() - 1)] + ". You are both grooving!");
+			if (p.need == NEED_BORED) complete_need();
+		} else if (what == 4) {
+			return teach_trick(p);
+		} else if (what == 5) {
+			if (p.trick_count() == 0) {
+				p.energy += cost;
+				emit(EV_INFO, 0, n + " does not know any tricks yet. Teach " + p.them() + " one first.");
+				return false;
+			}
+			string[]@ all = s.tricks;
+			int pick = -1;
+			while (pick < 0) {
+				int k = random(0, all.length() - 1);
+				if ((p.tricks & (1 << k)) != 0) pick = k;
+			}
+			money += 15;
+			emit(EV_TOGETHER, what, n + " does a perfect " + all[pick] + "! People clap and give you 15 coins. You have " + money + ".");
+		} else if (what == 6) {
+			string mood = (p.need == NEED_NONE) ? "happy" : need_name(p.need);
+			string worn = p.wearing_text();
+			emit(EV_TOGETHER, what, "Snap! A photo of " + n + " the " + age_name(p.age) + " " + s.name + (worn.empty() ? "" : ", wearing " + worn) + ". " + p.They() + " looks " + mood + ". " + s.about);
+		} else {
+			return false;
+		}
+		return true;
+	}
+
+	// Tries to teach the next trick. Happier, older pets learn faster.
+	bool teach_trick(Pet@ p) {
+		Species@ s = g_species[p.species];
+		int next = -1;
+		for (uint i = 0; i < s.tricks.length(); i++) {
+			if ((p.tricks & (1 << i)) == 0) { next = int(i); break; }
+		}
+		if (next < 0) {
+			p.energy += 1;
+			emit(EV_INFO, 0, p.name() + " already knows every trick! What a genius.");
+			return false;
+		}
+		int chance = ph_clampi(40 + p.level * 3 / 4 + ((p.need == NEED_NONE) ? 10 : 0), 40, 95);
+		if (random(1, 100) <= chance) {
+			p.tricks |= (1 << next);
+			money += 25;
+			emit(EV_TRICK, next, "Great job! " + p.name() + " learned to " + s.tricks[next] + "! Plus 25 coins.");
+			add_growth(p, 1);
+			return true;
+		}
+		emit(EV_TOGETHER, 4, "You practice " + s.tricks[next] + " with " + p.name() + ". Almost! Try again.");
+		return true;
+	}
+
+	// ---- Game Arcade ----
+
+	void add_game_coins(int coins, const string&in text) {
+		if (coins < 0) coins = 0;
+		money += coins;
+		game_coins += coins;
+		emit(EV_GAME, coins, text + " You win " + coins + " coins. You have " + money + ".");
 	}
 
 	// ---- Daily gift ----
@@ -1037,6 +1791,16 @@ class World {
 	void update(float dt) {
 		if (dt <= 0.0) return;
 		play_time += dt;
+		if (hunt_wait > 0.0) {
+			hunt_wait -= dt;
+			if (hunt_wait <= 0.0) {
+				hunt_wait = 0.0;
+				emit(EV_INFO, 0, "A new egg hunt is ready in the Egg Hunt Woods!");
+			}
+		}
+		for (uint i = 0; i < pets.length(); i++) {
+			if (pets[i].show_wait > 0.0) pets[i].show_wait -= dt;
+		}
 		if (travel_to >= 0) {
 			travel_timer -= dt;
 			if (travel_timer <= 0.0) {
@@ -1044,11 +1808,21 @@ class World {
 				travel_to = -1;
 				if (place == PLACE_TRADING) make_offers();
 				emit(EV_ARRIVE, place, "You are at " + the_place(place) + ".");
+				new_visitors(this);
+				stroller_nap(this);
 			}
 			return;
 		}
 		Pet@ p = current();
 		if (@p == null) return;
+		if (p.energy < PLAY_ENERGY) {
+			// Riding in a stroller, a pet rests three times as fast.
+			p.rest_timer += (riding && stroller >= 0) ? dt * 3.0 : dt;
+			if (p.rest_timer >= REST_SECONDS) {
+				p.rest_timer = 0.0;
+				p.energy++;
+			}
+		}
 		if (task_need != NEED_NONE) {
 			task_timer -= dt;
 			if (task_timer <= 0.0) complete_need();
@@ -1067,29 +1841,41 @@ class World {
 		string s = at_place(place) + ". " + money + " coins.";
 		if (@p == null) return s + " No pet with you. Choose one from your backpack.";
 		s += " With you: " + p.describe() + ".";
-		if (!p.is_egg() && p.age < AGE_COUNT - 1) s += " " + p.xp + " of " + tasks_to_grow(p.age) + " tasks to grow up.";
+		if (!p.is_egg() && !p.wearing_text().empty()) s += " Wearing " + p.wearing_text() + ".";
+		if (!p.is_egg() && p.level < MAX_LEVEL) s += " " + p.xp + " of " + tasks_to_level_up(p.level) + " tasks to level " + (p.level + 1) + ".";
+		else if (!p.is_egg()) s += " Top level!";
 		if (task_need != NEED_NONE) s += " " + place_task_words(place, task_need) + ", almost done.";
-		else if (p.need != NEED_NONE) s += " It is " + need_name(p.need) + ". " + need_hint(p.need) + ".";
-		else s += " It is happy.";
+		else if (p.need != NEED_NONE) s += " " + p.They() + " " + need_is(p.need) + ". " + need_hint(p.need) + ".";
+		else s += " " + p.They() + " is happy.";
 		return s;
 	}
 
 	// ---- Saving ----
 
 	string serialize() {
-		string s = "version=2\n";
+		string s = "version=4\n";
 		s += "avatar=" + avatar.serialize() + "\n";
 		s += "money=" + money + "\nplace=" + place + "\ncompanion=" + companion + "\nnext_id=" + next_id + "\n";
 		s += "starter_given=" + (starter_given ? 1 : 0) + "\ngift_day=" + gift_day + "\ngift_streak=" + gift_streak + "\ntasks_done=" + tasks_done + "\n";
+		s += "trivia_best=" + trivia_best + "\ngame_coins=" + game_coins + "\n";
+		s += "player_name=" + (clean_name(player_name).empty() ? "~" : clean_name(player_name)) + "\nstroller=" + stroller + "\nriding=" + (riding ? 1 : 0)
+			+ "\nhunt_wait=" + int(hunt_wait) + "\neggs_found=" + eggs_found + "\nwalks_done=" + walks_done + "\nsteps_walked=" + steps_walked + "\nshells=" + shells + "\n";
+		for (uint i = 0; i < friends.length(); i++) s += "friend=" + friends[i].serialize() + "\n";
 		for (uint i = 0; i < pets.length(); i++) {
 			Pet@ p = pets[i];
-			s += "pet=" + p.id + "," + p.species + "," + p.egg + "," + p.age + "," + p.xp + "," + p.ribbon + "," + p.care + "\n";
+			s += "pet=" + p.id + "," + p.species + "," + p.egg + "," + p.age + "," + p.xp + "," + p.ribbon + "," + p.care
+				+ "," + (clean_name(p.nickname).empty() ? "~" : clean_name(p.nickname)) + "," + p.gender + "," + p.tricks + "," + (p.name_asked ? 1 : 0)
+				+ "," + p.wearing[0] + ";" + p.wearing[1] + ";" + p.wearing[2] + ";" + p.wearing[3] + ";" + p.wearing[4] + ";" + p.wearing[5]
+				+ "," + p.level + "," + p.salon_style + "," + p.polish + "," + p.scent + "," + (p.groomed ? 1 : 0) + "," + p.show_wins + "\n";
 		}
 		for (uint i = 0; i < item_counts.length(); i++) {
 			if (item_counts[i] > 0) s += "item=" + i + "," + item_counts[i] + "\n";
 		}
 		for (uint i = 0; i < furniture_owned.length(); i++) {
 			if (furniture_owned[i]) s += "furniture=" + i + "\n";
+		}
+		for (uint i = 0; i < clothes_owned.length(); i++) {
+			if (clothes_owned[i]) s += "clothes=" + i + "\n";
 		}
 		return s;
 	}
@@ -1099,6 +1885,13 @@ class World {
 		pets.resize(0);
 		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
 		for (uint i = 0; i < furniture_owned.length(); i++) furniture_owned[i] = false;
+		for (uint i = 0; i < clothes_owned.length(); i++) clothes_owned[i] = false;
+		friends.resize(0);
+		player_name = "";
+		stroller = -1;
+		riding = false;
+		int version = 0;
+		topped_up = false;
 		string[]@ lines = raw.split("\n");
 		for (uint i = 0; i < lines.length(); i++) {
 			string line = lines[i].trim_whitespace();
@@ -1115,6 +1908,21 @@ class World {
 			else if (k == "gift_streak") gift_streak = parse_int(v);
 			else if (k == "tasks_done") tasks_done = parse_int(v);
 			else if (k == "avatar") avatar.deserialize(v);
+			else if (k == "trivia_best") trivia_best = parse_int(v);
+			else if (k == "game_coins") game_coins = parse_int(v);
+			else if (k == "version") version = parse_int(v);
+			else if (k == "player_name") player_name = clean_name(v);
+			else if (k == "stroller") stroller = parse_int(v);
+			else if (k == "riding") riding = (v == "1");
+			else if (k == "hunt_wait") hunt_wait = float(ph_clampi(parse_int(v), 0, 3600));
+			else if (k == "eggs_found") eggs_found = parse_int(v);
+			else if (k == "walks_done") walks_done = parse_int(v);
+			else if (k == "steps_walked") steps_walked = parse_int(v);
+			else if (k == "shells") shells = parse_int(v);
+			else if (k == "friend") {
+				PetFriend@ f = PetFriend();
+				if (f.deserialize(v)) friends.insert_last(f);
+			}
 			else if (k == "pet") {
 				string[]@ f = v.split(",");
 				if (f.length() < 7) continue;
@@ -1125,8 +1933,34 @@ class World {
 				if (p.species >= int(g_species.length())) p.species = -1;
 				p.age = ph_clampi(parse_int(f[3]), 0, AGE_COUNT - 1);
 				p.xp = parse_int(f[4]);
+				if (f.length() >= 13) p.set_level(parse_int(f[12]));
+				else {
+					// Saved before levels: start at the first level of its age.
+					p.set_level(first_level_of_age(p.age));
+					p.xp = 0;
+				}
 				p.ribbon = ph_clampi(parse_int(f[5]), 0, 2);
 				p.care = parse_int(f[6]);
+				if (f.length() >= 11) {
+					p.nickname = clean_name(f[7]); // "~" (no name yet) cleans away to nothing
+					p.gender = ph_clampi(parse_int(f[8]), 0, 2);
+					p.tricks = parse_int(f[9]);
+					p.name_asked = (f[10] == "1");
+				}
+				if (f.length() >= 12) {
+					string[]@ wf = f[11].split(";");
+					for (uint slot = 0; slot < wf.length() && slot < uint(WEAR_SLOTS); slot++) {
+						int c = parse_int(wf[slot]);
+						p.wearing[slot] = (c >= 0 && c < int(g_clothes.length()) && g_clothes[c].slot == int(slot)) ? c : -1;
+					}
+				}
+				if (f.length() >= 18) {
+					p.salon_style = ph_clampi(parse_int(f[13]), -1, 99);
+					p.polish = ph_clampi(parse_int(f[14]), -1, 99);
+					p.scent = ph_clampi(parse_int(f[15]), -1, 99);
+					p.groomed = (f[16] == "1");
+					p.show_wins = parse_int(f[17]);
+				}
 				p.need_timer = 8.0;
 				pets.insert_last(p);
 			} else if (k == "item") {
@@ -1134,12 +1968,22 @@ class World {
 				if (f.length() < 2) continue;
 				int idx = parse_int(f[0]);
 				if (idx >= 0 && idx < int(item_counts.length())) item_counts[idx] = parse_int(f[1]);
+			} else if (k == "clothes") {
+				int idx = parse_int(v);
+				if (idx >= 0 && idx < int(clothes_owned.length())) clothes_owned[idx] = true;
 			} else if (k == "furniture") {
 				int idx = parse_int(v);
 				if (idx >= 0 && idx < int(furniture_owned.length())) furniture_owned[idx] = true;
 			}
 		}
 		if (find_pet(companion) is null && pets.length() > 0) companion = pets[0].id;
+		if (stroller >= int(g_items.length()) || (stroller >= 0 && (g_items[stroller].kind != ITEM_STROLLER || item_counts[stroller] <= 0))) stroller = -1;
+		if (stroller < 0) riding = false;
+		// Games saved before 1.2.0 get topped up to the 20,000 coins every new game starts with.
+		if (version < 4 && money < START_COINS) {
+			money = START_COINS;
+			topped_up = true;
+		}
 		task_need = NEED_NONE;
 		travel_to = -1;
 		return pets.length() > 0 || money > 0;
@@ -1155,3 +1999,5 @@ class World {
 		return deserialize(file_get_contents(save_path));
 	}
 }
+
+#include "adventures.nvgt"

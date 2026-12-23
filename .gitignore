@@ -19,3 +19,5 @@ __pycache__/
 *.keystore
 result
 tests/shots/
+tools/.sound-cache/
+tools/.picture-cache/

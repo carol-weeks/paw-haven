@@ -1,14 +1,5 @@
 // Paw Haven sounds and spoken messages.
 
-string voice_file(int voice) {
-	if (voice == VOICE_CAT) return "sounds/voice_cat.wav";
-	if (voice == VOICE_SMALL) return "sounds/voice_small.wav";
-	if (voice == VOICE_BIRD) return "sounds/voice_bird.wav";
-	if (voice == VOICE_WATER) return "sounds/voice_water.wav";
-	if (voice == VOICE_BIG) return "sounds/voice_big.wav";
-	return "sounds/voice_dog.wav";
-}
-
 string ambience_file(int place) {
 	if (place == PLACE_HOME) return "sounds/amb_home.wav";
 	if (place == PLACE_TOWN || place == PLACE_TRADING) return "sounds/amb_town.wav";
@@ -18,6 +9,11 @@ string ambience_file(int place) {
 	if (place == PLACE_LIGHTHOUSE) return "sounds/amb_lighthouse.wav";
 	if (place == PLACE_LIBRARY) return "sounds/amb_library.wav";
 	if (place == PLACE_CLINIC) return "sounds/amb_clinic.wav";
+	if (place == PLACE_ARCADE) return "sounds/amb_arcade.wav";
+	if (place == PLACE_SALON) return "sounds/amb_salon.wav";
+	if (place == PLACE_CAMP) return "sounds/amb_camp.wav";
+	if (place == PLACE_BEACH) return "sounds/amb_beach.wav";
+	if (place == PLACE_WOODS) return "sounds/amb_woods.wav";
 	return "sounds/amb_shop.wav";
 }
 
@@ -130,15 +126,15 @@ class PawAudio {
 		if (s.active) s.close();
 	}
 
-	// Pet voice: babies sound higher, grown pets lower.
+	// The pet's own animal sound: young pets a little higher, grown pets a little lower.
 	void pet_voice(Pet@ p) {
 		if (@p == null) return;
 		if (p.is_egg()) {
 			play("sounds/egg_wobble.wav", -2.0, 100.0);
 			return;
 		}
-		float pitch = 122.0 - float(p.age) * 6.0;
-		play(voice_file(g_species[p.species].voice), -2.0, pitch);
+		float pitch = 110.0 - float(p.age) * 3.0;
+		play(g_species[p.species].sound_file(), -2.0, pitch);
 	}
 
 	void pause_all() {
@@ -176,6 +172,9 @@ class PawAudio {
 			stop_loop(task_loop);
 			play("sounds/coins.wav", -2.0);
 			say(e.text, true);
+		} else if (e.type == EV_LEVEL) {
+			play("sounds/coins.wav", -4.0);
+			say(e.text, false);
 		} else if (e.type == EV_GROW) {
 			play("sounds/grow_up.wav");
 			pet_voice(w.current());
@@ -215,6 +214,54 @@ class PawAudio {
 			say(e.text, true);
 		} else if (e.type == EV_PLAY) {
 			play("sounds/task_play.wav");
+			say(e.text, true);
+		} else if (e.type == EV_CARE) {
+			play(task_file(e.val), -4.0);
+			say(e.text, true);
+		} else if (e.type == EV_DRESS) {
+			play("sounds/avatar.wav");
+			if (e.val == 1) pet_voice(w.current());
+			say(e.text, true);
+		} else if (e.type == EV_TOGETHER) {
+			if (e.val == 1 || e.val == 3) play("sounds/task_play.wav", -4.0);
+			else if (e.val == 6) play("sounds/avatar.wav");
+			pet_voice(w.current());
+			say(e.text, true);
+		} else if (e.type == EV_TRICK) {
+			pet_voice(w.current());
+			play("sounds/grow_up.wav");
+			say(e.text, true);
+		} else if (e.type == EV_GAME) {
+			play((e.val > 0) ? "sounds/coins.wav" : "sounds/info.wav", -2.0);
+			say(e.text, true);
+		} else if (e.type == EV_SALON) {
+			play("sounds/salon.wav");
+			pet_voice(w.current());
+			say(e.text, true);
+		} else if (e.type == EV_STROLLER) {
+			play("sounds/stroller.wav", -3.0);
+			say(e.text, true);
+		} else if (e.type == EV_WALK || e.type == EV_FRIEND) {
+			play("sounds/coins.wav", -2.0);
+			pet_voice(w.current());
+			say(e.text, true);
+		} else if (e.type == EV_SHOW) {
+			play(e.val == 1 ? "sounds/cheer.wav" : "sounds/coins.wav", -2.0);
+			if (e.val == 1) play("sounds/ribbon.wav");
+			say(e.text, true);
+		} else if (e.type == EV_BEACH) {
+			play(e.val == 0 ? "sounds/shell.wav" : "sounds/splash.wav", -2.0);
+			if (e.val == 2) pet_voice(w.current());
+			say(e.text, true);
+		} else if (e.type == EV_CAMP) {
+			play(e.val == 1 ? "sounds/coins.wav" : "sounds/info.wav", -4.0);
+			say(e.text, true);
+		} else if (e.type == EV_HUNT) {
+			play(e.val == 2 ? "sounds/coins.wav" : "sounds/info.wav", -4.0);
+			say(e.text, e.val != 0);
+		} else if (e.type == EV_EGG_FOUND) {
+			play("sounds/egg_found.wav");
+			play("sounds/egg_wobble.wav", -4.0);
 			say(e.text, true);
 		} else if (e.type == EV_GEAR) {
 			play("sounds/gear.wav");

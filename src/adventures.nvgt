@@ -1,0 +1,593 @@
+// Paw Haven 1.2.0: the Pet Salon, strollers, walks, playing with other pets,
+// the Pet Show for every age, the Beach, the Campground and the Egg Hunt.
+// Like the rest of world.nvgt, nothing here draws or plays sound: it changes
+// the world and sends events.
+
+// ---- Other people's pets ----
+
+string[] g_friend_owners = {"Maya", "Leo", "Priya", "Sam", "Noor", "Jules", "Kai", "Rosa", "Ben", "Amira", "Theo", "Lily", "Omar", "Zoe", "Diego", "Hana"};
+
+class PetFriend {
+	string owner;
+	string name;
+	int species = 0;
+	int friendship = 0; // goes up each time your pets play together
+
+	string describe() {
+		string s = owner + "'s " + g_species[species].name + " " + name;
+		if (friendship >= BEST_FRIENDS) s += ", best friends with your pets";
+		else if (friendship > 0) s += ", friendship " + friendship + " of " + BEST_FRIENDS;
+		return s;
+	}
+
+	string serialize() {
+		return clean_name(owner) + "," + clean_name(name) + "," + species + "," + friendship;
+	}
+
+	bool deserialize(const string&in v) {
+		string[]@ f = v.split(",");
+		if (f.length() < 4) return false;
+		owner = clean_name(f[0]);
+		name = clean_name(f[1]);
+		species = parse_int(f[2]);
+		friendship = parse_int(f[3]);
+		return !owner.empty() && !name.empty() && species >= 0 && species < int(g_species.length());
+	}
+}
+
+const int BEST_FRIENDS = 5;
+
+// Places where other people bring their pets.
+bool place_has_visitors(int place) {
+	return place == PLACE_PARK || place == PLACE_BEACH || place == PLACE_CAMP || place == PLACE_TOWN || place == PLACE_SHOW || place == PLACE_WOODS;
+}
+
+// When you arrive somewhere, up to three other pets are there: old friends first, sometimes new ones.
+void new_visitors(World@ w) {
+	w.visitors.resize(0);
+	if (!place_has_visitors(w.place)) return;
+	int want = 3;
+	// Friends you have played with come back now and then.
+	for (uint i = 0; i < w.friends.length() && int(w.visitors.length()) < want - 1; i++) {
+		if (random(1, 100) <= 40) w.visitors.insert_last(w.friends[i]);
+	}
+	while (int(w.visitors.length()) < want) {
+		PetFriend f;
+		f.owner = g_friend_owners[random(0, g_friend_owners.length() - 1)];
+		f.name = g_pet_names[random(0, g_pet_names.length() - 1)];
+		f.species = random(0, g_species.length() - 1);
+		bool same = false;
+		for (uint k = 0; k < w.visitors.length(); k++) if (w.visitors[k].owner == f.owner) same = true;
+		if (!same) w.visitors.insert_last(f);
+	}
+}
+
+// Games your pet can play with another pet.
+string[] g_playdate_games = {"Tag", "Tug of War", "Race", "Fetch Contest", "Hide and Seek", "Ball Pass", "Bubble Chase", "Follow the Leader"};
+
+string playdate_about(int game) {
+	string[] a = {"Chase each other. Choose where to run.", "Pull the rope. Choose how to pull.", "Race to the big tree. Choose your path.",
+		"Who brings the ball back first? Guess where it lands.", "One hides, one seeks. Choose a hiding spot.", "Pass the ball back and forth. Choose how hard to kick.",
+		"Pop as many bubbles as you can. Choose where to jump.", "Copy each other's moves. Choose a move."};
+	return a[ph_clampi(game, 0, a.length() - 1)];
+}
+
+// The three choices for each round of a playdate game.
+string[] playdate_choices(int game) {
+	if (game == 0) { string[] c = {"Run left", "Run right", "Duck behind the bench"}; return c; }
+	if (game == 1) { string[] c = {"Pull hard", "Pull and wiggle", "Dig in your paws"}; return c; }
+	if (game == 2) { string[] c = {"Take the short path", "Take the grassy path", "Jump over the log"}; return c; }
+	if (game == 3) { string[] c = {"Near", "In the middle", "Far away"}; return c; }
+	if (game == 4) { string[] c = {"Behind a tree", "Under a bush", "Inside a tunnel"}; return c; }
+	if (game == 5) { string[] c = {"Soft kick", "Medium kick", "Big kick"}; return c; }
+	if (game == 6) { string[] c = {"Jump high", "Jump to the left", "Jump to the right"}; return c; }
+	string[] c = {"Spin", "Hop", "Bow"};
+	return c;
+}
+
+// One round: you win it if your choice is not the one the other pet guessed.
+// Older pets and pets with lots of tricks are a little better at games.
+bool playdate_round(Pet@ p, int choice, int other_pick) {
+	if (choice != other_pick) return true;
+	int bonus = (@p == null || p.is_egg()) ? 0 : p.age * 4 + p.trick_count() * 3;
+	return random(1, 100) <= bonus;
+}
+
+// After a playdate of three rounds: coins, friendship, a bored pet cheered up.
+int finish_playdate(World@ w, PetFriend@ f, int game, int rounds_won) {
+	Pet@ p = w.current();
+	int coins = 15 + rounds_won * 15;
+	w.money += coins;
+	f.friendship++;
+	bool known = false;
+	for (uint i = 0; i < w.friends.length(); i++) if (w.friends[i] is f) known = true;
+	if (!known) {
+		w.friends.insert_last(f);
+		if (w.friends.length() > 24) w.friends.remove_at(0);
+	}
+	string n = (@p == null) ? "Your pet" : p.name();
+	string res = (rounds_won >= 2) ? n + " wins " + g_playdate_games[game] + ", " + rounds_won + " rounds to " + (3 - rounds_won) + "!"
+		: f.name + " wins " + g_playdate_games[game] + " this time, but " + n + " had a great time.";
+	string friends_now = (f.friendship == BEST_FRIENDS) ? " " + n + " and " + f.name + " are best friends now!" : "";
+	w.emit(EV_FRIEND, coins, res + " Plus " + coins + " coins." + friends_now);
+	if (@p != null && p.need == NEED_BORED) w.complete_need();
+	else if (@p != null && !p.is_egg() && f.friendship == BEST_FRIENDS) w.add_growth(p, 1);
+	return coins;
+}
+
+// ---- Pet Salon ----
+
+const int SALON_BATH = 0;
+const int SALON_BRUSH = 1;
+const int SALON_NAILS = 2;
+const int SALON_STYLE = 3;
+const int SALON_POLISH = 4;
+const int SALON_SCENT = 5;
+const int SALON_SPA = 6;
+const int SALON_COUNT = 7;
+
+string[] g_salon_services = {"Bubble Bath and Blow-Dry", "Fluffy Brush-Out", "Nail Trim", "New Fur Style", "Pawdicure with Polish", "Scent Spritz", "Full Spa Day"};
+int[] g_salon_prices = {40, 30, 25, 80, 50, 20, 150};
+string[] g_salon_about = {"Takes care of a dirty pet. Warm bubbles, then a gentle blow-dry.", "Brushes every tangle out until the fur is soft and shiny.",
+	"Trims the nails so your pet can run and play.", "Choose a new look: a show cut, ribbon braids, glitter and more.",
+	"Paints the nails a color you choose.", "A little spritz of a nice smell you choose.", "Bath, brush-out and nails all at once, with a little massage. Helps your pet grow."};
+string[] g_fur_styles = {"Fluffy Blow-Out", "Show Cut", "Ribbon Braids", "Sparkle Glitter", "Rainbow Fur Chalk", "Lion Mane Puff", "Bows and Curls", "Sleek and Shiny"};
+uint[] g_fur_style_colors = {0xFFFFFF, 0xE0D0B0, 0xF07AB8, 0xF2E68A, 0xB06AF0, 0xF0B060, 0xF04A8A, 0xA0D0F0};
+string[] g_polish_colors = {"Ruby Red", "Bubblegum Pink", "Sky Blue", "Mint Green", "Sunny Yellow", "Royal Purple", "Gold Sparkle", "Rainbow"};
+uint[] g_polish_rgb = {0xD02030, 0xF07AB8, 0x4AA8F0, 0x6AD8A0, 0xF2D33A, 0x7A3AC8, 0xF2C230, 0xF08A2A};
+string[] g_scents = {"Lavender", "Vanilla", "Fresh Rain", "Candy Cane", "Ocean Breeze", "Strawberry", "Pine Forest"};
+
+// Uses a salon service on the pet with you. choice: which style, polish or scent.
+bool salon_service(World@ w, int service, int choice = 0) {
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		w.emit(EV_INFO, 0, "The salon is for hatched pets. Choose one from your backpack.");
+		return false;
+	}
+	if (service < 0 || service >= SALON_COUNT) return false;
+	int price = g_salon_prices[service];
+	if (w.money < price) {
+		w.emit(EV_NO_MONEY, price, "Not enough coins. The " + g_salon_services[service] + " costs " + price + ", you have " + w.money + ".");
+		return false;
+	}
+	string n = p.name();
+	string text = "";
+	if (service == SALON_STYLE) {
+		if (choice < 0 || choice >= int(g_fur_styles.length())) return false;
+		p.salon_style = choice;
+		text = n + " has a new look: " + g_fur_styles[choice] + "! " + p.They() + " looks fabulous.";
+	} else if (service == SALON_POLISH) {
+		if (choice < 0 || choice >= int(g_polish_colors.length())) return false;
+		p.polish = choice;
+		text = n + "'s nails are painted " + g_polish_colors[choice] + ". So pretty!";
+	} else if (service == SALON_SCENT) {
+		if (choice < 0 || choice >= int(g_scents.length())) return false;
+		p.scent = choice;
+		text = "Spritz! " + n + " smells like " + g_scents[choice] + " now.";
+	} else if (service == SALON_BATH) {
+		text = "Bubbles, warm water, and a gentle blow-dry. " + n + " is squeaky clean and fluffy!";
+	} else if (service == SALON_BRUSH) {
+		text = "Brush, brush, brush. " + n + "'s fur is soft and shiny now.";
+	} else if (service == SALON_NAILS) {
+		text = "Snip snip. " + n + "'s nails are neat and tidy.";
+	} else {
+		text = "A Full Spa Day! A bubble bath, a brush-out, a nail trim and a little massage. " + n + " is so relaxed.";
+	}
+	w.money -= price;
+	p.groomed = true;
+	w.emit(EV_SALON, service, text + " You have " + w.money + " coins.");
+	if ((service == SALON_BATH || service == SALON_SPA) && p.need == NEED_DIRTY) w.complete_need(service == SALON_SPA ? 1 : 0);
+	else if (service == SALON_SPA) w.add_growth(p, 2);
+	return true;
+}
+
+string salon_look(Pet@ p) {
+	if (@p == null || p.is_egg()) return "";
+	string[] parts;
+	if (p.salon_style >= 0 && p.salon_style < int(g_fur_styles.length())) parts.insert_last(g_fur_styles[p.salon_style]);
+	if (p.polish >= 0 && p.polish < int(g_polish_colors.length())) parts.insert_last(g_polish_colors[p.polish] + " nail polish");
+	if (p.scent >= 0 && p.scent < int(g_scents.length())) parts.insert_last("smells like " + g_scents[p.scent]);
+	string t = "";
+	for (uint i = 0; i < parts.length(); i++) t += (i > 0 ? ", " : "") + parts[i];
+	return t;
+}
+
+// ---- Strollers ----
+
+// Puts your pet in a stroller you own (item), or takes it out (item = -1).
+bool use_stroller(World@ w, int item) {
+	Pet@ p = w.current();
+	if (item < 0) {
+		if (!w.riding) return false;
+		w.riding = false;
+		w.emit(EV_STROLLER, 0, (@p == null ? "Your pet" : p.name()) + " hops out of the " + g_items[w.stroller].name + ".");
+		return true;
+	}
+	if (item >= int(g_items.length()) || g_items[item].kind != ITEM_STROLLER || w.item_counts[item] <= 0) return false;
+	if (@p == null) {
+		w.emit(EV_INFO, 0, "No pet is with you. Choose one from your backpack.");
+		return false;
+	}
+	w.stroller = item;
+	w.riding = true;
+	string who = p.is_egg() ? "Your " + p.name() + " is tucked in" : p.name() + " climbs in";
+	w.emit(EV_STROLLER, 1, who + " the " + g_items[item].name + ". Pets rest faster in a stroller, and a sleepy pet naps on the way when you go somewhere.");
+	return true;
+}
+
+// A sleepy pet in a stroller naps on the way.
+void stroller_nap(World@ w) {
+	Pet@ p = w.current();
+	if (!w.riding || w.stroller < 0 || @p == null || p.need != NEED_SLEEPY) return;
+	w.emit(EV_CARE, NEED_SLEEPY, p.name() + " had a cozy nap in the " + g_items[w.stroller].name + " on the way.");
+	w.complete_need();
+}
+
+// ---- Walks ----
+
+const int WALK_STEPS = 8;
+
+string walk_route(int place) {
+	if (place == PLACE_PARK) return "the Park trail";
+	if (place == PLACE_BEACH) return "the boardwalk by the sea";
+	if (place == PLACE_CAMP) return "the forest trail";
+	if (place == PLACE_TOWN || place == PLACE_TRADING) return "Main Street";
+	if (place == PLACE_WOODS) return "the woodland path";
+	if (place == PLACE_LIGHTHOUSE) return "the cliff path";
+	return "around the block";
+}
+
+// Things that can happen on a walk. Each has a question and three choices.
+class WalkEvent {
+	string text;
+	string[] choices;
+	string[] results;
+	int[] coins;
+	int good = -1;   // the choice that is best (gets the coins), or -1 if all are fine
+}
+
+WalkEvent@ make_walk_event(int kind, const string&in n) {
+	WalkEvent e;
+	if (kind == 0) {
+		e.text = n + " stops and sniffs something shiny in the grass.";
+		e.choices = {"Look closer", "Keep walking", "Let " + n + " dig"};
+		e.results = {"It's a coin! You pick it up.", "You keep walking. Maybe it was nothing.", n + " digs and finds a coin!"};
+		e.coins = {10, 0, 10};
+	} else if (kind == 1) {
+		e.text = "A squirrel runs across the path! " + n + " wants to chase it.";
+		e.choices = {"Hold on and say 'stay'", "Let " + n + " chase a little", "Throw a stick the other way"};
+		e.results = {n + " stays. Good job! That earns a reward.", n + " chases the squirrel up a tree, then comes back proud.", n + " forgets the squirrel and runs after the stick."};
+		e.coins = {15, 0, 5};
+		e.good = 0;
+	} else if (kind == 2) {
+		e.text = "There is a big muddy puddle ahead.";
+		e.choices = {"Walk around it", "Jump over it", "Splash right in"};
+		e.results = {"You walk around. Nice and clean.", "Boing! " + n + " jumps right over it.", "Splash! So much fun, but now " + n + " is a little muddy."};
+		e.coins = {5, 5, 0};
+	} else if (kind == 3) {
+		e.text = "A neighbor waves at you. 'What a lovely pet!'";
+		e.choices = {"Say hello", "Show off a trick", "Wave back"};
+		e.results = {"You chat for a bit. The neighbor gives " + n + " a treat.", n + " does a trick. The neighbor claps and gives you coins!", "You wave and keep walking."};
+		e.coins = {5, 20, 0};
+		e.good = 1;
+	} else if (kind == 4) {
+		e.text = "You smell flowers. " + n + " sniffs a big patch of them.";
+		e.choices = {"Stop and smell them too", "Pick one for your house", "Keep going"};
+		e.results = {"Mmm, roses and daisies. So nice.", "You put a flower in your pocket for later.", "You keep walking, happy."};
+		e.coins = {0, 0, 0};
+	} else if (kind == 5) {
+		e.text = n + " finds a perfect stick.";
+		e.choices = {"Play fetch with it", "Let " + n + " carry it", "Leave it"};
+		e.results = {"You throw it, and " + n + " brings it back again and again.", n + " carries the stick proudly the rest of the way.", "You leave the stick for the next pet."};
+		e.coins = {5, 0, 0};
+	} else if (kind == 6) {
+		e.text = "It starts to sprinkle with rain!";
+		e.choices = {"Hide under a tree", "Dance in the rain", "Run home fast"};
+		e.results = {"You wait under a tree until the rain stops.", "You and " + n + " dance in the rain. Silly and fun!", "You run, and the rain stops right away. Ha!"};
+		e.coins = {0, 0, 0};
+	} else {
+		e.text = "Another pet is coming down the path, wagging hello.";
+		e.choices = {"Let them say hello", "Walk on by", "Share a treat"};
+		e.results = {"The two pets sniff and play for a minute. New friends!", "You walk on by with a smile.", "You share a treat. Both pets are happy."};
+		e.coins = {5, 0, 5};
+	}
+	return e;
+}
+
+const int WALK_EVENT_KINDS = 8;
+
+// The end of a walk: coins, growth, a bored pet cheered up.
+int finish_walk(World@ w, int steps, int found_coins) {
+	Pet@ p = w.current();
+	w.walks_done++;
+	w.steps_walked += steps;
+	int coins = 20 + steps * 3 + found_coins;
+	if (w.walks_done % 10 == 0) coins += 100;
+	w.money += coins;
+	string n = (@p == null) ? "Your pet" : p.name();
+	string ride = (w.riding && w.stroller >= 0) ? " " + n + " rode in the " + g_items[w.stroller].name + " and enjoyed the view." : "";
+	string milestone = (w.walks_done % 10 == 0) ? " That is walk number " + w.walks_done + "! A bonus of 100 coins." : "";
+	w.emit(EV_WALK, coins, "Home from your walk: " + steps + " steps." + ride + " Plus " + coins + " coins. You have walked " + w.walks_done + (w.walks_done == 1 ? " time." : " times.") + milestone);
+	if (@p != null && p.need == NEED_BORED) w.complete_need();
+	else if (@p != null && !p.is_egg() && steps >= WALK_STEPS) w.add_growth(p, 1);
+	return coins;
+}
+
+// ---- Pet Show for every age ----
+
+// Classes by age: Tiny and Little pets are in the Baby class, Playful and Brave
+// in the Junior class, and Wise and Elder in the Senior class.
+string show_class_name(int age) {
+	if (age <= 1) return "Baby Class";
+	if (age <= 3) return "Junior Class";
+	return "Senior Class";
+}
+
+string[] g_show_categories = {"Cutest Pet", "Best Dressed", "Best Tricks", "Best Groomed", "Grand Champion"};
+const float SHOW_WAIT = 60.0; // a pet can be in the show once a minute
+
+// How well a pet does in a category (before a little luck).
+int show_score(World@ w, Pet@ p, int category) {
+	int worn = 0;
+	for (int i = 0; i < WEAR_SLOTS; i++) if (p.wearing[i] >= 0) worn++;
+	int happy = (p.need == NEED_NONE) ? 10 : 0;
+	int groom = (p.groomed ? 15 : 0) + (p.salon_style >= 0 ? 10 : 0) + (p.polish >= 0 ? 5 : 0) + (p.scent >= 0 ? 5 : 0);
+	int base = 10 + (p.level % 10) * 2 + happy;
+	if (category == 0) return base + (5 - p.age) * 3 + p.ribbon * 5;
+	if (category == 1) return base + worn * 9 + (p.wearing[WEAR_COSTUME] >= 0 ? 6 : 0);
+	if (category == 2) return base + p.trick_count() * 9;
+	if (category == 3) return base + groom;
+	return base + worn * 4 + p.trick_count() * 4 + groom / 2 + p.ribbon * 8;
+}
+
+// Enters a pet in a category of its age class. Returns its place (1 is first), or 0 if it could not enter.
+int enter_show_class(World@ w, int id, int category) {
+	Pet@ p = w.find_pet(id);
+	if (@p == null || p.is_egg()) {
+		w.emit(EV_INFO, 0, "Only hatched pets can be in the show.");
+		return 0;
+	}
+	if (category < 0 || category >= int(g_show_categories.length())) return 0;
+	if (p.show_wait > 0.0) {
+		w.emit(EV_INFO, 0, p.name() + " is resting after the last show. Try again in " + int(ceil(p.show_wait)) + " seconds.");
+		return 0;
+	}
+	p.show_wait = SHOW_WAIT;
+	int mine = show_score(w, p, category) + random(0, 25);
+	int place = 1;
+	for (int k = 0; k < 5; k++) {
+		if (random(15, 75) > mine) place++;
+	}
+	int[] prize = {0, 300, 150, 75, 30, 30, 30};
+	int coins = prize[ph_clampi(place, 1, 6)];
+	w.money += coins;
+	string cls = show_class_name(p.age);
+	string cat = g_show_categories[category];
+	string text = "";
+	if (place == 1) {
+		p.show_wins++;
+		text = "The judges have decided! In the " + cls + ", " + cat + " goes to " + p.name() + "! First place and a gold trophy!";
+		if (p.show_wins % 5 == 0) text += " That is " + p.show_wins + " first places!";
+	} else if (place <= 3) {
+		text = p.name() + " takes " + (place == 2 ? "second" : "third") + " place for " + cat + " in the " + cls + ". Well done!";
+	} else {
+		text = p.name() + " did a lovely job in the " + cls + " " + cat + " and gets a thank-you rosette.";
+	}
+	w.emit(EV_SHOW, place, text + " Plus " + coins + " coins.");
+	return place;
+}
+
+// ---- Beach ----
+
+string[] g_shells = {"Scallop Shell", "Conch Shell", "Sand Dollar", "Moon Snail Shell", "Cowrie Shell", "Starfish",
+	"Spiral Whelk", "Mussel Shell", "Abalone Shell", "Sea Glass", "Clam Shell", "Pink Coral Piece"};
+
+int shells_found(World@ w) {
+	int c = 0;
+	for (uint i = 0; i < g_shells.length(); i++) if ((w.shells & (1 << i)) != 0) c++;
+	return c;
+}
+
+// 0 look for seashells, 1 dig for treasure, 2 surf, 3 fly a kite, 4 splash in the waves.
+bool beach_fun(World@ w, int what) {
+	Pet@ p = w.current();
+	string n = (@p == null || p.is_egg()) ? "You" : p.name();
+	if (what == 0) {
+		int k = random(0, g_shells.length() - 1);
+		bool fresh = (w.shells & (1 << k)) == 0;
+		w.shells |= (1 << k);
+		int coins = fresh ? 25 : 5;
+		w.money += coins;
+		string more = (shells_found(w) == int(g_shells.length()) && fresh) ? " You found all " + g_shells.length() + " kinds! What a collection!" : "";
+		w.emit(EV_BEACH, 0, (fresh ? "A new one for your collection: a " : "Another ") + g_shells[k] + "! You have found " + shells_found(w) + " of " + g_shells.length() + " kinds. Plus " + coins + " coins." + more);
+		return true;
+	}
+	if (what == 1) {
+		int r = random(1, 100);
+		if (r <= 3) {
+			w.add_pet_egg(EGG_OCEAN);
+			w.eggs_found++;
+			w.emit(EV_EGG_FOUND, EGG_OCEAN, n + " digs and digs and finds an Ocean Egg buried in the sand! It is in your backpack.");
+		} else if (r <= 60) {
+			int coins = random(10, 60);
+			w.money += coins;
+			w.emit(EV_BEACH, 1, n + " digs a hole and finds a little treasure box with " + coins + " coins!");
+		} else {
+			w.emit(EV_BEACH, 1, n + " digs a big hole. Just sand, and a very happy pet.");
+		}
+		return true;
+	}
+	if (@p == null || p.is_egg()) {
+		w.emit(EV_INFO, 0, "That needs a hatched pet with you.");
+		return false;
+	}
+	if (what == 2) {
+		if (p.energy < 1) {
+			w.emit(EV_TIRED, 0, n + " is tired. Rest a little, then surf again.");
+			return false;
+		}
+		p.energy--;
+		if (random(1, 100) <= 45 + p.age * 8) {
+			w.money += 20;
+			w.emit(EV_BEACH, 2, "Cowabunga! " + n + " rides a big wave all the way to the sand! The crowd cheers. Plus 20 coins.");
+		} else {
+			w.emit(EV_BEACH, 2, "Splash! " + n + " wipes out, pops up, and wants to go again.");
+		}
+		if (p.need == NEED_BORED) w.complete_need();
+		return true;
+	}
+	if (what == 3) {
+		w.emit(EV_BEACH, 3, "You fly a bright kite high over the waves while " + n + " runs along below it.");
+		if (p.need == NEED_BORED) w.complete_need();
+		return true;
+	}
+	w.emit(EV_BEACH, 4, n + " splashes in the little waves and chases the foam.");
+	if (p.need == NEED_DIRTY) w.complete_need();
+	return true;
+}
+
+const int EGG_OCEAN = 2;
+
+// ---- Campground ----
+
+string[] g_fish = {"Little Minnow", "Sunfish", "Rainbow Trout", "Catfish", "Bass", "Golden Carp"};
+int[] g_fish_coins = {5, 10, 20, 25, 30, 80};
+
+// One cast of your fishing line. Returns the fish caught, or -1.
+int go_fishing(World@ w) {
+	int r = random(1, 100);
+	int fish = -1;
+	if (r <= 4) fish = 5;
+	else if (r <= 14) fish = 4;
+	else if (r <= 26) fish = 3;
+	else if (r <= 42) fish = 2;
+	else if (r <= 62) fish = 1;
+	else if (r <= 80) fish = 0;
+	if (fish < 0) {
+		w.emit(EV_CAMP, 0, "Splash... nothing this time. The fish are being sneaky.");
+		return -1;
+	}
+	w.money += g_fish_coins[fish];
+	w.emit(EV_CAMP, 1, "A tug on the line! You caught a " + g_fish[fish] + "! You let it go and get " + g_fish_coins[fish] + " coins.");
+	return fish;
+}
+
+// Campfire fun: 0 roast marshmallows, 1 sing campfire songs, 2 look for fireflies.
+void camp_fun(World@ w, int what) {
+	Pet@ p = w.current();
+	string n = (@p == null || p.is_egg()) ? "your egg" : p.name();
+	if (what == 0) w.emit(EV_CAMP, 2, "You roast a marshmallow until it is golden brown. " + n + " watches the fire crackle.");
+	else if (what == 1) w.emit(EV_CAMP, 3, "You sing campfire songs, and " + n + " joins in!");
+	else {
+		w.money += 10;
+		w.emit(EV_CAMP, 4, "Tiny lights blink in the dark. You and " + n + " count 30 fireflies! Plus 10 coins.");
+	}
+}
+
+// Animal Tracks quiz at the Campground: hear an animal, choose which one it was.
+int tracks_coins(bool right) {
+	return right ? 20 : 2;
+}
+
+// ---- Egg Hunt ----
+
+string[] g_hunt_spots = {"under the big oak tree", "in the hollow log", "behind the little waterfall", "in the tall grass", "under a pile of leaves",
+	"inside an old bird house", "next to the stone well", "under the wooden bridge", "in the flower bed", "beside the mossy rock",
+	"in the berry bush", "under the picnic table"};
+const int HUNT_SEARCHES = 6;
+const float HUNT_WAIT = 300.0; // a new hunt every five minutes of play
+
+class EggHunt {
+	bool active = false;
+	int[] hidden;   // what is at each spot: -1 nothing, -2 coins, or an egg type
+	bool[] looked;
+	int searches_left = 0;
+	int found = 0;
+}
+
+// Which egg the hunt hides: mostly the shop eggs, sometimes a Legendary or Mythological Egg.
+int hunt_egg_type() {
+	int r = random(1, 100);
+	if (r <= 5) return EGG_MYTH;
+	if (r <= 14) return EGG_LEGENDARY;
+	if (r <= 26) return EGG_HOLIDAY;
+	if (r <= 41) return EGG_MEADOW;
+	if (r <= 55) return EGG_OCEAN;
+	if (r <= 67) return 3;   // Sky Egg
+	if (r <= 83) return 4;   // Friendship Egg
+	return 5;                // Snowy Egg
+}
+
+bool start_hunt(World@ w) {
+	if (w.hunt.active) return true;
+	if (w.hunt_wait > 0.0) {
+		w.emit(EV_INFO, 0, "The eggs are being hidden again. The next hunt starts in " + int(ceil(w.hunt_wait / 60.0)) + " minutes or less.");
+		return false;
+	}
+	EggHunt@ h = w.hunt;
+	h.hidden.resize(g_hunt_spots.length());
+	h.looked.resize(g_hunt_spots.length());
+	for (uint i = 0; i < h.hidden.length(); i++) { h.hidden[i] = -1; h.looked[i] = false; }
+	int[] spots = pick_spots(5, g_hunt_spots.length());
+	for (int k = 0; k < 3; k++) h.hidden[spots[k]] = hunt_egg_type();
+	h.hidden[spots[3]] = -2;
+	h.hidden[spots[4]] = -2;
+	h.searches_left = HUNT_SEARCHES;
+	h.found = 0;
+	h.active = true;
+	w.emit(EV_HUNT, 0, "The egg hunt begins! Three eggs and two coin pouches are hidden in the woods. You can look in " + HUNT_SEARCHES + " places.");
+	return true;
+}
+
+int[] pick_spots(int count, int total) {
+	int[] all;
+	for (int i = 0; i < total; i++) all.insert_last(i);
+	int[] res;
+	for (int k = 0; k < count && all.length() > 0; k++) {
+		int at = random(0, all.length() - 1);
+		res.insert_last(all[at]);
+		all.remove_at(at);
+	}
+	return res;
+}
+
+// Looks in one spot. Returns what was there: an egg type, -2 coins, or -1 nothing.
+int search_spot(World@ w, int spot) {
+	EggHunt@ h = w.hunt;
+	if (!h.active || spot < 0 || spot >= int(h.hidden.length())) return -1;
+	if (h.looked[spot]) {
+		w.emit(EV_INFO, 0, "You already looked " + g_hunt_spots[spot] + ".");
+		return -1;
+	}
+	h.looked[spot] = true;
+	h.searches_left--;
+	int what = h.hidden[spot];
+	string where = g_hunt_spots[spot];
+	if (what >= 0) {
+		h.found++;
+		w.eggs_found++;
+		w.add_pet_egg(what);
+		string wow = (what == EGG_MYTH || what == EGG_LEGENDARY) ? " Wow, a rare one! " : " ";
+		w.emit(EV_EGG_FOUND, what, "You found a " + g_eggs[what].name + " " + where + "!" + wow + "It is in your backpack. Take it with you to help it hatch.");
+	} else if (what == -2) {
+		int coins = random(30, 90);
+		w.money += coins;
+		w.emit(EV_HUNT, 2, "A coin pouch " + where + "! Plus " + coins + " coins.");
+	} else {
+		bool near = (spot > 0 && h.hidden[spot - 1] >= 0 && !h.looked[spot - 1]) || (spot + 1 < int(h.hidden.length()) && h.hidden[spot + 1] >= 0 && !h.looked[spot + 1]);
+		w.emit(EV_HUNT, 1, "Nothing " + where + "." + (near ? " But you hear something wobble nearby!" : ""));
+	}
+	int eggs_left = 0;
+	for (uint i = 0; i < h.hidden.length(); i++) if (h.hidden[i] >= 0 && !h.looked[i]) eggs_left++;
+	if (h.searches_left <= 0 || eggs_left == 0) end_hunt(w);
+	return what;
+}
+
+void end_hunt(World@ w) {
+	EggHunt@ h = w.hunt;
+	if (!h.active) return;
+	h.active = false;
+	w.hunt_wait = HUNT_WAIT;
+	string msg = (h.found == 0) ? "The hunt is over. No eggs this time, but there will be more!" : "The hunt is over! You found " + h.found + (h.found == 1 ? " egg." : " eggs.");
+	w.emit(EV_HUNT, 3, msg + " You have found " + w.eggs_found + " eggs in all. A new hunt starts in 5 minutes.");
+}

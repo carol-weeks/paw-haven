@@ -50,15 +50,16 @@ xdotool key Down; sleep 0.4; xdotool key Return; sleep 2   # Hair style
 xdotool key Down; sleep 0.4; xdotool key Down; sleep 0.4; xdotool key Down; sleep 1   # focus Ponytail
 import -window root "$SHOTS/2b-hair-accessible.png"
 xdotool key Return; sleep 3                      # choose Ponytail
-for i in 1 2 3 4 5 6 7 8 9; do xdotool key Down; sleep 0.3; done
+for i in 1 2 3 4 5 6 7 8 9 10; do xdotool key Down; sleep 0.3; done
 xdotool key Return; sleep 3                      # switch to the Picture screen
 import -window root "$SHOTS/2c-avatar-picture.png"
-for i in 1 2 3 4; do xdotool key Up; sleep 0.3; done
+for i in 1 2 3 4 5; do xdotool key Up; sleep 0.3; done
 xdotool key Return; sleep 2                      # Hat
 xdotool key Down; sleep 0.4; xdotool key Down; sleep 1     # focus Sun hat
 import -window root "$SHOTS/2d-hats-picture.png"
 xdotool key Return; sleep 2                      # choose Sun hat
 xdotool key Escape; sleep 3                      # done with the avatar
+xdotool key Escape; sleep 3                      # your name: not now
 import -window root "$SHOTS/2-home.png"
 xdotool key Down; sleep 0.5; xdotool key Return; sleep 2   # daily gift
 sleep 6                                          # the egg asks for something
@@ -77,9 +78,29 @@ WIN_X=0; WIN_Y=0; WIN_WIDTH=960
 xdotool mousemove $((WIN_X + WIN_WIDTH / 2)) $((WIN_Y + 300)); sleep 0.3
 xdotool mousemove $((WIN_X + WIN_WIDTH / 2)) $((WIN_Y + 420)); sleep 0.5
 import -window root "$SHOTS/6-mouse.png"
+# Game Arcade (new in 1.1.0): go there, play Rock Paper Scissors, stop.
+xdotool mousemove $((WIN_X + 5)) $((WIN_Y + 5)); sleep 0.3
+# Pet Boutique (new in 1.1.0): go there and buy a Party Hat.
+xdotool key Up; sleep 0.4; xdotool key Up; sleep 0.4; xdotool key Return; sleep 1.5   # Go somewhere
+for i in 1 2 3 4 5 6; do xdotool key Up; sleep 0.4; done; xdotool key Return; sleep 3.5   # Pet Boutique
+for i in 1 2 3 4 5 6 7; do xdotool key Up; sleep 0.4; done; xdotool key Return; sleep 2   # Shop for pet clothes
+xdotool key Down; sleep 0.4; xdotool key Return; sleep 2                             # Party Hat
+import -window root "$SHOTS/7a-boutique.png"
+xdotool key Escape; sleep 1.5
+xdotool key Up; sleep 0.4; xdotool key Up; sleep 0.4; xdotool key Return; sleep 1.5   # Go somewhere
+for i in 1 2 3 4 5 6; do xdotool key Up; sleep 0.4; done; xdotool key Return; sleep 3.5   # Game Arcade (the Boutique is not in the list while you are there)
+import -window root "$SHOTS/7-arcade.png"
+for i in 1 2 3 4; do xdotool key Up; sleep 0.4; done; xdotool key Return; sleep 2     # Play a game
+for i in 1 2 3 4; do xdotool key Down; sleep 0.3; done; xdotool key Return; sleep 2   # Rock Paper Scissors
+xdotool key Return; sleep 2; xdotool key Return; sleep 2                             # Rock, twice
+import -window root "$SHOTS/8-rps.png"
+xdotool key Escape; sleep 1.5; xdotool key Escape; sleep 2                           # stop, leave the arcade
+# Play with your pet: cuddle the egg.
+xdotool key Down; sleep 0.4; xdotool key Return; sleep 1.5; xdotool key Return; sleep 2
+xdotool key Escape; sleep 1.5
 sleep 1; cleanup; trap - EXIT
 fail=0
-for want in "Welcome to Paw Haven" "make your avatar" "You look like this: Medium skin" "Hair style is now Ponytail" "Avatar screen: Picture" "Sun hat" "Here is your Welcome Egg" "Day 1 gift" "Welcome Egg is" "Game menu" "Walking to the Town Square" "You are at the Town Square" "coins"; do
+for want in "Welcome to Paw Haven" "make your avatar" "You look like this: Medium skin" "Hair style is now Ponytail" "Avatar screen: Picture" "Sun hat" "Here is your Welcome Egg" "Day 1 gift" "Welcome Egg is" "Game menu" "Walking to the Town Square" "You are at the Town Square" "coins" "You are at the Pet Boutique" "You bought the Party Hat" "You are at the Game Arcade" "Best of five" "You chose Rock" "You hug your Welcome Egg"; do
   grep -q "SAY: .*$want" "$LOG" && echo "ok: $want" || { echo "MISSING: $want"; fail=1; }
 done
 [ $fail = 0 ] && echo "Paw Haven check passed. Pictures are in tests/shots." || { echo "Paw Haven check failed. Heard:"; cat "$LOG"; echo "Game output:"; tail -20 "$T/game.log"; }

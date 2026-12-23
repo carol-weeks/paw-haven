@@ -10,7 +10,7 @@
 , libpulseaudio, alsa-lib, pipewire, speechd-minimal, udev, libdecor }:
 
 let
-  version = "1.0.0";
+  version = "1.2.0";
   libs = [ dbus.lib libarchive.lib libx11 libxext libxcursor libxi libxrandr
     libxfixes libxscrnsaver libxrender libxinerama libxkbcommon wayland libGL
     libpulseaudio alsa-lib pipewire speechd-minimal udev.out libdecor ];
@@ -29,7 +29,8 @@ in stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p $out/share/paw-haven $out/bin $out/share/applications
-    cp -r PawHaven sounds fonts README.txt $out/share/paw-haven/
+    cp -r PawHaven sounds pictures fonts README.txt $out/share/paw-haven/
+    [ -e CREDITS.txt ] && cp CREDITS.txt $out/share/paw-haven/
     chmod +x $out/share/paw-haven/PawHaven
     makeWrapper $out/share/paw-haven/PawHaven $out/bin/paw-haven \
       --chdir $out/share/paw-haven \

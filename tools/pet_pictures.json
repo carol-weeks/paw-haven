@@ -1,0 +1,392 @@
+{
+ "puppy": {
+  "pet": "Puppy",
+  "file": "Golde33443.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Golden Trvs Gol twister",
+  "url": "https://commons.wikimedia.org/wiki/File:Golde33443.jpg"
+ },
+ "kitten": {
+  "pet": "Kitten",
+  "file": "Juvenile_Ragdoll.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Leijurv",
+  "url": "https://commons.wikimedia.org/wiki/File:Juvenile_Ragdoll.jpg"
+ },
+ "bunny": {
+  "pet": "Bunny",
+  "file": "Heimtier_004_2023_08_26.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Friedrich Haag",
+  "url": "https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg"
+ },
+ "hamster": {
+  "pet": "Hamster",
+  "file": "Golden_hamster_front_1.jpg",
+  "license": "CC BY 2.5",
+  "artist": "Adamjennison111 at English Wikipedia",
+  "url": "https://commons.wikimedia.org/wiki/File:Golden_hamster_front_1.jpg"
+ },
+ "fox": {
+  "pet": "Fox",
+  "file": "Portrait_of_a_red_fox_in_Rautas_fjällurskog_(4×3).jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "ClaudiaTen",
+  "url": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg"
+ },
+ "moon_wolf": {
+  "pet": "Moonlight Wolf",
+  "file": "Eurasian_wolf_2.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "User:Mas3cf",
+  "url": "https://commons.wikimedia.org/wiki/File:Eurasian_wolf_2.jpg"
+ },
+ "lamb": {
+  "pet": "Lamb",
+  "file": "Cute_brown_and_white_lamb_(3572919352).jpg",
+  "license": "CC BY 2.0",
+  "artist": "Dave_S. from Witney, England",
+  "url": "https://commons.wikimedia.org/wiki/File:Cute_brown_and_white_lamb_(3572919352).jpg"
+ },
+ "duckling": {
+  "pet": "Duckling",
+  "file": "20250718_mallard_duckling_wethersfield_cove_PD200055.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Paul Danese",
+  "url": "https://commons.wikimedia.org/wiki/File:20250718_mallard_duckling_wethersfield_cove_PD200055.jpg"
+ },
+ "hedgehog": {
+  "pet": "Hedgehog",
+  "file": "Erinaceus_europaeus_LC0119.jpg",
+  "license": "CC BY-SA 2.0 de",
+  "artist": "Jörg Hempel",
+  "url": "https://commons.wikimedia.org/wiki/File:Erinaceus_europaeus_LC0119.jpg"
+ },
+ "deer": {
+  "pet": "Deer",
+  "file": "Roe_deer_(Capreolus_capreolus)_young_male_Cumnor.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:Roe_deer_(Capreolus_capreolus)_young_male_Cumnor.jpg"
+ },
+ "honey_badger": {
+  "pet": "Honey Badger",
+  "file": "Honey_Badger.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Sumeet Moghe",
+  "url": "https://commons.wikimedia.org/wiki/File:Honey_Badger.jpg"
+ },
+ "clover_stag": {
+  "pet": "Clover Stag",
+  "file": "Cervus_elaphus_Luc_Viatour_6.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Lviatour",
+  "url": "https://commons.wikimedia.org/wiki/File:Cervus_elaphus_Luc_Viatour_6.jpg"
+ },
+ "crab": {
+  "pet": "Crab",
+  "file": "Cancer_pagurus.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Hans Hillewaert",
+  "url": "https://commons.wikimedia.org/wiki/File:Cancer_pagurus.jpg"
+ },
+ "seal": {
+  "pet": "Seal",
+  "file": "Common_seal_(Phoca_vitulina)_2.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:Common_seal_(Phoca_vitulina)_2.jpg"
+ },
+ "otter": {
+  "pet": "Otter",
+  "file": "Fischotter,_Lutra_Lutra.JPG",
+  "license": "CC BY-SA 3.0",
+  "artist": "Bernard Landgraf",
+  "url": "https://commons.wikimedia.org/wiki/File:Fischotter,_Lutra_Lutra.JPG"
+ },
+ "sea_turtle": {
+  "pet": "Sea Turtle",
+  "file": "Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg"
+ },
+ "manta_ray": {
+  "pet": "Manta Ray",
+  "file": "Dharavandhoo_Thila_-_Manata_Black_Pearl.JPG",
+  "license": "CC BY-SA 3.0",
+  "artist": "Shiyam ElkCloner",
+  "url": "https://commons.wikimedia.org/wiki/File:Dharavandhoo_Thila_-_Manata_Black_Pearl.JPG"
+ },
+ "pearl_whale": {
+  "pet": "Pearl Whale",
+  "file": "Oceanogràfic_29102004.jpg",
+  "license": "CC BY 2.0",
+  "artist": "Javier Yaya Tur / CIUDAD DE LAS ARTES Y LAS CIENCIAS from Valencia, España",
+  "url": "https://commons.wikimedia.org/wiki/File:Oceanogr%C3%A0fic_29102004.jpg"
+ },
+ "sparrow": {
+  "pet": "Sparrow",
+  "file": "House_sparrow_male_in_Prospect_Park_(53532).jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Rhododendrites",
+  "url": "https://commons.wikimedia.org/wiki/File:House_sparrow_male_in_Prospect_Park_(53532).jpg"
+ },
+ "pigeon": {
+  "pet": "Pigeon",
+  "file": "Columba_livia_(Rock_Dove,_wild),_Duncansby_Head,_Caithness,_Scotland_1.jpg",
+  "license": "CC BY 4.0",
+  "artist": "william_stephens",
+  "url": "https://commons.wikimedia.org/wiki/File:Columba_livia_(Rock_Dove,_wild),_Duncansby_Head,_Caithness,_Scotland_1.jpg"
+ },
+ "hummingbird": {
+  "pet": "Hummingbird",
+  "file": "Archilochus_colubris_-flying_-male-8.jpg",
+  "license": "CC BY 2.0",
+  "artist": "jeffreyw",
+  "url": "https://commons.wikimedia.org/wiki/File:Archilochus_colubris_-flying_-male-8.jpg"
+ },
+ "hawk": {
+  "pet": "Hawk",
+  "file": "Red-tailed_Hawk_(45812546121).jpg",
+  "license": "CC BY 2.0",
+  "artist": "Becky Matsubara from El Sobrante, California",
+  "url": "https://commons.wikimedia.org/wiki/File:Red-tailed_Hawk_(45812546121).jpg"
+ },
+ "flamingo": {
+  "pet": "Flamingo",
+  "file": "American_Flamingo_JG.jpg",
+  "license": "CC BY 4.0",
+  "artist": "JeffreyGammon",
+  "url": "https://commons.wikimedia.org/wiki/File:American_Flamingo_JG.jpg"
+ },
+ "comet_hawk": {
+  "pet": "Comet Hawk",
+  "file": "Harris's_Hawk_(Parabuteo_unicinctus)_3_of_4_in_set.jpg",
+  "license": "CC BY 2.0",
+  "artist": "Alan Vernon",
+  "url": "https://commons.wikimedia.org/wiki/File:Harris%27s_Hawk_(Parabuteo_unicinctus)_3_of_4_in_set.jpg"
+ },
+ "goldfish": {
+  "pet": "Goldfish",
+  "file": "Gold_fish1.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "לינה אבוגוש",
+  "url": "https://commons.wikimedia.org/wiki/File:Gold_fish1.jpg"
+ },
+ "pig": {
+  "pet": "Pig",
+  "file": "Standing_piglet_at_golden_hour_in_Don_Det_Laos.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Basile Morin",
+  "url": "https://commons.wikimedia.org/wiki/File:Standing_piglet_at_golden_hour_in_Don_Det_Laos.jpg"
+ },
+ "parrot": {
+  "pet": "Parrot",
+  "file": "Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg"
+ },
+ "horse": {
+  "pet": "Horse",
+  "file": "Nokota_Horses_cropped.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Nokota_Horses.jpg: François Marchal derivative work: Dana boomer (talk)",
+  "url": "https://commons.wikimedia.org/wiki/File:Nokota_Horses_cropped.jpg"
+ },
+ "unicorn": {
+  "pet": "Unicorn",
+  "file": "Lipizzaner_Conversano_Traviata.jpg",
+  "license": "CC0",
+  "artist": "AtjanHop",
+  "url": "https://commons.wikimedia.org/wiki/File:Lipizzaner_Conversano_Traviata.jpg"
+ },
+ "dragon": {
+  "pet": "Dragon",
+  "file": "202306_Varanus_komodoensis.jpg",
+  "license": "CC BY 4.0",
+  "artist": "James Jolokia (james1203)",
+  "url": "https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg"
+ },
+ "penguin": {
+  "pet": "Penguin",
+  "file": "Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg",
+  "license": "CC BY 2.0",
+  "artist": "Ian Duffy from UK",
+  "url": "https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg"
+ },
+ "owl": {
+  "pet": "Owl",
+  "file": "American_Barn_Owl_(Tyto_furcata_guatemalae),_Orange_Walk.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:American_Barn_Owl_(Tyto_furcata_guatemalae),_Orange_Walk.jpg"
+ },
+ "panda": {
+  "pet": "Panda",
+  "file": "Grosser_Panda.JPG",
+  "license": "CC BY-SA 3.0",
+  "artist": "J. Patrick Fischer",
+  "url": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG"
+ },
+ "polar_bear": {
+  "pet": "Polar Bear",
+  "file": "Polar_Bear_-_Alaska_(cropped).jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Alan Wilson",
+  "url": "https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg"
+ },
+ "snow_leopard": {
+  "pet": "Snow Leopard",
+  "file": "Irbis4.JPG",
+  "license": "Public domain",
+  "artist": "Irbis1983",
+  "url": "https://commons.wikimedia.org/wiki/File:Irbis4.JPG"
+ },
+ "aurora_reindeer": {
+  "pet": "Aurora Reindeer",
+  "file": "Reinbukken_på_frisk_grønt_beite._-_panoramio.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Are G Nilsen",
+  "url": "https://commons.wikimedia.org/wiki/File:Reinbukken_p%C3%A5_frisk_gr%C3%B8nt_beite._-_panoramio.jpg"
+ },
+ "black_cat": {
+  "pet": "Black Cat",
+  "file": "Blackcat-Lilith.jpg",
+  "license": "CC BY-SA 2.5",
+  "artist": "The original uploader was DrL at English Wikipedia.",
+  "url": "https://commons.wikimedia.org/wiki/File:Blackcat-Lilith.jpg"
+ },
+ "turkey": {
+  "pet": "Turkey",
+  "file": "20260428_tom_wild_turkey_matthaei_botanical_gardens_PD08952.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Paul Danese",
+  "url": "https://commons.wikimedia.org/wiki/File:20260428_tom_wild_turkey_matthaei_botanical_gardens_PD08952.jpg"
+ },
+ "chick": {
+  "pet": "Spring Chick",
+  "file": "Hatched_baby_chick_Live_Animal_Care_Center_Museum_Science_Boston.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "EgorovaSvetlana",
+  "url": "https://commons.wikimedia.org/wiki/File:Hatched_baby_chick_Live_Animal_Care_Center_Museum_Science_Boston.jpg"
+ },
+ "arctic_fox": {
+  "pet": "Arctic Fox",
+  "file": "Vulpes_lagopus_in_Iceland_(cropped_3).jpg",
+  "license": "CC0",
+  "artist": "Jonatan Pie (unsplash.com/@r3dmax)",
+  "url": "https://commons.wikimedia.org/wiki/File:Vulpes_lagopus_in_Iceland_(cropped_3).jpg"
+ },
+ "red_panda": {
+  "pet": "Red Panda",
+  "file": "Red_Panda_(24986761703).jpg",
+  "license": "CC0",
+  "artist": "Mathias Appel",
+  "url": "https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg"
+ },
+ "koala": {
+  "pet": "Koala",
+  "file": "Koala_climbing_tree.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Diliff",
+  "url": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
+ },
+ "cheetah": {
+  "pet": "Cheetah",
+  "file": "Male_cheetah_facing_left_in_South_Africa.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "AfricanConservation",
+  "url": "https://commons.wikimedia.org/wiki/File:Male_cheetah_facing_left_in_South_Africa.jpg"
+ },
+ "tiger": {
+  "pet": "Tiger",
+  "file": "Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Charles J. Sharp",
+  "url": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg"
+ },
+ "lion": {
+  "pet": "Lion",
+  "file": "020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Giles Laurent",
+  "url": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg"
+ },
+ "golden_tiger": {
+  "pet": "Golden Tiger",
+  "file": "Golden_Tabby_weibchen_Cheryl.jpg",
+  "license": "CC BY-SA 3.0 de",
+  "artist": "Erlebnis- & Tigerpark Dassow",
+  "url": "https://commons.wikimedia.org/wiki/File:Golden_Tabby_weibchen_Cheryl.jpg"
+ },
+ "pegasus": {
+  "pet": "Pegasus",
+  "file": "Camargue_Horse_(26645657776,_cropped).jpg",
+  "license": "CC BY-SA 2.0",
+  "artist": "Bernard DUPONT from FRANCE",
+  "url": "https://commons.wikimedia.org/wiki/File:Camargue_Horse_(26645657776,_cropped).jpg"
+ },
+ "griffin": {
+  "pet": "Griffin",
+  "file": "015_Wild_Golden_Eagle_in_flight_at_Pfyn-Finges_(Switzerland)_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Giles Laurent",
+  "url": "https://commons.wikimedia.org/wiki/File:015_Wild_Golden_Eagle_in_flight_at_Pfyn-Finges_(Switzerland)_Photo_by_Giles_Laurent.jpg"
+ },
+ "hippocampus": {
+  "pet": "Hippocampus",
+  "file": "Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Hans Hillewaert",
+  "url": "https://commons.wikimedia.org/wiki/File:Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg"
+ },
+ "phoenix": {
+  "pet": "Phoenix",
+  "file": "Golden_Pheasant,_Tangjiahe_Nature_Reserve,_Sichuan.jpg",
+  "license": "CC BY 3.0",
+  "artist": "Jmhullot",
+  "url": "https://commons.wikimedia.org/wiki/File:Golden_Pheasant,_Tangjiahe_Nature_Reserve,_Sichuan.jpg"
+ },
+ "sphinx": {
+  "pet": "Sphinx",
+  "file": "Sphynx_-_cat._img_031.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Dmitry Makeev",
+  "url": "https://commons.wikimedia.org/wiki/File:Sphynx_-_cat._img_031.jpg",
+  "crop": [
+   0.0,
+   0.0,
+   1.0,
+   0.75
+  ]
+ },
+ "kitsune": {
+  "pet": "Kitsune",
+  "file": "Alaska_Red_Fox_(Vulpes_vulpes).jpg",
+  "license": "CC BY-SA 2.0",
+  "artist": "Gregory \"Slobirdr\" Smith",
+  "url": "https://commons.wikimedia.org/wiki/File:Alaska_Red_Fox_(Vulpes_vulpes).jpg"
+ },
+ "reindeer": {
+  "pet": "Reindeer",
+  "file": "Reno_(Rangifer_tarandus),_Honningsvåg,_Noruega,_2019-09-03,_DD_35.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Diego Delso",
+  "url": "https://commons.wikimedia.org/wiki/File:Reno_(Rangifer_tarandus),_Honningsv%C3%A5g,_Noruega,_2019-09-03,_DD_35.jpg",
+  "crop": [
+   0.55,
+   0.25,
+   0.85,
+   0.7
+  ]
+ },
+ "star_dove": {
+  "pet": "Star Dove",
+  "file": "White_Pigeon_in_Palma.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Tsumugii",
+  "url": "https://commons.wikimedia.org/wiki/File:White_Pigeon_in_Palma.jpg"
+ }
+}
