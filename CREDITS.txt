@@ -1,0 +1,242 @@
+Paw Haven: who made the pets' sounds
+=====================================
+
+Each pet's sound is made from a real animal recording, shared freely by the
+people below on Wikimedia Commons. Paw Haven uses a short part of each,
+cleaned up and made louder or softer (and, for magical pets, with a little
+magic added). The changed sounds are shared under the same licenses.
+Licenses: https://creativecommons.org/licenses/
+
+pet_puppy.wav (Puppy): "A dog making noises and barking.flac" by Amada44, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:A_dog_making_noises_and_barking.flac
+pet_kitten.wav (Kitten): "Felis silvestris catus meows.ogg" by Tobias Puderer, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg
+pet_fox.wav (Fox): "Red Fox (Vulpes vulpes) (W1CDR0001529 BD12).ogg" by British Library, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Red_Fox_(Vulpes_vulpes)_(W1CDR0001529_BD12).ogg
+pet_moon_wolf.wav (Moonlight Wolf): "Wolf howls.ogg" by unknown, Public domain.
+  https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+pet_lamb.wav (Lamb): "Sheep bleating.ogg" by earthcalling, Public domain.
+  https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+pet_duckling.wav (Duckling): "Anas platyrhynchos - Mallard XC112828.mp3" by Jonathon Jongsma, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_-_Mallard_XC112828.mp3
+pet_hedgehog.wav (Hedgehog): "Sleeping Hegehog4.ogg" by Fiver, der Hellseher, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Sleeping_Hegehog4.ogg
+pet_clover_stag.wav (Clover Stag): "Hirsch roehrt.ogg" by Jugrü, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Hirsch_roehrt.ogg
+pet_otter.wav (Otter): "Smooth-coated otter sound.wav" by Ganesh Mohan T, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Smooth-coated_otter_sound.wav
+pet_pearl_whale.wav (Pearl Whale): "Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s002.oga" by Garland E, Gedamke J, Rekdahl M, Noad M, Garrigue C, Gales N, CC BY 2.5.
+  https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s002.oga
+pet_sparrow.wav (Sparrow): "Passer domesticus - House Sparrow XC124181.ogg" by Jonathon Jongsma, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Passer_domesticus_-_House_Sparrow_XC124181.ogg
+pet_pigeon.wav (Pigeon): "斑鴿咧叫的聲.ogg" by Ianbu, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:斑鴿咧叫的聲.ogg
+pet_hummingbird.wav (Hummingbird): "Adelomyia melanogenys - Speckled Hummingbird XC250444.mp3" by Niels Krabbe, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Adelomyia_melanogenys_-_Speckled_Hummingbird_XC250444.mp3
+pet_hawk.wav (Hawk): "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg" by Jonathon Jongsma, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg
+pet_flamingo.wav (Flamingo): "Phoenicopterus roseus (Rosaflamingo - Greater Flamingo) — Weltvogelpark Walsrode 2013.ogg" by Olaf Oliviero Riemer, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Phoenicopterus_roseus_(Rosaflamingo_-_Greater_Flamingo)_—_Weltvogelpark_Walsrode_2013.ogg
+pet_comet_hawk.wav (Comet Hawk): "Changeable hawk-eagle (Nisaetus cirrhatus) Call.wav" by Shino jacob koottanad, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Changeable_hawk-eagle_(Nisaetus_cirrhatus)_Call.wav
+pet_goldfish.wav (Goldfish): "Toberbreedia water bubbling.opus" by A.-K. D., CC0.
+  https://commons.wikimedia.org/wiki/File:Toberbreedia_water_bubbling.opus
+pet_pig.wav (Pig): "Pig grunt - Erdie.ogg" by erdie, CC BY 3.0.
+  https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg
+pet_parrot.wav (Parrot): "Ara militaris - Military Macaw XC250486.mp3" by Niels Krabbe, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Ara_militaris_-_Military_Macaw_XC250486.mp3
+pet_horse.wav (Horse): "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga
+pet_unicorn.wav (Unicorn): "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga
+pet_dragon.wav (Dragon): "Lionroar.wav" by Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Lionroar.wav
+pet_penguin.wav (Penguin): "King Penguin Rookery Audio.oga" by Hullwarren, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:King_Penguin_Rookery_Audio.oga
+pet_owl.wav (Owl): "Strix aluco - Tawny Owl XC404476.mp3" by Jacek Szczepanek, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC404476.mp3
+pet_bunny.wav (Bunny): "Rabbit oinks and squeaks" by kessir (Freesound), CC0 (public domain).
+  https://freesound.org/people/kessir/sounds/372075/
+pet_hamster.wav (Hamster): "hamster2.wav" by ondrosik (Freesound), CC0 (public domain).
+  https://freesound.org/people/ondrosik/sounds/165906/
+pet_deer.wav (Deer): "Deer Meewing 01.wav" by msantoro11 (Freesound), CC0 (public domain).
+  https://freesound.org/people/msantoro11/sounds/351113/
+pet_honey_badger.wav (Honey Badger): "Tiger.mp3" by Bidone (Freesound), CC0 (public domain).
+  Honey badger recordings are hard to find, so this is a tiger's growl, raised to sound small and fierce.
+  https://freesound.org/people/Bidone/sounds/67357/
+pet_crab.wav (Crab): "crab walking" by stuniverso (Freesound), CC0 (public domain).
+  https://freesound.org/people/stuniverso/sounds/761559/
+pet_seal.wav (Seal): "Sound of a Seal" by florianreichelt (Freesound), CC0 (public domain).
+  https://freesound.org/people/florianreichelt/sounds/450751/
+pet_sea_turtle.wav (Sea Turtle): "Bubbles 001.wav" by ristooooo1 (Freesound), CC0 (public domain).
+  Sea turtles are nearly silent: this is the sound of bubbles in the water as it breathes.
+  https://freesound.org/people/ristooooo1/sounds/539823/
+pet_manta_ray.wav (Manta Ray): "SFX_UnderWater" by Perel (Freesound), CC0 (public domain).
+  Manta rays make no sound: this is the swoosh of water.
+  https://freesound.org/people/Perel/sounds/173439/
+pet_panda.wav (Panda): "Sheep bleating.ogg" by earthcalling, Public domain.
+  Giant pandas bleat a lot like sheep: this is a real sheep's bleat, made lower.
+  https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+pet_polar_bear.wav (Polar Bear): "Polar Bear" by Clagnar (Freesound), CC0 (public domain).
+  https://freesound.org/people/Clagnar/sounds/588556/
+pet_snow_leopard.wav (Snow Leopard): "xuebaobizui.mp3" by messo1997 (Freesound), CC0 (public domain).
+  https://freesound.org/people/messo1997/sounds/683661/
+pet_aurora_reindeer.wav (Aurora Reindeer): "Reindeer Sound Mating Male Park Japan" by thabigm (Freesound), CC0 (public domain).
+  https://freesound.org/people/thabigm/sounds/758377/
+pet_black_cat.wav (Black Cat): "Felis silvestris catus meows.ogg" by Tobias Puderer, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg
+pet_turkey.wav (Turkey): "Turkey - Gobble 3 - 96kHz.wav" by JarredGibb (Freesound), CC0 (public domain).
+  https://freesound.org/people/JarredGibb/sounds/233125/
+pet_chick.wav (Spring Chick): "Chicks very young.wav" by AGFX (Freesound), CC0 (public domain).
+  https://freesound.org/people/AGFX/sounds/43380/
+pet_reindeer.wav (Reindeer): "Reindeer.mp3" by Stillerzzy (Freesound), CC0 (public domain).
+  https://freesound.org/people/Stillerzzy/sounds/676278/
+pet_arctic_fox.wav (Arctic Fox): "foxBark2.wav" by Setzilla (Freesound), CC0 (public domain).
+  https://freesound.org/people/Setzilla/sounds/173208/
+pet_star_dove.wav (Star Dove): "斑鴿咧叫的聲.ogg" by Ianbu, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:斑鴿咧叫的聲.ogg
+pet_red_panda.wav (Red Panda): "Red panda twittering.ogg" by Mizunoryu, Public domain.
+  https://commons.wikimedia.org/wiki/File:Red_panda_twittering.ogg
+pet_koala.wav (Koala): "Pig grunt - Erdie.ogg" by erdie, CC BY 3.0.
+  Koala recordings are hard to find; koalas bellow with a deep snorting grunt, so this is a real pig's grunt, made deeper.
+  https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg
+pet_cheetah.wav (Cheetah): "Cat purr.wav" by Trautwein (Freesound), CC0 (public domain).
+  Cheetahs purr like house cats: this is a real cat's purr, made a little deeper.
+  https://freesound.org/people/Trautwein/sounds/260881/
+pet_tiger.wav (Tiger): "Angry tiger.wav" by schots (Freesound), CC0 (public domain).
+  https://freesound.org/people/schots/sounds/439280/
+pet_lion.wav (Lion): "Lion roaring.mp3" by Bidone (Freesound), CC0 (public domain).
+  https://freesound.org/people/Bidone/sounds/69572/
+pet_golden_tiger.wav (Golden Tiger): "Tiger.mp3" by Bidone (Freesound), CC0 (public domain).
+  https://freesound.org/people/Bidone/sounds/67357/
+pet_pegasus.wav (Pegasus): "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga
+pet_griffin.wav (Griffin): "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg" by Jonathon Jongsma, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg
+pet_hippocampus.wav (Hippocampus): "Bubbles 001.wav" by ristooooo1 (Freesound), CC0 (public domain).
+  https://freesound.org/people/ristooooo1/sounds/539823/
+pet_kitsune.wav (Kitsune): "Red Fox (Vulpes vulpes) (W1CDR0001529 BD12).ogg" by British Library, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Red_Fox_(Vulpes_vulpes)_(W1CDR0001529_BD12).ogg
+pet_sphinx.wav (Sphinx): "Lions two.mp3" by Bidone (Freesound), CC0 (public domain).
+  https://freesound.org/people/Bidone/sounds/69571/
+pet_phoenix.wav (Phoenix): "SamyeLing_Pheasant121102.aif" by MacFerret_20 (Freesound), CC0 (public domain).
+  https://freesound.org/people/MacFerret_20/sounds/169185/
+
+All other sounds in Paw Haven were made for it from scratch (tools/generate_sounds.py).
+
+Paw Haven: who took the pets' photos
+====================================
+
+Each pet's picture is a real photo of the animal, shared freely by the
+people below on Wikimedia Commons. Paw Haven uses a square part of each,
+made smaller. Magical pets have their magic drawn on top by the game.
+The changed pictures are shared under the same licenses.
+
+pictures/pet_puppy.png (Puppy): "Golde33443.jpg" by Golden Trvs Gol twister, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Golde33443.jpg
+pictures/pet_kitten.png (Kitten): "Juvenile Ragdoll.jpg" by Leijurv, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Juvenile_Ragdoll.jpg
+pictures/pet_bunny.png (Bunny): "Heimtier 004 2023 08 26.jpg" by Friedrich Haag, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg
+pictures/pet_hamster.png (Hamster): "Golden hamster front 1.jpg" by Adamjennison111 at English Wikipedia, CC BY 2.5.
+  https://commons.wikimedia.org/wiki/File:Golden_hamster_front_1.jpg
+pictures/pet_fox.png (Fox): "Portrait of a red fox in Rautas fjällurskog (4×3).jpg" by ClaudiaTen, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg
+pictures/pet_moon_wolf.png (Moonlight Wolf): "Eurasian wolf 2.jpg" by User:Mas3cf, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Eurasian_wolf_2.jpg
+pictures/pet_lamb.png (Lamb): "Cute brown and white lamb (3572919352).jpg" by Dave_S. from Witney, England, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Cute_brown_and_white_lamb_(3572919352).jpg
+pictures/pet_duckling.png (Duckling): "20250718 mallard duckling wethersfield cove PD200055.jpg" by Paul Danese, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:20250718_mallard_duckling_wethersfield_cove_PD200055.jpg
+pictures/pet_hedgehog.png (Hedgehog): "Erinaceus europaeus LC0119.jpg" by Jörg Hempel, CC BY-SA 2.0 de.
+  https://commons.wikimedia.org/wiki/File:Erinaceus_europaeus_LC0119.jpg
+pictures/pet_deer.png (Deer): "Roe deer (Capreolus capreolus) young male Cumnor.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Roe_deer_(Capreolus_capreolus)_young_male_Cumnor.jpg
+pictures/pet_honey_badger.png (Honey Badger): "Honey Badger.jpg" by Sumeet Moghe, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Honey_Badger.jpg
+pictures/pet_clover_stag.png (Clover Stag): "Cervus elaphus Luc Viatour 6.jpg" by Lviatour, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Cervus_elaphus_Luc_Viatour_6.jpg
+pictures/pet_crab.png (Crab): "Cancer pagurus.jpg" by Hans Hillewaert, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Cancer_pagurus.jpg
+pictures/pet_seal.png (Seal): "Common seal (Phoca vitulina) 2.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Common_seal_(Phoca_vitulina)_2.jpg
+pictures/pet_otter.png (Otter): "Fischotter, Lutra Lutra.JPG" by Bernard Landgraf, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Fischotter,_Lutra_Lutra.JPG
+pictures/pet_sea_turtle.png (Sea Turtle): "Green sea turtle (Chelonia mydas) Moorea.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg
+pictures/pet_manta_ray.png (Manta Ray): "Dharavandhoo Thila - Manata Black Pearl.JPG" by Shiyam ElkCloner, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Dharavandhoo_Thila_-_Manata_Black_Pearl.JPG
+pictures/pet_pearl_whale.png (Pearl Whale): "Oceanogràfic 29102004.jpg" by Javier Yaya Tur / CIUDAD DE LAS ARTES Y LAS CIENCIAS from Valencia, España, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Oceanogr%C3%A0fic_29102004.jpg
+pictures/pet_sparrow.png (Sparrow): "House sparrow male in Prospect Park (53532).jpg" by Rhododendrites, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:House_sparrow_male_in_Prospect_Park_(53532).jpg
+pictures/pet_pigeon.png (Pigeon): "Columba livia (Rock Dove, wild), Duncansby Head, Caithness, Scotland 1.jpg" by william_stephens, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Columba_livia_(Rock_Dove,_wild),_Duncansby_Head,_Caithness,_Scotland_1.jpg
+pictures/pet_hummingbird.png (Hummingbird): "Archilochus colubris -flying -male-8.jpg" by jeffreyw, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Archilochus_colubris_-flying_-male-8.jpg
+pictures/pet_hawk.png (Hawk): "Red-tailed Hawk (45812546121).jpg" by Becky Matsubara from El Sobrante, California, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Red-tailed_Hawk_(45812546121).jpg
+pictures/pet_flamingo.png (Flamingo): "American Flamingo JG.jpg" by JeffreyGammon, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:American_Flamingo_JG.jpg
+pictures/pet_comet_hawk.png (Comet Hawk): "Harris's Hawk (Parabuteo unicinctus) 3 of 4 in set.jpg" by Alan Vernon, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Harris%27s_Hawk_(Parabuteo_unicinctus)_3_of_4_in_set.jpg
+pictures/pet_goldfish.png (Goldfish): "Gold fish1.jpg" by לינה אבוגוש, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Gold_fish1.jpg
+pictures/pet_pig.png (Pig): "Standing piglet at golden hour in Don Det Laos.jpg" by Basile Morin, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Standing_piglet_at_golden_hour_in_Don_Det_Laos.jpg
+pictures/pet_parrot.png (Parrot): "Scarlet macaw (Ara macao cyanopterus) Copan.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg
+pictures/pet_horse.png (Horse): "Nokota Horses cropped.jpg" by Nokota_Horses.jpg: François Marchal derivative work: Dana boomer (talk), CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Nokota_Horses_cropped.jpg
+pictures/pet_unicorn.png (Unicorn): "Lipizzaner Conversano Traviata.jpg" by AtjanHop, CC0.
+  https://commons.wikimedia.org/wiki/File:Lipizzaner_Conversano_Traviata.jpg
+pictures/pet_dragon.png (Dragon): "202306 Varanus komodoensis.jpg" by James Jolokia (james1203), CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg
+pictures/pet_penguin.png (Penguin): "Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8.jpg" by Ian Duffy from UK, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg
+pictures/pet_owl.png (Owl): "American Barn Owl (Tyto furcata guatemalae), Orange Walk.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:American_Barn_Owl_(Tyto_furcata_guatemalae),_Orange_Walk.jpg
+pictures/pet_panda.png (Panda): "Grosser Panda.JPG" by J. Patrick Fischer, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG
+pictures/pet_polar_bear.png (Polar Bear): "Polar Bear - Alaska (cropped).jpg" by Alan Wilson, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg
+pictures/pet_snow_leopard.png (Snow Leopard): "Irbis4.JPG" by Irbis1983, Public domain.
+  https://commons.wikimedia.org/wiki/File:Irbis4.JPG
+pictures/pet_aurora_reindeer.png (Aurora Reindeer): "Reinbukken på frisk grønt beite. - panoramio.jpg" by Are G Nilsen, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Reinbukken_p%C3%A5_frisk_gr%C3%B8nt_beite._-_panoramio.jpg
+pictures/pet_black_cat.png (Black Cat): "Blackcat-Lilith.jpg" by The original uploader was DrL at English Wikipedia., CC BY-SA 2.5.
+  https://commons.wikimedia.org/wiki/File:Blackcat-Lilith.jpg
+pictures/pet_turkey.png (Turkey): "20260428 tom wild turkey matthaei botanical gardens PD08952.jpg" by Paul Danese, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:20260428_tom_wild_turkey_matthaei_botanical_gardens_PD08952.jpg
+pictures/pet_chick.png (Spring Chick): "Hatched baby chick Live Animal Care Center Museum Science Boston.jpg" by EgorovaSvetlana, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Hatched_baby_chick_Live_Animal_Care_Center_Museum_Science_Boston.jpg
+pictures/pet_arctic_fox.png (Arctic Fox): "Vulpes lagopus in Iceland (cropped 3).jpg" by Jonatan Pie (unsplash.com/@r3dmax), CC0.
+  https://commons.wikimedia.org/wiki/File:Vulpes_lagopus_in_Iceland_(cropped_3).jpg
+pictures/pet_red_panda.png (Red Panda): "Red Panda (24986761703).jpg" by Mathias Appel, CC0.
+  https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg
+pictures/pet_koala.png (Koala): "Koala climbing tree.jpg" by Diliff, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg
+pictures/pet_cheetah.png (Cheetah): "Male cheetah facing left in South Africa.jpg" by AfricanConservation, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Male_cheetah_facing_left_in_South_Africa.jpg
+pictures/pet_tiger.png (Tiger): "Bengal tiger (Panthera tigris tigris) female 3 crop.jpg" by Charles J. Sharp, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg
+pictures/pet_lion.png (Lion): "020 The lion king Snyggve in the Serengeti National Park Photo by Giles Laurent.jpg" by Giles Laurent, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg
+pictures/pet_golden_tiger.png (Golden Tiger): "Golden Tabby weibchen Cheryl.jpg" by Erlebnis- & Tigerpark Dassow, CC BY-SA 3.0 de.
+  https://commons.wikimedia.org/wiki/File:Golden_Tabby_weibchen_Cheryl.jpg
+pictures/pet_pegasus.png (Pegasus): "Camargue Horse (26645657776, cropped).jpg" by Bernard DUPONT from FRANCE, CC BY-SA 2.0.
+  https://commons.wikimedia.org/wiki/File:Camargue_Horse_(26645657776,_cropped).jpg
+pictures/pet_griffin.png (Griffin): "015 Wild Golden Eagle in flight at Pfyn-Finges (Switzerland) Photo by Giles Laurent.jpg" by Giles Laurent, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:015_Wild_Golden_Eagle_in_flight_at_Pfyn-Finges_(Switzerland)_Photo_by_Giles_Laurent.jpg
+pictures/pet_hippocampus.png (Hippocampus): "Hippocampus hippocampus (on Ascophyllum nodosum).jpg" by Hans Hillewaert, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg
+pictures/pet_phoenix.png (Phoenix): "Golden Pheasant, Tangjiahe Nature Reserve, Sichuan.jpg" by Jmhullot, CC BY 3.0.
+  https://commons.wikimedia.org/wiki/File:Golden_Pheasant,_Tangjiahe_Nature_Reserve,_Sichuan.jpg
+pictures/pet_sphinx.png (Sphinx): "Sphynx - cat. img 031.jpg" by Dmitry Makeev, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Sphynx_-_cat._img_031.jpg
+pictures/pet_kitsune.png (Kitsune): "Alaska Red Fox (Vulpes vulpes).jpg" by Gregory "Slobirdr" Smith, CC BY-SA 2.0.
+  https://commons.wikimedia.org/wiki/File:Alaska_Red_Fox_(Vulpes_vulpes).jpg
+pictures/pet_reindeer.png (Reindeer): "Reno (Rangifer tarandus), Honningsvåg, Noruega, 2019-09-03, DD 35.jpg" by Diego Delso, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Reno_(Rangifer_tarandus),_Honningsv%C3%A5g,_Noruega,_2019-09-03,_DD_35.jpg
+pictures/pet_star_dove.png (Star Dove): "White Pigeon in Palma.jpg" by Tsumugii, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:White_Pigeon_in_Palma.jpg

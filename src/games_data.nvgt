@@ -1,0 +1,417 @@
+// Paw Haven's Game Arcade and quote of the day: the questions, words and rules.
+// Nothing here draws, plays sound or waits for keys, so it can be tested on
+// its own.
+
+class TriviaQuestion {
+	string question;
+	string[] answers;
+	int correct;
+	TriviaQuestion() {}
+	TriviaQuestion(string q, string[]@ a, int c) { question = q; answers = a; correct = c; }
+}
+
+TriviaQuestion@[] g_trivia;
+
+void add_trivia(string q, string a0, string a1, string a2, string a3, int c) {
+	string[] a = {a0, a1, a2, a3};
+	g_trivia.insert_last(TriviaQuestion(q, a, c));
+}
+
+void init_trivia() {
+	if (g_trivia.length() > 0) return;
+	add_trivia("How many legs does a spider have?", "6", "8", "10", "4", 1);
+	add_trivia("What is a baby dog called?", "Kitten", "Cub", "Puppy", "Foal", 2);
+	add_trivia("What is a baby cat called?", "Kitten", "Kid", "Calf", "Chick", 0);
+	add_trivia("What is a baby horse called?", "Lamb", "Foal", "Joey", "Piglet", 1);
+	add_trivia("What is a baby kangaroo called?", "Cub", "Pup", "Joey", "Kit", 2);
+	add_trivia("Which animal is known for changing its skin color?", "Chameleon", "Rabbit", "Horse", "Goldfish", 0);
+	add_trivia("What do bees make?", "Milk", "Honey", "Silk", "Wax paper", 1);
+	add_trivia("What is the largest animal on Earth?", "Elephant", "Blue whale", "Giraffe", "Shark", 1);
+	add_trivia("What is the tallest animal?", "Giraffe", "Elephant", "Horse", "Camel", 0);
+	add_trivia("Which bird is famous for copying human words?", "Owl", "Penguin", "Parrot", "Eagle", 2);
+	add_trivia("How do fish breathe underwater?", "With lungs", "With gills", "Through their tail", "They hold their breath", 1);
+	add_trivia("What does a cat do when it is happy and relaxed?", "Hiss", "Purr", "Bark", "Quack", 1);
+	add_trivia("Which animal has a shell it carries on its back?", "Turtle", "Hamster", "Dog", "Parrot", 0);
+	add_trivia("What is the fastest land animal?", "Lion", "Horse", "Cheetah", "Rabbit", 2);
+	add_trivia("A group of wolves is called a what?", "Herd", "Pack", "School", "Flock", 1);
+	add_trivia("A group of fish is called a what?", "School", "Pack", "Gaggle", "Troop", 0);
+	add_trivia("Which animal sleeps hanging upside down?", "Bat", "Cat", "Pig", "Duck", 0);
+	add_trivia("What do caterpillars turn into?", "Bees", "Butterflies or moths", "Spiders", "Worms", 1);
+	add_trivia("How many hearts does an octopus have?", "1", "2", "3", "8", 2);
+	add_trivia("Which pet stores food in its cheeks?", "Hamster", "Goldfish", "Turtle", "Parrot", 0);
+	add_trivia("What do you call a rabbit's happy jump and twist in the air?", "A binky", "A flop", "A zoomie", "A hop-hop", 0);
+	add_trivia("Which animal is the symbol of slow and steady in a famous fable?", "Rabbit", "Tortoise", "Fox", "Crow", 1);
+	add_trivia("What do pandas mostly eat?", "Fish", "Bamboo", "Bananas", "Grass seeds", 1);
+	add_trivia("Which animal has black and white stripes?", "Zebra", "Leopard", "Giraffe", "Lion", 0);
+	add_trivia("What is a male chicken called?", "Hen", "Rooster", "Duckling", "Gander", 1);
+	add_trivia("Which sense do dogs use most to explore the world?", "Taste", "Sight", "Smell", "Touch", 2);
+	add_trivia("How many legs does an insect have?", "4", "6", "8", "10", 1);
+	add_trivia("Which animal can live in the hot desert and has a hump?", "Camel", "Penguin", "Polar bear", "Seal", 0);
+	add_trivia("What animal is known as the king of the jungle?", "Tiger", "Lion", "Elephant", "Gorilla", 1);
+	add_trivia("Which of these animals is a mammal?", "Shark", "Dolphin", "Salmon", "Frog", 1);
+	add_trivia("Which of these is a reptile?", "Frog", "Lizard", "Whale", "Rabbit", 1);
+	add_trivia("What do you call an animal that eats only plants?", "Carnivore", "Herbivore", "Omnivore", "Predator", 1);
+	add_trivia("How should you help a pet stay healthy?", "Never feed it", "Regular vet checkups", "Keep it in the dark", "Only give candy", 1);
+	add_trivia("Why should pets always have fresh water?", "To stay hydrated and healthy", "To make bubbles", "To wash the floor", "It does not matter", 0);
+	add_trivia("Which animal says 'moo'?", "Sheep", "Cow", "Goat", "Pig", 1);
+	add_trivia("What do penguins use their wings for?", "Flying high", "Swimming", "Digging", "Climbing trees", 1);
+	add_trivia("Which animal has a long trunk?", "Rhino", "Elephant", "Hippo", "Giraffe", 1);
+	add_trivia("Where does a bird lay its eggs?", "In a burrow only", "In a nest", "In the ocean", "In a hive", 1);
+	add_trivia("What is a group of cows called?", "Herd", "Swarm", "Pride", "Pod", 0);
+	add_trivia("Which animal is famous for building dams?", "Otter", "Beaver", "Squirrel", "Raccoon", 1);
+	add_trivia("Which sea animal has eight arms?", "Starfish", "Octopus", "Crab", "Jellyfish", 1);
+	add_trivia("A frog starts life as a what?", "Caterpillar", "Tadpole", "Chick", "Larva bee", 1);
+	add_trivia("Which animal is the largest type of cat?", "Lion", "Tiger", "Cheetah", "Jaguar", 1);
+	add_trivia("How do cats usually clean themselves?", "They take baths", "They lick their fur", "They roll in sand", "They swim", 1);
+	add_trivia("What is a dog's wet nose good for?", "Catching scents", "Drinking water", "Keeping warm", "Hearing", 0);
+}
+
+string[] g_scramble_words = {"puppy", "kitten", "rabbit", "hamster", "parrot", "turtle", "goldfish", "horse", "pony", "dragon", "unicorn", "hedgehog", "piglet", "leash", "collar", "treat", "bone", "whisker", "feather", "paws", "carrot", "brush", "blanket", "bubble"};
+
+string[] g_hide_places = {"under the bed", "behind the couch", "in the closet", "inside a box", "under the table", "behind the curtain", "in the laundry basket", "under a blanket"};
+
+// One quote a day, picked by the date. Unsigned sayings are Paw Haven originals.
+string[] g_quotes = {
+	"Dogs are not our whole life, but they make our lives whole. By Roger Caras.",
+	"The dog is the only thing on earth that loves you more than you love yourself. By Josh Billings.",
+	"Until one has loved an animal, a part of one's soul remains unawakened. By Anatole France.",
+	"A happy pet starts with a kind friend. That friend is you!",
+	"A wagging tail says more than a thousand words.",
+	"Purrs are a cat's way of saying thank you.",
+	"Slow and steady, like a turtle, still gets you there.",
+	"Be as curious as a kitten and as brave as a lion.",
+	"Every pet is a teacher. They teach us patience, kindness and love.",
+	"A bunny's happy jump is called a binky. Do a happy jump today!",
+	"Fresh water, good food, and lots of love: the three best gifts for a pet.",
+	"Even the smallest hamster has the biggest heart.",
+	"Parrots remind us that kind words are worth repeating.",
+	"Like a goldfish, take time to just float and relax.",
+	"A horse runs free; let your imagination run free too.",
+	"Hedgehogs are spiky outside and soft inside. So are many people!",
+	"Pigs are some of the smartest animals. Keep learning every day!",
+	"Dragons and unicorns live in stories, and stories live in you.",
+	"A walk with a friend is never too long.",
+	"Animals don't care what you look like, only how you treat them.",
+	"Take care of your pet, and your pet will take care of your heart.",
+	"Be the person your pet thinks you are.",
+	"A good nap fixes almost everything. Just ask a cat.",
+	"Owls teach us to stop and listen before we speak.",
+	"Ants work together to do big things. Teamwork wins!",
+	"An elephant never forgets a friend. Be a friend worth remembering.",
+	"Butterflies were caterpillars first. Growing takes time.",
+	"Dolphins play every day. Make time for fun!",
+	"Penguins huddle together to stay warm. Stick together with the ones you love.",
+	"Bees visit one flower at a time. Big jobs get done one step at a time.",
+	"Every day with a pet is a good day."
+};
+
+string quote_of_the_day(int day) {
+	if (day < 0) day = -day;
+	return g_quotes[day % g_quotes.length()];
+}
+
+// count different numbers from 0 to n - 1, in random order.
+int[] pick_some(int count, int n) {
+	int[] all;
+	for (int i = 0; i < n; i++) all.insert_last(i);
+	for (int i = n - 1; i > 0; i--) {
+		int j = random(0, i);
+		int t = all[i]; all[i] = all[j]; all[j] = t;
+	}
+	if (count < n) all.resize(count);
+	return all;
+}
+
+// Rock Paper Scissors (0 rock, 1 paper, 2 scissors): 1 you win, -1 your pet wins, 0 a tie.
+int rps_result(int you, int pet) {
+	if (you == pet) return 0;
+	return ((you - pet + 3) % 3 == 1) ? 1 : -1;
+}
+
+string rps_name(int i) {
+	if (i == 1) return "Paper";
+	if (i == 2) return "Scissors";
+	return "Rock";
+}
+
+// The letters of a word in a different order (never the word itself).
+string scramble_word(const string&in w) {
+	if (w.length() < 2) return w;
+	string res = w;
+	for (int tries = 0; tries < 20 && res == w; tries++) {
+		int[] order = pick_some(w.length(), w.length());
+		res = "";
+		for (uint i = 0; i < order.length(); i++) res += w.substr(order[i], 1);
+	}
+	return res;
+}
+
+// "K, I, T, T, E, N"
+string spell_out(const string&in w) {
+	string res = "";
+	for (uint i = 0; i < w.length(); i++) res += (i > 0 ? ", " : "") + w.substr(i, 1).upper();
+	return res;
+}
+
+// A Math Snacks problem with four answers to choose from.
+class MathProblem {
+	string text;    // "7 times 8"
+	int answer;
+	int[] choices;  // four numbers, one of them the answer
+	int correct;    // which choice is right
+}
+
+MathProblem@ make_math_problem() {
+	MathProblem m;
+	int a = random(1, 12);
+	int b = random(1, 12);
+	int kind = random(0, 2);
+	if (kind == 1 && b > a) { int t = a; a = b; b = t; }
+	if (kind == 0) { m.answer = a + b; m.text = a + " plus " + b; }
+	else if (kind == 1) { m.answer = a - b; m.text = a + " minus " + b; }
+	else { m.answer = a * b; m.text = a + " times " + b; }
+	m.choices.insert_last(m.answer);
+	int[] offsets = {1, -1, 2, -2, 3, 10, -10, 5};
+	while (m.choices.length() < 4) {
+		int c = m.answer + offsets[random(0, offsets.length() - 1)];
+		if (c >= 0 && m.choices.find(c) < 0) m.choices.insert_last(c);
+	}
+	int[] order = pick_some(4, 4);
+	int[] mixed;
+	for (int i = 0; i < 4; i++) mixed.insert_last(m.choices[order[i]]);
+	m.choices = mixed;
+	m.correct = m.choices.find(m.answer);
+	return m;
+}
+
+// Treat Hunt: "higher", "lower" or "" when found.
+string treat_hint(int secret, int guess) {
+	if (guess == secret) return "";
+	return (secret > guess) ? "higher" : "lower";
+}
+
+// Coins for each game, to match Paw Haven's prices.
+const int GAME_COIN_SCALE = 3;
+int coins_trivia(int right) { return right * 5 * GAME_COIN_SCALE; }
+int coins_treat_hunt(int tries, bool found) { return found ? (12 - tries) * GAME_COIN_SCALE : GAME_COIN_SCALE; }
+int coins_hide(int tries, bool found) { return found ? (12 - 3 * tries) * GAME_COIN_SCALE : GAME_COIN_SCALE; }
+int coins_pet_says(int rounds) { return (rounds >= 10) ? 35 * GAME_COIN_SCALE : rounds * 3 * GAME_COIN_SCALE; }
+int coins_rps(bool won) { return (won ? 15 : 3) * GAME_COIN_SCALE; }
+int coins_scramble(int points) { return points * 2 * GAME_COIN_SCALE; }
+int coins_math(int right) { return right * 2 * GAME_COIN_SCALE; }
+
+// ---- Brain games (Paw Haven 1.3.0): played with other pets and at the arcade ----
+
+// Memory Match: pairs of animal cards, face down. Take turns turning over two.
+class MemoryGame {
+	string[] cards;
+	bool[] matched;
+	int[] seen_at;     // for the other player: which cards it has seen (-1 not seen)
+	int you = 0;
+	int them = 0;
+
+	int left() {
+		int n = 0;
+		for (uint i = 0; i < matched.length(); i++) if (!matched[i]) n++;
+		return n;
+	}
+}
+
+string[] g_memory_animals = {"Puppy", "Kitten", "Bunny", "Lion", "Penguin", "Owl", "Unicorn", "Dragon", "Pig", "Koala", "Tiger", "Parrot"};
+
+MemoryGame@ memory_new(int pairs) {
+	MemoryGame m;
+	int[] which = pick_some(pairs, g_memory_animals.length());
+	string[] deck;
+	for (int i = 0; i < pairs; i++) {
+		deck.insert_last(g_memory_animals[which[i]]);
+		deck.insert_last(g_memory_animals[which[i]]);
+	}
+	int[] order = pick_some(deck.length(), deck.length());
+	for (uint i = 0; i < order.length(); i++) m.cards.insert_last(deck[order[i]]);
+	m.matched.resize(m.cards.length());
+	m.seen_at.resize(m.cards.length());
+	for (uint i = 0; i < m.cards.length(); i++) { m.matched[i] = false; m.seen_at[i] = -1; }
+	return m;
+}
+
+// Everyone sees a card when it is turned over; the other player remembers it
+// (but forgets now and then, so it can be beaten).
+void memory_saw(MemoryGame@ m, int card) {
+	if (random(1, 100) <= 75) m.seen_at[card] = 1;
+}
+
+// The other player's turn: a pair it remembers, or a guess.
+int[] memory_other_pick(MemoryGame@ m) {
+	int[] res = {-1, -1};
+	for (uint a = 0; a < m.cards.length(); a++) {
+		if (m.matched[a] || m.seen_at[a] < 0) continue;
+		for (uint b = a + 1; b < m.cards.length(); b++) {
+			if (!m.matched[b] && m.seen_at[b] >= 0 && m.cards[a] == m.cards[b]) {
+				res[0] = a; res[1] = b;
+				return res;
+			}
+		}
+	}
+	int[] open;
+	for (uint i = 0; i < m.cards.length(); i++) if (!m.matched[i]) open.insert_last(i);
+	int first = open[random(0, open.length() - 1)];
+	res[0] = first;
+	// If it remembers where the first card's partner is, it goes there.
+	for (uint i = 0; i < m.cards.length(); i++) {
+		if (int(i) != first && !m.matched[i] && m.seen_at[i] >= 0 && m.cards[i] == m.cards[first]) { res[1] = i; return res; }
+	}
+	int second = first;
+	while (second == first) second = open[random(0, open.length() - 1)];
+	res[1] = second;
+	return res;
+}
+
+// Tic Tac Toe: board of 9, 0 empty, 1 you, 2 the other pet.
+// Returns 0 still playing, 1 you won, 2 they won, 3 a tie.
+int ttt_winner(int[]@ b) {
+	int[][] lines = {{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}};
+	for (uint i = 0; i < lines.length(); i++) {
+		int v = b[lines[i][0]];
+		if (v != 0 && v == b[lines[i][1]] && v == b[lines[i][2]]) return v;
+	}
+	for (int i = 0; i < 9; i++) if (b[i] == 0) return 0;
+	return 3;
+}
+
+// The other pet's move: win if it can, block you, take the middle, a corner,
+// or any square. Now and then it just plays anywhere, so you can win.
+int ttt_other_move(int[]@ b, int mistakes = 25) {
+	int[] free;
+	for (int i = 0; i < 9; i++) if (b[i] == 0) free.insert_last(i);
+	if (free.length() == 0) return -1;
+	if (random(1, 100) <= mistakes) return free[random(0, free.length() - 1)];
+	for (int who = 2; who >= 1; who--) {
+		for (uint k = 0; k < free.length(); k++) {
+			b[free[k]] = who;
+			bool wins = ttt_winner(b) == who;
+			b[free[k]] = 0;
+			if (wins) return free[k];
+		}
+	}
+	if (b[4] == 0) return 4;
+	int[] corners = {0, 2, 6, 8};
+	for (int k = 0; k < 4; k++) {
+		int c = corners[random(0, 3)];
+		if (b[c] == 0) return c;
+	}
+	return free[random(0, free.length() - 1)];
+}
+
+string ttt_square_name(int i) {
+	string[] n = {"top left", "top middle", "top right", "middle left", "center", "middle right", "bottom left", "bottom middle", "bottom right"};
+	return n[i];
+}
+
+// Animal Riddles: the riddle, the answer, and three wrong answers.
+class Riddle {
+	string text;
+	string[] choices;  // the answer first
+}
+Riddle@[] g_riddles;
+
+void add_riddle(string t, string a, string w1, string w2, string w3) {
+	Riddle r;
+	r.text = t;
+	r.choices = {a, w1, w2, w3};
+	g_riddles.insert_last(r);
+}
+
+void init_riddles() {
+	if (g_riddles.length() > 0) return;
+	add_riddle("I have a very long neck and eat leaves from tall trees. What am I?", "Giraffe", "Penguin", "Hamster", "Crab");
+	add_riddle("I carry my house on my back and move very slowly. What am I?", "Turtle", "Rabbit", "Horse", "Parrot");
+	add_riddle("I sleep upside down and fly at night. What am I?", "Bat", "Duck", "Cow", "Goldfish");
+	add_riddle("I have black and white stripes and look like a horse. What am I?", "Zebra", "Tiger", "Panda", "Skunk");
+	add_riddle("I can say words and I have bright feathers. What am I?", "Parrot", "Owl", "Swan", "Chicken");
+	add_riddle("I hop, I have a pouch, and my baby rides in it. What am I?", "Kangaroo", "Frog", "Bunny", "Deer");
+	add_riddle("I am the king of the jungle, with a big mane. What am I?", "Lion", "Bear", "Wolf", "Fox");
+	add_riddle("I have eight arms and live in the sea. What am I?", "Octopus", "Starfish", "Crab", "Jellyfish");
+	add_riddle("I give milk and say moo. What am I?", "Cow", "Goat", "Sheep", "Pig");
+	add_riddle("I wag my tail when I am happy and bark at the mail carrier. What am I?", "Dog", "Cat", "Hamster", "Goat");
+	add_riddle("I am a bird, but I cannot fly. I slide on my belly on the ice. What am I?", "Penguin", "Eagle", "Robin", "Flamingo");
+	add_riddle("I spin a web to catch my dinner. What am I?", "Spider", "Bee", "Ant", "Butterfly");
+	add_riddle("I was a caterpillar, and now I have beautiful wings. What am I?", "Butterfly", "Bat", "Bird", "Dragonfly");
+	add_riddle("I have a trunk, but I am not a car or a tree. What am I?", "Elephant", "Hippo", "Rhino", "Moose");
+	add_riddle("I am pink, I stand on one leg, and I eat shrimp. What am I?", "Flamingo", "Pig", "Parrot", "Swan");
+	add_riddle("I can change my colors to hide. What am I?", "Chameleon", "Snake", "Frog", "Lizard");
+	add_riddle("I hoot at night and can turn my head almost all the way around. What am I?", "Owl", "Crow", "Hawk", "Duck");
+	add_riddle("I am black and white and I love to eat bamboo. What am I?", "Panda", "Zebra", "Skunk", "Penguin");
+	add_riddle("I am the biggest animal in the whole world, and I live in the ocean. What am I?", "Blue whale", "Shark", "Elephant", "Dolphin");
+	add_riddle("I make honey and buzz around flowers. What am I?", "Bee", "Fly", "Ladybug", "Moth");
+	add_riddle("I have a horn on my head and live in magical stories. What am I?", "Unicorn", "Dragon", "Pegasus", "Griffin");
+	add_riddle("I am a bird of fire, and I am born again from my ashes. What am I?", "Phoenix", "Parrot", "Eagle", "Flamingo");
+	add_riddle("I say oink and love to roll in the mud. What am I?", "Pig", "Cow", "Sheep", "Duck");
+	add_riddle("I have a shell and walk sideways on the beach. What am I?", "Crab", "Turtle", "Snail", "Lobster");
+}
+
+// Rhyme Time: a word, a word that rhymes with it, and three that do not.
+class RhymeSet {
+	string word;
+	string[] choices;  // the rhyme first
+}
+RhymeSet@[] g_rhymes;
+
+void add_rhyme(string w, string r, string n1, string n2, string n3) {
+	RhymeSet s;
+	s.word = w;
+	s.choices = {r, n1, n2, n3};
+	g_rhymes.insert_last(s);
+}
+
+void init_rhymes() {
+	if (g_rhymes.length() > 0) return;
+	add_rhyme("cat", "hat", "dog", "cup", "sun");
+	add_rhyme("dog", "frog", "cat", "bird", "tree");
+	add_rhyme("bee", "tree", "car", "ant", "dish");
+	add_rhyme("goat", "boat", "sheep", "rope", "fish");
+	add_rhyme("mouse", "house", "cheese", "moose", "ball");
+	add_rhyme("fox", "box", "fish", "bear", "fan");
+	add_rhyme("bear", "chair", "cub", "bark", "lamp");
+	add_rhyme("snake", "cake", "snail", "stick", "shoe");
+	add_rhyme("whale", "tail", "wave", "fin", "rock");
+	add_rhyme("duck", "truck", "pond", "quack", "nest");
+	add_rhyme("pig", "wig", "pen", "mud", "pot");
+	add_rhyme("seal", "meal", "sea", "ship", "kite");
+	add_rhyme("owl", "towel", "tree", "night", "hoop");
+	add_rhyme("hen", "ten", "egg", "hay", "boot");
+	add_rhyme("bunny", "funny", "carrot", "hop", "bell");
+	add_rhyme("moon", "spoon", "star", "night", "drum");
+	add_rhyme("star", "car", "sky", "sun", "bus");
+	add_rhyme("snow", "bow", "cold", "ice", "gift");
+	add_rhyme("bone", "phone", "dog", "bowl", "leaf");
+	add_rhyme("goose", "moose", "duck", "feather", "kite");
+}
+
+// Word Scramble Race: a scrambled pet word and four words to choose from.
+string[] scramble_race_choices(const string&in word, string[]@ words) {
+	string[] c = {word};
+	int[] order = pick_some(words.length(), words.length());
+	for (uint i = 0; i < order.length() && c.length() < 4; i++) {
+		string other = words[order[i]];
+		if (c.find(other) < 0) c.insert_last(other);
+	}
+	return c;
+}
+
+// Mixes the choices of a question; returns where the right answer (the first) went.
+int shuffle_choices(string[]@ c) {
+	string right = c[0];
+	int[] order = pick_some(c.length(), c.length());
+	string[] mixed;
+	for (uint i = 0; i < order.length(); i++) mixed.insert_last(c[order[i]]);
+	for (uint i = 0; i < mixed.length(); i++) c[i] = mixed[i];
+	return c.find(right);
+}
+
+// Coins at the arcade for a brain game: won, a tie, or lost.
+int coins_brain(int result) {
+	if (result > 0) return 15 * GAME_COIN_SCALE;
+	if (result == 0) return 7 * GAME_COIN_SCALE;
+	return 3 * GAME_COIN_SCALE;
+}

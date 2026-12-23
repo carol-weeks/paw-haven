@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make every Paw Haven sound: 24-bit, 48,000 Hz, stereo WAV files.
 
-All sounds are made here from scratch (no recordings). Sounds placed around
+All sounds but the pets' own are made here from scratch (no recordings). Sounds placed around
 the player are made in mono and written the same on both sides, so NVGT can
 pan them; background sounds for places are true stereo.
 
@@ -137,71 +137,9 @@ def chord(notes, dur, decay=5.0, vol=0.3):
 
 
 # ---------- Pet voices ----------
+# Each pet's own sound (sounds/pet_*.wav) is made from a real animal
+# recording by tools/make_pet_sounds.py, not here.
 
-def voice_dog():
-    s = [0.0] * secs(0.45)
-    for st in (0.0, 0.2):
-        bark = sweep(520, 300, 0.16, 0.55, (1.0, 0.6, 0.35, 0.2), env=lambda t: min(1.0, t * 12) * (1 - t) ** 1.5)
-        nz = lowpass(noise(len(bark), 3), 0.3)
-        place(s, [b + n * 0.18 * (1 - i / len(bark)) for i, (b, n) in enumerate(zip(bark, nz))], st)
-    return fade(s)
-
-
-def voice_cat():
-    def env(t):
-        return min(1.0, t * 6) * (1 - t) ** 0.8
-    out = []
-    ph = 0.0
-    n = secs(0.6)
-    for i in range(n):
-        t = i / n
-        f = 600 + 250 * math.sin(math.pi * t) - 150 * t
-        ph += TAU * f / RATE
-        vowel = 0.6 + 0.4 * math.sin(math.pi * t)
-        out.append((math.sin(ph) + 0.5 * vowel * math.sin(2 * ph) + 0.3 * math.sin(3 * ph)) * 0.35 * env(t))
-    return fade(out)
-
-
-def voice_small():
-    s = [0.0] * secs(0.4)
-    for st, f in ((0.0, 1900), (0.13, 2200), (0.26, 2000)):
-        place(s, sweep(f, f * 1.25, 0.08, 0.4, (1.0, 0.2)), st)
-    return fade(s)
-
-
-def voice_bird():
-    s = [0.0] * secs(0.5)
-    for st, (a, b) in ((0.0, (2600, 3400)), (0.12, (3300, 2500)), (0.27, (2700, 3600))):
-        place(s, sweep(a, b, 0.09, 0.35, (1.0, 0.15)), st)
-    return fade(s)
-
-
-def voice_water():
-    s = sweep(700, 1100, 0.25, 0.4, (1.0, 0.5, 0.2))
-    r = random.Random(4)
-    out = [0.0] * secs(0.5)
-    place(out, s, 0.0)
-    for k in range(6):
-        place(out, tone(r.uniform(500, 1400), 0.05, 0.25, 60), 0.22 + k * 0.04)
-    return fade(out)
-
-
-def voice_big():
-    def env(t):
-        return min(1.0, t * 5) * (1 - t) ** 1.2
-    out = []
-    ph = 0.0
-    n = secs(0.7)
-    nz = lowpass(noise(n, 5), 0.08)
-    for i in range(n):
-        t = i / n
-        f = 140 + 40 * math.sin(math.pi * t)
-        ph += TAU * f / RATE
-        out.append((math.sin(ph) * 0.5 + 0.3 * math.sin(2 * ph) + 0.2 * math.sin(3 * ph) + nz[i] * 0.6) * 0.5 * env(t))
-    return fade(out)
-
-
-# ---------- Eggs ----------
 
 def egg_wobble():
     s = [0.0] * secs(0.5)
@@ -380,6 +318,19 @@ def amb_pool():
     return amb(110, 0.08, 0.1, [(splash, 6), (lambda r: sweep(r.uniform(500, 800), r.uniform(900, 1400), 0.05, 0.05, (1.0,)), 10)])
 
 
+def amb_arcade():
+    # Game machines beeping and bleeping around a busy room.
+    def bleep(r):
+        f = r.choice([523.3, 659.3, 784.0, 1046.5, 1318.5])
+        return sweep(f, f * r.choice([1.5, 2.0, 0.75]), r.uniform(0.06, 0.14), 0.05, (1.0, 0.3))
+    def jingle(r):
+        out = [0.0] * secs(0.5)
+        for k, f in enumerate(r.choice([(784.0, 988.0, 1174.7), (659.3, 784.0, 1046.5)])):
+            place(out, tone(f, 0.12, 0.05, 20, (1.0, 0.4)), k * 0.09)
+        return out
+    return amb(150, 0.05, 0.09, [(bleep, 16), (jingle, 3)])
+
+
 def amb_clinic():
     return amb(140, 0.02, 0.05, [(lambda r: tone(1000, 0.08, 0.04, 10, (1.0,)), 4)])
 
@@ -505,6 +456,131 @@ def amb_library():
                                  (lambda r: page_turn(r.randint(0, 999), 0.12), 2)])
 
 
+# ---------- Paw Haven 1.2.0: new places and things ----------
+
+def amb_salon():
+    # A calm salon: soft music box notes, water running, a dryer far away.
+    def note(r):
+        return tone(r.choice([659.3, 784.0, 880.0, 987.8, 1174.7]), 0.7, 0.035, 4, (1.0, 0.25))
+    def water(r):
+        return [v * 0.05 for v in lowpass(noise(secs(0.6), r.randint(0, 999)), 0.3)]
+    return amb(300, 0.02, 0.04, [(note, 6), (water, 2)])
+
+
+def amb_camp():
+    # Night: crickets, and a campfire crackling close by.
+    def cricket(r):
+        out = [0.0] * secs(0.3)
+        f = r.uniform(4200, 4800)
+        for k in range(3):
+            place(out, tone(f, 0.04, 0.035, 40, (1.0,)), k * 0.07)
+        return out
+    def crackle(r):
+        return [v * math.exp(-i / 90) * 0.25 for i, v in enumerate(noise(secs(0.02), r.randint(0, 9999)))]
+    return amb(310, 0.03, 0.05, [(cricket, 10), (crackle, 40)])
+
+
+def amb_beach():
+    # Big waves rolling in, and gulls.
+    n = secs(4.2)
+    l = lowpass(noise(n, 320), 0.08)
+    r = lowpass(noise(n, 321), 0.08)
+    for i in range(n):
+        t = i / RATE
+        wl = 0.5 + 0.5 * math.sin(TAU * t / 4.2)
+        wr = 0.5 + 0.5 * math.sin(TAU * t / 4.2 + 0.8)
+        l[i] *= 0.06 + 0.32 * wl ** 3
+        r[i] *= 0.06 + 0.32 * wr ** 3
+    rnd = random.Random(322)
+    for k in range(3):
+        g = sweep(rnd.uniform(1700, 2000), rnd.uniform(1200, 1400), 0.3, 0.05, (1.0, 0.4))
+        place(l if k % 2 else r, g, rnd.uniform(0.0, 3.6))
+    return loopify(l, 150), loopify(r, 150)
+
+
+def amb_woods():
+    # Leaves in the wind, birds, and a woodpecker.
+    def bird(r):
+        return sweep(r.uniform(2800, 3600), r.uniform(2200, 4200), 0.12, 0.05, (1.0,))
+    def knock(r):
+        out = [0.0] * secs(0.5)
+        for k in range(5):
+            place(out, [v * math.exp(-i / 120) * 0.12 for i, v in enumerate(lowpass(noise(secs(0.02), r.randint(0, 999)), 0.4))], k * 0.08)
+        return out
+    return amb(330, 0.04, 0.07, [(bird, 10), (knock, 1)])
+
+
+def salon():
+    # Scissors snip snip, then a little blow-dryer whoosh.
+    out = [0.0] * secs(1.2)
+    for k in range(3):
+        snip = [v * math.exp(-i / 200) * 0.4 for i, v in enumerate(noise(secs(0.04), 340 + k))]
+        place(out, snip, k * 0.15)
+    dry = lowpass(noise(secs(0.6), 345), 0.2)
+    dry = [v * 0.35 * math.sin(math.pi * i / len(dry)) for i, v in enumerate(dry)]
+    place(out, dry, 0.55)
+    return fade(out)
+
+
+def stroller():
+    # Wheels rolling with a soft squeak, as a loop.
+    out = [0.0] * secs(1.0)
+    roll = lowpass(noise(secs(1.0), 350), 0.05)
+    for i, v in enumerate(roll):
+        out[i] += v * 0.25
+    for k in range(2):
+        place(out, sweep(1400, 1700, 0.08, 0.05, (1.0, 0.3)), 0.2 + k * 0.5)
+    return loopify(out, 20)
+
+
+def rustle():
+    out = lowpass(noise(secs(0.7), 360), 0.35)
+    return fade([v * 0.4 * (0.5 + 0.5 * math.sin(TAU * 7 * i / RATE)) for i, v in enumerate(out)])
+
+
+def egg_found():
+    # A happy rising tune.
+    l, r = chord([(0.0, 523.3), (0.1, 659.3), (0.2, 784.0), (0.3, 1046.5), (0.42, 1318.5)], 1.2, 4.0, 0.25)
+    return l, r
+
+
+def shell():
+    # A clear little "ting", like a shell held up to the light.
+    return fade(mix(tone(1760, 0.6, 0.3, 6, (1.0, 0.2)), tone(2637, 0.5, 0.15, 8, (1.0,))))
+
+
+def splash():
+    out = [v * math.exp(-i / 6000) * 0.5 for i, v in enumerate(lowpass(noise(secs(0.6), 370), 0.4))]
+    return fade(out)
+
+
+def fishing():
+    # The line whizzes out, then a plop in the water.
+    out = [0.0] * secs(1.0)
+    place(out, sweep(2200, 900, 0.4, 0.12, (1.0, 0.2)), 0.0)
+    place(out, [v * math.exp(-i / 1500) * 0.4 for i, v in enumerate(lowpass(noise(secs(0.2), 380), 0.3))], 0.5)
+    return fade(out)
+
+
+def cheer():
+    # A crowd cheering and clapping.
+    n = secs(1.6)
+    l = [0.0] * n
+    r = [0.0] * n
+    rnd = random.Random(390)
+    for k in range(60):
+        c = [v * math.exp(-i / 160) * 0.15 for i, v in enumerate(lowpass(noise(secs(0.03), rnd.randint(0, 9999)), 0.6))]
+        at = rnd.uniform(0.0, 1.4)
+        pan = rnd.uniform(-0.8, 0.8)
+        place(l, [v * (1 - pan) for v in c], at)
+        place(r, [v * (1 + pan) for v in c], at)
+    for k in range(6):
+        v = sweep(rnd.uniform(300, 500), rnd.uniform(500, 800), 0.6, 0.05, (1.0, 0.5, 0.3))
+        at = rnd.uniform(0.0, 0.8)
+        place(l if k % 2 else r, v, at)
+    return fade(l, 0.01, 0.3), fade(r, 0.01, 0.3)
+
+
 # ---------- Menus ----------
 
 def menu_move():
@@ -528,8 +604,6 @@ def menu_edge():
 
 
 SOUNDS = {
-    "voice_dog.wav": voice_dog, "voice_cat.wav": voice_cat, "voice_small.wav": voice_small,
-    "voice_bird.wav": voice_bird, "voice_water.wav": voice_water, "voice_big.wav": voice_big,
     "egg_wobble.wav": egg_wobble, "hatch.wav": hatch, "need_chime.wav": need_chime,
     "task_sleep.wav": task_sleep, "task_wash.wav": task_wash, "task_play.wav": task_play,
     "task_story.wav": task_story, "task_vet.wav": task_vet, "task_stars.wav": task_stars,
@@ -539,9 +613,12 @@ SOUNDS = {
     "trade.wav": trade, "gift.wav": gift, "info.wav": info, "walk.wav": walk, "scooter.wav": scooter,
     "skates.wav": skates, "amb_home.wav": amb_home, "amb_town.wav": amb_town, "amb_shop.wav": amb_shop,
     "amb_park.wav": amb_park, "amb_pool.wav": amb_pool, "amb_lighthouse.wav": amb_lighthouse,
-    "amb_library.wav": amb_library, "amb_clinic.wav": amb_clinic, "amb_show.wav": amb_show,
+    "amb_library.wav": amb_library, "amb_clinic.wav": amb_clinic, "amb_show.wav": amb_show, "amb_arcade.wav": amb_arcade,
     "menu_move.wav": menu_move, "menu_select.wav": menu_select, "menu_open.wav": menu_open,
     "menu_close.wav": menu_close, "menu_edge.wav": menu_edge,
+    "amb_salon.wav": amb_salon, "amb_camp.wav": amb_camp, "amb_beach.wav": amb_beach, "amb_woods.wav": amb_woods,
+    "salon.wav": salon, "stroller.wav": stroller, "rustle.wav": rustle, "egg_found.wav": egg_found,
+    "shell.wav": shell, "splash.wav": splash, "fishing.wav": fishing, "cheer.wav": cheer,
 }
 
 

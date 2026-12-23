@@ -1,4 +1,4 @@
-Paw Haven v1.0.0
+Paw Haven v1.3.0
 Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -8,13 +8,23 @@ Also owners: Alexandra and Haley, Joshua's sisters
 HOW IT WORKS
 ------------
 First you can make your avatar, the person you play as. Then you get a Welcome
-Egg, 300 coins, three apples and three water bottles.
+Egg, 20,000 coins, three apples and three water bottles.
 Your egg or pet asks for things now and then: hungry, thirsty, sleepy, dirty,
 bored, wants a story, feeling sick, or wants to see the stars. You hear its
 voice and a chime, and the game says what it needs and where to go.
 Taking care of a need pays coins and helps it grow. Eggs hatch after 2 tasks
-(Welcome Egg) or 3 (other eggs). Pets grow from Tiny to Little, Playful,
-Brave, Wise and Elder.
+(Welcome Egg) or 3 (other eggs).
+
+LEVELS: 60 FOR EVERY PET
+------------------------
+Every pet you adopt has its own level, from 1 to 60. Tasks, tricks, vitamins
+and some foods move it toward the next level, and each new level pays coins
+(twice the level: level 30 pays 60). Up to level 19 one task is a level, up
+to level 39 it takes 2, and after that 3: about 120 tasks from 1 to 60.
+As it levels up, your pet grows: Tiny (levels 1 to 10), Little (11 to 20),
+Playful (21 to 30), Brave (31 to 40), Wise (41 to 50) and Elder (51 to 60).
+The game says each new level, and the picture shows it above your pet.
+Pets from games saved before levels start at the first level of their age.
 
 WHERE TO TAKE CARE OF EACH NEED
 -------------------------------
@@ -32,7 +42,8 @@ PLACES
 ------
 Your House, Town Square, Food Market, Furniture Store, Egg Nursery, Toy and
 Gear Shop, Trading Plaza, Pet Show Ring, Park, Splash Pool, Lighthouse,
-Library and Vet Clinic. Choose "Go somewhere" to travel. Walking takes 2
+Library, Vet Clinic, Game Arcade, Pet Boutique, Pet Salon, Campground, Beach and
+Egg Hunt Woods. Choose "Go somewhere" to travel. Walking takes 2
 seconds, the Scooter 1 second, Rocket Skates almost no time. Each place has
 its own sound.
 
@@ -42,8 +53,135 @@ PETS AND EGGS
 - Meadow Egg (400 coins): Lamb, Duckling, Hedgehog, Deer, Honey Badger, Clover Stag.
 - Ocean Egg (750 coins): Crab, Seal, Otter, Sea Turtle, Manta Ray, Pearl Whale.
 - Sky Egg (1450 coins): Sparrow, Pigeon, Hummingbird, Hawk, Flamingo, Comet Hawk.
+- Friendship Egg (600 coins): Goldfish, Pig, Parrot, Horse, Unicorn, Dragon.
+- Snowy Egg (1100 coins): Penguin, Owl, Panda, Polar Bear, Snow Leopard,
+  Aurora Reindeer.
 Pets are Common (about 45 in 100), Uncommon (23), Rare (15), Epic (8) or
 Legendary (2).
+
+EVERY PET SOUNDS LIKE ITS ANIMAL
+--------------------------------
+Each kind of pet has its own sound, made from a real recording of that
+animal: puppies bark, kittens meow, pigs oink, horses neigh, owls hoot,
+ducklings quack and lambs bleat. Magical pets have a real animal underneath
+with a little magic on top: the Unicorn's neigh sparkles, the Dragon roars
+with a puff of fire, the Moonlight Wolf howls with an echo. Young pets sound
+a little higher, grown pets a little lower. Hear them all in "Learn the
+sounds". Who made each recording is in CREDITS.txt.
+
+NAMES, GIRL OR BOY, AND PLAYING TOGETHER
+--------------------------------------
+- When an egg hatches, give your pet a name: pick one of 24, or spell your
+  own letter by letter. Then choose girl or boy, and the game says "she" or
+  "he". Change both any time under "Play with your pet".
+- Play with your pet anywhere: cuddle, fetch, talk, dance, teach tricks (each
+  kind of pet has 5), show off tricks for 15 coins, and take a photo that
+  describes your pet. Fetch and dancing cheer up a bored pet. Learning a
+  trick pays 25 coins and helps your pet grow. Playing makes a pet tired; it
+  rests by itself.
+- Game Arcade, a new place: seven games that win coins. Pet
+  Trivia (45 animal questions), Treat Hunt, Hide and Seek, Pet Says (a memory
+  game), Rock Paper Scissors, Word Scramble (choose the letters in order) and
+  Math Snacks. Every game is played by choosing from a list, so it works with
+  a screen reader, a mouse, or a phone. Time stands still while you play.
+- At home: the animal quote of the day.
+
+PET BOUTIQUE AND MORE IN THE SHOPS
+----------------------------------
+- Pet Boutique, a new place: 22 clothes for your pet, from a Red Bow (60
+  coins) to a Space Suit (600). Hats, sunglasses, bow ties, scarves, capes,
+  tutus, sweaters, raincoats and boots. Choose "Dress up your pet": a pet can
+  wear something on its head, face, neck, body and feet, all at once. Any of
+  your pets can wear your clothes, the game says what it is wearing, and you
+  can see it in the picture.
+- Food Market: also Yummy Treats, Healthy Meals, Favorite Food, Pizza Party,
+  Birthday Cake, Fresh Milk, Coconut Water and Rainbow Lemonade.
+- Toy and Gear Shop: also the Squeaky Toy, Chew Bone, Feather Wand, Puzzle Toy
+  and Bubble Machine (toys are yours to keep), and care items that help
+  anywhere: Bubble Shampoo (dirty), Medicine (sick), Travel Pillow (sleepy),
+  Storybook (wants a story), Star Projector (wants to see the stars), Energy
+  Snack (tired from playing) and Vitamins (helps it grow).
+
+NEW IN 1.3.0: LITTLE GAMES
+--------------------------
+Seven new games to play with other people's pets (choose "Play with other
+pets" at the Park, the Beach and other places), and at the Game Arcade
+against your own pet:
+- Memory Match: 12 cards, 6 pairs of animals. Turn over two cards at a time.
+  Find a pair and you go again. Whoever finds more pairs wins.
+- Word Scramble Race: hear the scrambled letters of a pet word, choose the
+  word. 5 words.
+- Tic Tac Toe: you are X. Choose a square by name, like "top left".
+- Copy the Sounds: hear animal sounds one after another, then choose the
+  animals in the same order. One more sound every round, up to 10.
+- Animal Riddles: "I have a very long neck..." Choose the animal. 6 riddles.
+- Rhyme Time: choose the word that rhymes. 6 words.
+- Guess the Number: take turns guessing a number from 1 to 50. Higher or
+  lower? Whoever guesses it wins.
+Each game is played by choosing from a list, so it works with a screen
+reader, a mouse, a touch screen or a phone. Time stands still while you play.
+Winning with another pet pays 60 coins and makes you better friends.
+
+NEW IN 1.2.0
+------------
+- Every pet looks like its real animal: each picture is a real photo. Magical
+  pets have their magic drawn on top: the Unicorn's horn, the Pegasus's
+  wings, the Phoenix's flames, the Kitsune's foxfire, and more.
+- 18 new animals in 3 new eggs (54 kinds of pets in all), each with its own
+  real sound:
+  Holiday Egg (900 coins): Black Cat, Turkey, Spring Chick, Reindeer,
+  Arctic Fox, and the magical Star Dove.
+  Legendary Egg (5,000 coins): Red Panda, Koala, Cheetah, Tiger, Lion,
+  Golden Tiger.
+  Mythological Egg (8,000 coins): Pegasus, Griffin, Hippocampus, Kitsune,
+  Sphinx, Phoenix.
+  In the Legendary and Mythological Eggs, Legendary pets come about 12 times
+  in 100 instead of 2.
+- Egg Hunt Woods, a new place: start an egg hunt. Three eggs and two coin
+  pouches are hidden in 12 places, and you can look in 6. "You hear something
+  wobble nearby" means an egg is close. Found eggs go to your backpack, to
+  raise. Sometimes a Legendary or Mythological Egg is hidden. Every player
+  has their own hunts; a new one is ready every 5 minutes of play.
+- Walks: take your pet for a walk wherever you are. 8 steps, and things
+  happen on the way: a squirrel, a puddle, a neighbor, a shiny coin, a new
+  pet friend. Choose what to do. Walks pay coins, cheer up a bored pet, and
+  every 10th walk pays a bonus of 100 coins.
+- Strollers at the Pet Boutique: Classic, Jogging, Red Wagon, Holiday Sleigh
+  and Royal Carriage. Your pet rests three times as fast in a stroller, a
+  sleepy pet naps in it on the way when you go somewhere, and walks become
+  strolls. The picture shows your pet riding in it.
+- Playing with other pets: at the Park, the Beach, the Campground, Town
+  Square, the Pet Show and the Egg Hunt Woods, other people bring their pets.
+  Play Tag, Tug of War, a Race, a Fetch Contest, Hide and Seek, Ball Pass,
+  Bubble Chase or Follow the Leader: three rounds, you choose your moves.
+  Play together often to become best friends.
+- Pet Salon, a new place: a bubble bath and blow-dry, a brush-out, a nail
+  trim, a new fur style, nail polish, a scent, or a Full Spa Day.
+- Campground, a new place: sleep in the tent, campfire stories, stargazing,
+  campfire dinner. Campfire fun: fishing, Animal Tracks (hear an animal and
+  guess which one), marshmallows, songs and fireflies.
+- Beach, a new place: swim in the waves, build sandcastles, the coconut
+  stand. Beach fun: 12 kinds of seashells to collect, digging for treasure
+  (sometimes an Ocean Egg), surfing, kites and splashing.
+- Pet Show for every age: the Baby Class (Tiny and Little), the Junior Class
+  (Playful and Brave) and the Senior Class (Wise and Elder). Categories:
+  Cutest Pet, Best Dressed, Best Tricks, Best Groomed and Grand Champion.
+  First place wins 300 coins and a gold trophy. Elder ribbons are still there.
+- Holiday treats at the Food Market, for holidays all through the year:
+  Candy Cane, Gingerbread and Christmas Cookies, Hot Cocoa, Holiday Punch,
+  Potato Latkes, Sweet Potato Pie, Mooncake, Heart Cookie, Easter Egg Treat,
+  Firework Popsicle, Pumpkin Pie, Candy Corn, Turkey Dinner, Birthday
+  Cupcake and Eggnog Smoothie. They feed your pet and help it grow.
+- Costumes at the Pet Boutique: every kind of pet has a costume made just for
+  it (a Firefighter Pup Costume for the Puppy, a Royal King Robe for the
+  Lion, a Pharaoh Costume for the Sphinx, and so on), and holiday costumes
+  and hats fit any pet: Santa Suit, Elf, Snowman, Pumpkin, Ghost, Cupid,
+  Firework, Turkey and Gingerbread costumes, a Santa Hat, Reindeer Antlers,
+  a Witch Hat, Bunny Ears and a New Year Tiara.
+- Your own name: choose "Your name" on the avatar screen. New games ask for it.
+- 20,000 coins for every player: new games start with 20,000 coins, and games
+  saved before this version are topped up to 20,000 the first time you load
+  them.
 
 MORE TO DO
 ----------
@@ -61,7 +199,7 @@ MORE TO DO
   every trip take half the time; Rocket Skates (1400) take you anywhere
   almost at once.
 - Furniture: makes your house cozy, so every task done at home pays extra.
-- Pet Show Ring: the judges give a Blue Ribbon to an Elder pet after you meet
+- Elder ribbons at the Pet Show Ring: the judges give a Blue Ribbon to an Elder pet after you meet
   8 of its needs as an Elder, and a Gold Ribbon after 20. Ribbon pets earn
   half again as many coins and are worth more in trades.
 - Trading Plaza: traders offer one of their pets for one of yours. The game
@@ -96,5 +234,6 @@ INSTALLING
 - Sona: run sona/install-local.sh in this folder. It appears under Games.
 - Other Linux: download PawHaven-Linux.tar.gz, extract it, run ./PawHaven.
 
-Paw Haven is an original game. Its pets, places, sounds and pictures were all
-made for it.
+Paw Haven is an original game. Its places, sounds and drawings were all made
+for it, except the pets' sounds and photos, which are real animal recordings
+and photos shared freely by the people named in CREDITS.txt.

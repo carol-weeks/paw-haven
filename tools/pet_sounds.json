@@ -1,0 +1,585 @@
+{
+ "puppy": {
+  "pet": "Puppy",
+  "title": "A dog making noises and barking.flac",
+  "artist": "Amada44",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/A_dog_making_noises_and_barking.flac",
+  "start": 12.25,
+  "length": 1.5
+ },
+ "kitten": {
+  "pet": "Kitten",
+  "title": "Felis silvestris catus meows.ogg",
+  "artist": "Tobias Puderer",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Felis_silvestris_catus_meows.ogg",
+  "start": 0.0,
+  "length": 1.5
+ },
+ "fox": {
+  "pet": "Fox",
+  "title": "Red Fox (Vulpes vulpes) (W1CDR0001529 BD12).ogg",
+  "artist": "British Library",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Red_Fox_%28Vulpes_vulpes%29_%28W1CDR0001529_BD12%29.ogg",
+  "start": 38.0,
+  "length": 1.5
+ },
+ "moon_wolf": {
+  "pet": "Moonlight Wolf",
+  "title": "Wolf howls.ogg",
+  "artist": "unknown",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Wolf_howls.ogg",
+  "start": 10.0,
+  "length": 3.0,
+  "magic": [
+   "echo"
+  ]
+ },
+ "lamb": {
+  "pet": "Lamb",
+  "title": "Sheep bleating.ogg",
+  "artist": "earthcalling",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Sheep_bleating.ogg",
+  "start": 4.75,
+  "length": 1.5,
+  "pitch": 1.15
+ },
+ "duckling": {
+  "pet": "Duckling",
+  "title": "Anas platyrhynchos - Mallard XC112828.mp3",
+  "artist": "Jonathon Jongsma",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Anas_platyrhynchos_-_Mallard_XC112828.mp3",
+  "start": 6.5,
+  "length": 1.5,
+  "pitch": 1.12
+ },
+ "hedgehog": {
+  "pet": "Hedgehog",
+  "title": "Sleeping Hegehog4.ogg",
+  "artist": "Fiver, der Hellseher",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/Sleeping_Hegehog4.ogg",
+  "start": 0.0,
+  "length": 2.0
+ },
+ "clover_stag": {
+  "pet": "Clover Stag",
+  "title": "Hirsch roehrt.ogg",
+  "artist": "Jugrü",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/95/Hirsch_roehrt.ogg",
+  "start": 2.5,
+  "length": 2.5,
+  "magic": [
+   "echo",
+   "sparkle"
+  ]
+ },
+ "otter": {
+  "pet": "Otter",
+  "title": "Smooth-coated otter sound.wav",
+  "artist": "Ganesh Mohan T",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Smooth-coated_otter_sound.wav",
+  "start": 8.0,
+  "length": 1.5
+ },
+ "pearl_whale": {
+  "pet": "Pearl Whale",
+  "title": "Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s002.oga",
+  "artist": "Garland E, Gedamke J, Rekdahl M, Noad M, Garrigue C, Gales N",
+  "license": "CC BY 2.5",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s002.oga",
+  "start": 68.25,
+  "length": 3.0,
+  "magic": [
+   "echo"
+  ],
+  "trim": 0.08
+ },
+ "sparrow": {
+  "pet": "Sparrow",
+  "title": "Passer domesticus - House Sparrow XC124181.ogg",
+  "artist": "Jonathon Jongsma",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Passer_domesticus_-_House_Sparrow_XC124181.ogg",
+  "start": 30.5,
+  "length": 1.5
+ },
+ "pigeon": {
+  "pet": "Pigeon",
+  "title": "斑鴿咧叫的聲.ogg",
+  "artist": "Ianbu",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/%E6%96%91%E9%B4%BF%E5%92%A7%E5%8F%AB%E7%9A%84%E8%81%B2.ogg",
+  "start": 3.5,
+  "length": 2.0
+ },
+ "hummingbird": {
+  "pet": "Hummingbird",
+  "title": "Adelomyia melanogenys - Speckled Hummingbird XC250444.mp3",
+  "artist": "Niels Krabbe",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Adelomyia_melanogenys_-_Speckled_Hummingbird_XC250444.mp3",
+  "start": 11.75,
+  "length": 1.5
+ },
+ "hawk": {
+  "pet": "Hawk",
+  "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+  "artist": "Jonathon Jongsma",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+  "start": 0.0,
+  "length": 2.12
+ },
+ "flamingo": {
+  "pet": "Flamingo",
+  "title": "Phoenicopterus roseus (Rosaflamingo - Greater Flamingo) — Weltvogelpark Walsrode 2013.ogg",
+  "artist": "Olaf Oliviero Riemer",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Phoenicopterus_roseus_%28Rosaflamingo_-_Greater_Flamingo%29_%E2%80%94_Weltvogelpark_Walsrode_2013.ogg",
+  "start": 12.25,
+  "length": 1.8
+ },
+ "comet_hawk": {
+  "pet": "Comet Hawk",
+  "title": "Changeable hawk-eagle (Nisaetus cirrhatus) Call.wav",
+  "artist": "Shino jacob koottanad",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/Changeable_hawk-eagle_%28Nisaetus_cirrhatus%29_Call.wav",
+  "start": 11.0,
+  "length": 2.0,
+  "magic": [
+   "sparkle",
+   "echo"
+  ]
+ },
+ "goldfish": {
+  "pet": "Goldfish",
+  "title": "Toberbreedia water bubbling.opus",
+  "artist": "A.-K. D.",
+  "license": "CC0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Toberbreedia_water_bubbling.opus",
+  "start": 15.75,
+  "length": 1.5
+ },
+ "pig": {
+  "pet": "Pig",
+  "title": "Pig grunt - Erdie.ogg",
+  "artist": "erdie",
+  "license": "CC BY 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Pig_grunt_-_Erdie.ogg",
+  "start": 0.0,
+  "length": 0.97
+ },
+ "parrot": {
+  "pet": "Parrot",
+  "title": "Ara militaris - Military Macaw XC250486.mp3",
+  "artist": "Niels Krabbe",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Ara_militaris_-_Military_Macaw_XC250486.mp3",
+  "start": 17.5,
+  "length": 1.5
+ },
+ "horse": {
+  "pet": "Horse",
+  "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+  "artist": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+  "start": 11.75,
+  "length": 2.0
+ },
+ "unicorn": {
+  "pet": "Unicorn",
+  "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga",
+  "artist": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga",
+  "start": 4.75,
+  "length": 2.0,
+  "pitch": 1.06,
+  "magic": [
+   "sparkle",
+   "echo"
+  ]
+ },
+ "dragon": {
+  "pet": "Dragon",
+  "title": "Lionroar.wav",
+  "artist": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Lionroar.wav",
+  "start": 19.0,
+  "length": 2.5,
+  "pitch": 0.82,
+  "magic": [
+   "fire"
+  ]
+ },
+ "penguin": {
+  "pet": "Penguin",
+  "title": "King Penguin Rookery Audio.oga",
+  "artist": "Hullwarren",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/King_Penguin_Rookery_Audio.oga",
+  "start": 26.25,
+  "length": 2.0
+ },
+ "owl": {
+  "pet": "Owl",
+  "title": "Strix aluco - Tawny Owl XC404476.mp3",
+  "artist": "Jacek Szczepanek",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Strix_aluco_-_Tawny_Owl_XC404476.mp3",
+  "start": 7.25,
+  "length": 2.5
+ },
+ "bunny": {
+  "pet": "Bunny",
+  "title": "Rabbit oinks and squeaks",
+  "artist": "kessir (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/372/372075_4521595-hq.mp3",
+  "page": "https://freesound.org/people/kessir/sounds/372075/",
+  "start": "auto",
+  "length": 1.5
+ },
+ "hamster": {
+  "pet": "Hamster",
+  "title": "hamster2.wav",
+  "artist": "ondrosik (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/165/165906_2140699-hq.mp3",
+  "page": "https://freesound.org/people/ondrosik/sounds/165906/",
+  "start": "auto",
+  "length": 1.5,
+  "pitch": 1.1
+ },
+ "deer": {
+  "pet": "Deer",
+  "title": "Deer Meewing 01.wav",
+  "artist": "msantoro11 (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/351/351113_4790684-hq.mp3",
+  "page": "https://freesound.org/people/msantoro11/sounds/351113/",
+  "start": "auto",
+  "length": 1.5
+ },
+ "honey_badger": {
+  "pet": "Honey Badger",
+  "title": "Tiger.mp3",
+  "artist": "Bidone (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/67/67357_706955-hq.mp3",
+  "page": "https://freesound.org/people/Bidone/sounds/67357/",
+  "start": "auto",
+  "length": 1.2,
+  "pitch": 1.6,
+  "note": "Honey badger recordings are hard to find, so this is a tiger's growl, raised to sound small and fierce."
+ },
+ "crab": {
+  "pet": "Crab",
+  "title": "crab walking",
+  "artist": "stuniverso (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/761/761559_16036556-hq.mp3",
+  "page": "https://freesound.org/people/stuniverso/sounds/761559/",
+  "start": "auto",
+  "length": 1.5
+ },
+ "seal": {
+  "pet": "Seal",
+  "title": "Sound of a Seal",
+  "artist": "florianreichelt (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/450/450751_6253486-hq.mp3",
+  "page": "https://freesound.org/people/florianreichelt/sounds/450751/",
+  "start": "auto",
+  "length": 1.8
+ },
+ "sea_turtle": {
+  "pet": "Sea Turtle",
+  "title": "Bubbles 001.wav",
+  "artist": "ristooooo1 (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/539/539823_6205597-hq.mp3",
+  "page": "https://freesound.org/people/ristooooo1/sounds/539823/",
+  "start": "auto",
+  "length": 2.0,
+  "pitch": 0.75,
+  "note": "Sea turtles are nearly silent: this is the sound of bubbles in the water as it breathes."
+ },
+ "manta_ray": {
+  "pet": "Manta Ray",
+  "title": "SFX_UnderWater",
+  "artist": "Perel (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/173/173439_910681-hq.mp3",
+  "page": "https://freesound.org/people/Perel/sounds/173439/",
+  "start": "auto",
+  "length": 2.0,
+  "note": "Manta rays make no sound: this is the swoosh of water."
+ },
+ "panda": {
+  "pet": "Panda",
+  "title": "Sheep bleating.ogg",
+  "artist": "earthcalling",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Sheep_bleating.ogg",
+  "start": 4.75,
+  "length": 1.5,
+  "pitch": 0.85,
+  "note": "Giant pandas bleat a lot like sheep: this is a real sheep's bleat, made lower."
+ },
+ "polar_bear": {
+  "pet": "Polar Bear",
+  "title": "Polar Bear",
+  "artist": "Clagnar (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/588/588556_236062-hq.mp3",
+  "page": "https://freesound.org/people/Clagnar/sounds/588556/",
+  "start": "auto",
+  "length": 2.0
+ },
+ "snow_leopard": {
+  "pet": "Snow Leopard",
+  "title": "xuebaobizui.mp3",
+  "artist": "messo1997 (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/683/683661_14828052-hq.mp3",
+  "page": "https://freesound.org/people/messo1997/sounds/683661/",
+  "start": "auto",
+  "length": 1.6
+ },
+ "aurora_reindeer": {
+  "pet": "Aurora Reindeer",
+  "title": "Reindeer Sound Mating Male Park Japan",
+  "artist": "thabigm (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/758/758377_4727492-hq.mp3",
+  "page": "https://freesound.org/people/thabigm/sounds/758377/",
+  "start": "auto",
+  "length": 2.0,
+  "magic": [
+   "bells",
+   "sparkle"
+  ]
+ },
+ "black_cat": {
+  "pet": "Black Cat",
+  "title": "Felis silvestris catus meows.ogg",
+  "artist": "Tobias Puderer",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Felis_silvestris_catus_meows.ogg",
+  "start": 0.0,
+  "length": 1.5,
+  "pitch": 0.88
+ },
+ "turkey": {
+  "pet": "Turkey",
+  "title": "Turkey - Gobble 3 - 96kHz.wav",
+  "artist": "JarredGibb (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/233/233125_4056007-hq.mp3",
+  "page": "https://freesound.org/people/JarredGibb/sounds/233125/",
+  "start": "auto",
+  "length": 2.0
+ },
+ "chick": {
+  "pet": "Spring Chick",
+  "title": "Chicks very young.wav",
+  "artist": "AGFX (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/43/43380_50975-hq.mp3",
+  "page": "https://freesound.org/people/AGFX/sounds/43380/",
+  "start": "auto",
+  "length": 1.5
+ },
+ "reindeer": {
+  "pet": "Reindeer",
+  "title": "Reindeer.mp3",
+  "artist": "Stillerzzy (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/676/676278_14724869-hq.mp3",
+  "page": "https://freesound.org/people/Stillerzzy/sounds/676278/",
+  "start": "auto",
+  "length": 1.8
+ },
+ "arctic_fox": {
+  "pet": "Arctic Fox",
+  "title": "foxBark2.wav",
+  "artist": "Setzilla (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/173/173208_3230528-hq.mp3",
+  "page": "https://freesound.org/people/Setzilla/sounds/173208/",
+  "start": "auto",
+  "length": 1.5,
+  "pitch": 1.08
+ },
+ "star_dove": {
+  "pet": "Star Dove",
+  "title": "斑鴿咧叫的聲.ogg",
+  "artist": "Ianbu",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/%E6%96%91%E9%B4%BF%E5%92%A7%E5%8F%AB%E7%9A%84%E8%81%B2.ogg",
+  "start": 3.5,
+  "length": 2.0,
+  "pitch": 1.1,
+  "magic": [
+   "sparkle",
+   "echo"
+  ]
+ },
+ "red_panda": {
+  "pet": "Red Panda",
+  "title": "Red panda twittering.ogg",
+  "artist": "Mizunoryu",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Red_panda_twittering.ogg",
+  "start": "auto",
+  "length": 1.6
+ },
+ "koala": {
+  "pet": "Koala",
+  "title": "Pig grunt - Erdie.ogg",
+  "artist": "erdie",
+  "license": "CC BY 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Pig_grunt_-_Erdie.ogg",
+  "start": 0.0,
+  "length": 0.97,
+  "pitch": 0.7,
+  "note": "Koala recordings are hard to find; koalas bellow with a deep snorting grunt, so this is a real pig's grunt, made deeper."
+ },
+ "cheetah": {
+  "pet": "Cheetah",
+  "title": "Cat purr.wav",
+  "artist": "Trautwein (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/260/260881_525245-hq.mp3",
+  "page": "https://freesound.org/people/Trautwein/sounds/260881/",
+  "start": "auto",
+  "length": 1.8,
+  "pitch": 0.9,
+  "note": "Cheetahs purr like house cats: this is a real cat's purr, made a little deeper."
+ },
+ "tiger": {
+  "pet": "Tiger",
+  "title": "Angry tiger.wav",
+  "artist": "schots (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/439/439280_954919-hq.mp3",
+  "page": "https://freesound.org/people/schots/sounds/439280/",
+  "start": "auto",
+  "length": 2.0
+ },
+ "lion": {
+  "pet": "Lion",
+  "title": "Lion roaring.mp3",
+  "artist": "Bidone (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/69/69572_706955-hq.mp3",
+  "page": "https://freesound.org/people/Bidone/sounds/69572/",
+  "start": "auto",
+  "length": 2.5
+ },
+ "golden_tiger": {
+  "pet": "Golden Tiger",
+  "title": "Tiger.mp3",
+  "artist": "Bidone (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/67/67357_706955-hq.mp3",
+  "page": "https://freesound.org/people/Bidone/sounds/67357/",
+  "start": "auto",
+  "length": 1.5,
+  "magic": [
+   "sparkle"
+  ]
+ },
+ "pegasus": {
+  "pet": "Pegasus",
+  "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+  "artist": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+  "start": 11.75,
+  "length": 2.0,
+  "magic": [
+   "sparkle",
+   "echo"
+  ]
+ },
+ "griffin": {
+  "pet": "Griffin",
+  "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+  "artist": "Jonathon Jongsma",
+  "license": "CC BY-SA 3.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+  "start": 0.0,
+  "length": 2.12,
+  "pitch": 0.85,
+  "magic": [
+   "echo"
+  ]
+ },
+ "hippocampus": {
+  "pet": "Hippocampus",
+  "title": "Bubbles 001.wav",
+  "artist": "ristooooo1 (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/539/539823_6205597-hq.mp3",
+  "page": "https://freesound.org/people/ristooooo1/sounds/539823/",
+  "start": "auto",
+  "length": 1.6,
+  "pitch": 1.2,
+  "magic": [
+   "sparkle"
+  ]
+ },
+ "kitsune": {
+  "pet": "Kitsune",
+  "title": "Red Fox (Vulpes vulpes) (W1CDR0001529 BD12).ogg",
+  "artist": "British Library",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Red_Fox_%28Vulpes_vulpes%29_%28W1CDR0001529_BD12%29.ogg",
+  "start": 38.0,
+  "length": 1.5,
+  "magic": [
+   "bells"
+  ]
+ },
+ "sphinx": {
+  "pet": "Sphinx",
+  "title": "Lions two.mp3",
+  "artist": "Bidone (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/69/69571_706955-hq.mp3",
+  "page": "https://freesound.org/people/Bidone/sounds/69571/",
+  "start": "auto",
+  "length": 2.2,
+  "pitch": 0.9,
+  "magic": [
+   "echo"
+  ]
+ },
+ "phoenix": {
+  "pet": "Phoenix",
+  "title": "SamyeLing_Pheasant121102.aif",
+  "artist": "MacFerret_20 (Freesound)",
+  "license": "CC0 (public domain)",
+  "url": "https://cdn.freesound.org/previews/169/169185_2587501-hq.mp3",
+  "page": "https://freesound.org/people/MacFerret_20/sounds/169185/",
+  "start": "auto",
+  "length": 1.8,
+  "magic": [
+   "fire",
+   "sparkle"
+  ]
+ }
+}

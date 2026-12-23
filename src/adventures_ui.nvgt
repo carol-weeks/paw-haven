@@ -1,0 +1,515 @@
+// Paw Haven 1.2.0 screens: the Pet Salon, strollers, walks, playing with
+// other pets, the Pet Show classes, the Beach, the Campground, the Egg Hunt,
+// holiday treats, costumes and your own name. Every screen is a list you move
+// through, so it works with a screen reader, a mouse, a touch screen or a phone.
+
+// Says what happened (sounds and speech) right away, while time stands still.
+void flush_events(World@ w) {
+	WorldEvent@[] evs = w.take_events();
+	for (uint i = 0; i < evs.length(); i++) g_audio.handle(w, evs[i]);
+}
+
+// Time stands still while you play a game or go on a walk.
+World@ pause_time() {
+	World@ w = g_world;
+	@g_world = null;
+	@g_view.world = w;
+	return w;
+}
+
+void resume_time(World@ w) {
+	flush_events(w);
+	w.save();
+	@g_world = w;
+	g_tick_timer.restart();
+}
+
+// Like game_ask, but you choose the words for stopping.
+int ask_choice(const string&in intro, string[]@ options, const string&in stop_words) {
+	menu@ m = make_menu(intro);
+	for (uint i = 0; i < options.length(); i++) m.add_item(options[i], "" + i);
+	m.add_item(stop_words, "stop");
+	string id = run_menu(m);
+	if (id.empty() || id == "stop") return -1;
+	return parse_int(id);
+}
+
+void play_sound_now(const string&in file, float vol = 0.0) {
+	g_audio.play(file, vol);
+}
+
+// ---- Walks ----
+
+void walk_screen() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		say("Walks need a hatched pet with you.", true);
+		return;
+	}
+	bool ride = w.riding && w.stroller >= 0;
+	if (!ride && p.energy < 1) {
+		say(p.name() + " is too tired to walk. Let " + p.them() + " rest, or push " + p.them() + " in a stroller.", true);
+		return;
+	}
+	if (!ride) p.energy--;
+	w = pause_time();
+	string n = p.name();
+	string route = walk_route(w.place);
+	say((ride ? "You push " + n + " in the " + g_items[w.stroller].name : "You clip on " + n + "'s leash") + " and set off on " + route + ".", true);
+	int found = 0;
+	int steps = 0;
+	string fb = "";
+	for (int step = 1; step <= WALK_STEPS; step++) {
+		play_sound_now(ride ? "sounds/stroller.wav" : "sounds/walk.wav", -4.0);
+		steps = step;
+		if (random(1, 100) <= 55) {
+			WalkEvent@ e = make_walk_event(random(0, WALK_EVENT_KINDS - 1), n);
+			if (random(1, 3) == 1) g_audio.pet_voice(p);
+			int pick = ask_choice(fb + "Step " + step + " of " + WALK_STEPS + ". " + e.text, e.choices, "Head home now");
+			if (pick < 0) break;
+			int c = (e.good < 0 || e.good == pick) ? e.coins[pick] : 0;
+			found += c;
+			if (c > 0) play_sound_now("sounds/coins.wav", -6.0);
+			fb = e.results[pick] + (c > 0 ? " Plus " + c + " coins. " : " ");
+		} else {
+			string[] sights = {"The sun is warm.", "Birds sing in the trees.", n + " wags happily.", "A soft breeze blows.", "You hear children playing far away.", n + " sniffs every bush."};
+			string[] go = {"Keep walking"};
+			int pick = ask_choice(fb + "Step " + step + " of " + WALK_STEPS + ". " + sights[random(0, sights.length() - 1)], go, "Head home now");
+			if (pick < 0) break;
+			fb = "";
+		}
+	}
+	if (!fb.empty()) say(fb, true);
+	finish_walk(w, steps, found);
+	resume_time(w);
+}
+
+// ---- Strollers ----
+
+void stroller_screen() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	menu@ m = make_menu("Strollers. Pets rest faster in a stroller, and a sleepy pet naps in it on the way when you go somewhere. Walks become strolls." + nav_hint());
+	int n = 0;
+	for (uint i = 0; i < g_items.length(); i++) {
+		if (g_items[i].kind != ITEM_STROLLER || w.item_counts[i] <= 0) continue;
+		bool now = w.riding && w.stroller == int(i);
+		m.add_item((now ? "Riding now in the " : "Put your pet in the ") + g_items[i].name + ". " + g_items[i].use_words, "" + i);
+		n++;
+	}
+	if (n == 0) {
+		say("You have no stroller yet. Buy one at the Pet Boutique.", true);
+		return;
+	}
+	if (w.riding) m.add_item("Take " + (@p == null ? "your pet" : p.name()) + " out of the stroller", "out");
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	if (id == "out") use_stroller(w, -1);
+	else use_stroller(w, parse_int(id));
+	tick_game();
+	w.save();
+}
+
+// ---- Playing with other pets ----
+
+void friends_screen() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		say("Playing with other pets needs a hatched pet with you.", true);
+		return;
+	}
+	if (w.visitors.length() == 0) {
+		say("No other pets are here right now. Try the Park, the Beach or the Campground.", true);
+		return;
+	}
+	menu@ m = make_menu("Other pets are here. Choose one to play with." + nav_hint());
+	for (uint i = 0; i < w.visitors.length(); i++) m.add_item(w.visitors[i].describe(), "" + i);
+	m.add_item("Your pet friends: " + w.friends.length(), "list");
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	if (id == "list") {
+		say(friends_words(w), true);
+		return;
+	}
+	PetFriend@ f = w.visitors[parse_int(id)];
+	string[] games;
+	for (uint i = 0; i < g_playdate_games.length(); i++) games.insert_last(g_playdate_games[i] + ". " + playdate_about(i));
+	for (int i = 0; i < BRAIN_COUNT; i++) games.insert_last(g_brain_names[i] + ". " + g_brain_about[i]);
+	g_audio.play(g_species[f.species].sound_file(), -4.0, 100.0);
+	int game = ask_choice(f.owner + "'s " + g_species[f.species].name + " " + f.name + " says: " + g_species[f.species].word + " What should they play?", games, "Not now");
+	if (game < 0) return;
+	if (p.energy < 1) {
+		say(p.name() + " is tired. Let " + p.them() + " rest a little, then play.", true);
+		return;
+	}
+	p.energy--;
+	w = pause_time();
+	if (game >= PLAYDATE_ACTION_GAMES) {
+		string detail = "";
+		int r = play_brain_game(game - PLAYDATE_ACTION_GAMES, f.name, g_species[f.species].sound_file(), detail);
+		if (r == -2) {
+			say("You stopped playing. " + f.name + " waves goodbye.", true);
+			resume_time(w);
+			return;
+		}
+		finish_playdate(w, f, game, r > 0 ? 3 : (r == 0 ? 1 : 0), detail);
+		resume_time(w);
+		return;
+	}
+	int won = 0;
+	string fb = "";
+	string[] opts = playdate_choices(game);
+	for (int round = 1; round <= 3; round++) {
+		int pick = ask_choice(fb + g_playdate_games[game] + " with " + f.name + ". Round " + round + " of 3.", opts, "Stop playing");
+		if (pick < 0) break;
+		int other = random(0, 2);
+		bool win = playdate_round(p, pick, other);
+		if (win) {
+			won++;
+			g_audio.pet_voice(p);
+			fb = p.name() + " wins round " + round + "! ";
+		} else {
+			g_audio.play(g_species[f.species].sound_file(), -4.0, 100.0);
+			fb = f.name + " wins round " + round + ". ";
+		}
+	}
+	if (!fb.empty()) say(fb, true);
+	finish_playdate(w, f, game, won);
+	resume_time(w);
+}
+
+string friends_words(World@ w) {
+	if (w.friends.length() == 0) return "No pet friends yet. Play with other pets at the Park, the Beach or the Campground.";
+	string t = "Your pet friends: ";
+	for (uint i = 0; i < w.friends.length(); i++) t += (i > 0 ? ". " : "") + w.friends[i].describe();
+	return t + ".";
+}
+
+// ---- Pet Salon ----
+
+void salon_screen() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		say("The salon is for hatched pets. Choose one from your backpack.", true);
+		return;
+	}
+	int keep = 0;
+	while (true) {
+		string look = salon_look(p);
+		menu@ m = make_menu("Pet Salon. Choose a treatment for " + p.name() + ". You have " + w.money + " coins." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		for (int i = 0; i < SALON_COUNT; i++) m.add_item(g_salon_services[i] + ", " + g_salon_prices[i] + " coins. " + g_salon_about[i], "" + i);
+		m.add_item("Hear " + p.name() + "'s look: " + (look.empty() ? "no salon look yet" : look), "hear");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "hear") {
+			say(look.empty() ? p.name() + " has no salon look yet." : p.name() + ": " + look + ".", true);
+			continue;
+		}
+		int s = parse_int(id);
+		int choice = 0;
+		if (s == SALON_STYLE || s == SALON_POLISH || s == SALON_SCENT) {
+			string[]@ list = (s == SALON_STYLE) ? g_fur_styles : ((s == SALON_POLISH) ? g_polish_colors : g_scents);
+			choice = ask_choice(g_salon_services[s] + ". Choose one.", list, "Go back");
+			if (choice < 0) continue;
+		}
+		salon_service(w, s, choice);
+		tick_game();
+		w.save();
+	}
+}
+
+// ---- Pet Show for every age ----
+
+void show_screen() {
+	World@ w = g_world;
+	while (true) {
+		menu@ m = make_menu("Pet Show Ring. Pets of every age can be in the show: the Baby Class for Tiny and Little pets, the Junior Class for Playful and Brave, and the Senior Class for Wise and Elder." + nav_hint());
+		m.add_item("Enter a show class: Cutest Pet, Best Dressed, Best Tricks, Best Groomed or Grand Champion", "classes");
+		m.add_item("Elder ribbons: Blue and Gold Ribbons for Elder pets that get lots of care", "ribbons");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "classes") show_classes_screen();
+		else ribbons_screen();
+	}
+}
+
+void show_classes_screen() {
+	World@ w = g_world;
+	menu@ m = make_menu("Which pet will be in the show?" + nav_hint());
+	for (uint i = 0; i < w.pets.length(); i++) {
+		Pet@ p = w.pets[i];
+		if (p.is_egg()) continue;
+		string t = p.describe() + ", " + show_class_name(p.age);
+		if (p.show_wins > 0) t += ", " + p.show_wins + (p.show_wins == 1 ? " first place" : " first places");
+		if (p.show_wait > 0.0) t += ", resting for " + int(ceil(p.show_wait)) + " seconds";
+		m.add_item(t, "" + p.id);
+	}
+	if (m.item_count == 0) {
+		say("You have no hatched pets yet.", true);
+		return;
+	}
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return;
+	int pid = parse_int(id);
+	string[] cats = {"Cutest Pet: the judges love young, happy pets",
+		"Best Dressed: clothes and costumes from the Pet Boutique",
+		"Best Tricks: the more tricks your pet knows, the better",
+		"Best Groomed: a fresh visit to the Pet Salon",
+		"Grand Champion: a bit of everything"};
+	int cat = ask_choice("Choose a category. The winner gets 300 coins and a gold trophy.", cats, "Go back");
+	if (cat < 0) return;
+	enter_show_class(w, pid, cat);
+	tick_game();
+	w.save();
+}
+
+void ribbons_screen() {
+	World@ w = g_world;
+	while (true) {
+		menu@ m = make_menu("Elder ribbons. The judges give ribbons to Elder pets that get lots of care. A Blue Ribbon after "
+			+ BLUE_RIBBON_CARE + " needs met as an Elder, a Gold Ribbon after " + GOLD_RIBBON_CARE + ". Ribbon pets earn half again as many coins." + nav_hint());
+		for (uint i = 0; i < w.pets.length(); i++) {
+			Pet@ p = w.pets[i];
+			if (p.is_egg()) continue;
+			string t = p.describe();
+			int left = w.care_for_next_ribbon(p);
+			if (p.age < AGE_COUNT - 1) t += ". Not an Elder yet: Elders are level " + first_level_of_age(AGE_COUNT - 1) + " and up";
+			else if (left < 0) t += ". Has the Gold Ribbon";
+			else if (left == 0) t += ". Ready to win a ribbon!";
+			else t += ". " + left + " more needs met for the next ribbon";
+			m.add_item(t, "" + p.id);
+		}
+		if (m.item_count == 0) m.add_item("You have no hatched pets yet", "x");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "x") {
+			say(m.get_item_text(m.selected_item), true);
+			continue;
+		}
+		if (w.enter_show(parse_int(id))) w.save();
+		tick_game();
+	}
+}
+
+// ---- Beach ----
+
+void beach_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (@g_world != null && !g_quit_to_title) {
+		menu@ m = make_menu("Beach fun." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		m.add_item("Look for seashells. You have found " + shells_found(w) + " of " + g_shells.length() + " kinds", "0");
+		m.add_item("Dig for buried treasure", "1");
+		m.add_item("Surf the waves", "2");
+		m.add_item("Fly a kite", "3");
+		m.add_item("Splash in the little waves", "4");
+		m.add_item("Hear your seashell collection", "shells");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "shells") {
+			string t = "";
+			for (uint i = 0; i < g_shells.length(); i++) if ((w.shells & (1 << i)) != 0) t += (t.empty() ? "" : ", ") + g_shells[i];
+			say(t.empty() ? "No seashells yet." : "Your seashells: " + t + ".", true);
+			continue;
+		}
+		beach_fun(w, parse_int(id));
+		tick_game();
+		w.save();
+	}
+}
+
+// ---- Campground ----
+
+void camp_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (@g_world != null && !g_quit_to_title) {
+		menu@ m = make_menu("Campfire fun." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		m.add_item("Go fishing at the lake: three casts", "fish");
+		m.add_item("Animal Tracks: hear an animal and guess which one it is", "tracks");
+		m.add_item("Roast marshmallows", "0");
+		m.add_item("Sing campfire songs", "1");
+		m.add_item("Look for fireflies", "2");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "fish") fishing_game();
+		else if (id == "tracks") tracks_game();
+		else {
+			camp_fun(w, parse_int(id));
+			tick_game();
+		}
+		w.save();
+	}
+}
+
+void fishing_game() {
+	World@ w = pause_time();
+	string[] cast_line = {"Cast your line"};
+	for (int k = 1; k <= 3; k++) {
+		if (ask_choice("Fishing at the lake. Cast " + k + " of 3.", cast_line, "Stop fishing") < 0) break;
+		play_sound_now("sounds/fishing.wav", -2.0);
+		wait(700);
+		go_fishing(w);
+		flush_events(w);
+	}
+	resume_time(w);
+}
+
+void tracks_game() {
+	World@ w = pause_time();
+	int right = 0;
+	string fb = "Animal Tracks! Listen to each animal and guess which one it is. ";
+	for (int round = 1; round <= 5; round++) {
+		int answer = random(0, g_species.length() - 1);
+		int[] opts = {answer};
+		while (opts.length() < 3) {
+			int o = random(0, g_species.length() - 1);
+			if (opts.find(o) < 0) opts.insert_last(o);
+		}
+		// Shuffle the three choices.
+		for (int i = 2; i > 0; i--) {
+			int j = random(0, i);
+			int t = opts[i];
+			opts[i] = opts[j];
+			opts[j] = t;
+		}
+		string[] names;
+		for (uint i = 0; i < opts.length(); i++) names.insert_last(g_species[opts[i]].name);
+		names.insert_last("Hear it again");
+		int pick = -1;
+		while (true) {
+			g_audio.play(g_species[answer].sound_file(), -2.0, 100.0);
+			pick = ask_choice(fb + "Animal " + round + " of 5. Which animal made that sound?", names, "Stop playing");
+			fb = "";
+			if (pick != 3) break;
+		}
+		if (pick < 0) break;
+		if (opts[pick] == answer) {
+			right++;
+			fb = "Yes! It was the " + g_species[answer].name + ". ";
+			play_sound_now("sounds/buy.wav");
+		} else {
+			fb = "Not quite. It was the " + g_species[answer].name + ". ";
+			play_sound_now("sounds/info.wav");
+		}
+	}
+	w.add_game_coins(right * tracks_coins(true) + (5 - right) * tracks_coins(false), fb + "Animal Tracks done! You got " + right + " of 5.");
+	resume_time(w);
+}
+
+// ---- Egg Hunt ----
+
+void hunt_screen() {
+	World@ w = g_world;
+	if (!w.hunt.active && !start_hunt(w)) {
+		tick_game();
+		return;
+	}
+	w = pause_time();
+	flush_events(w);
+	int keep = 0;
+	while (w.hunt.active) {
+		menu@ m = make_menu("Egg hunt. " + w.hunt.searches_left + " searches left, " + w.hunt.found + " eggs found. Where will you look?" + nav_hint());
+		m.intro_interrupt = false;
+		for (uint i = 0; i < g_hunt_spots.length(); i++) m.add_item("Look " + g_hunt_spots[i] + (w.hunt.looked[i] ? ", already looked" : ""), "" + i);
+		m.add_item("Stop for now. The hunt waits for you", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") break;
+		keep = m.get_item_index(id);
+		play_sound_now("sounds/rustle.wav", -2.0);
+		wait(500);
+		search_spot(w, parse_int(id));
+		flush_events(w);
+	}
+	resume_time(w);
+}
+
+// ---- Shops: holiday treats, costumes ----
+
+void shop_costumes() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	while (true) {
+		menu@ m = make_menu("Costumes. Every kind of pet has a costume made just for it, and holiday costumes fit any pet. You have " + w.money + " coins." + nav_hint());
+		if (@p != null && !p.is_egg()) m.add_item("Costumes for " + p.name() + " the " + g_species[p.species].name, "mine");
+		m.add_item("Holiday costumes and hats, for any pet", "holiday");
+		m.add_item("Costumes for every kind of animal", "all");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		if (id == "mine") clothes_list("Costumes for a " + g_species[p.species].name + ".", p.species, false);
+		else if (id == "holiday") clothes_list("Holiday costumes and hats.", -1, true);
+		else {
+			menu@ a = make_menu("Choose an animal to see its costume." + nav_hint());
+			for (uint s = 0; s < g_species.length(); s++) a.add_item(g_species[s].name, "" + s);
+			a.add_item("Go back", "back");
+			string sid = run_menu(a);
+			if (sid.empty() || sid == "back") continue;
+			clothes_list("Costumes for a " + g_species[parse_int(sid)].name + ".", parse_int(sid), false);
+		}
+	}
+}
+
+// Lists clothes to buy: the costumes made for one kind of pet, or the holiday ones.
+void clothes_list(const string&in intro, int species, bool holiday) {
+	World@ w = g_world;
+	menu@ m = make_menu(intro + " You have " + w.money + " coins." + nav_hint());
+	for (uint i = 0; i < g_clothes.length(); i++) {
+		ClothesType@ c = g_clothes[i];
+		if (holiday ? !c.holiday : c.species != species) continue;
+		m.add_item(clothes_line(w, i), "" + i);
+	}
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		int i = parse_int(id);
+		if (w.buy_clothes(i)) {
+			m.set_item_text(m.get_item_index(id), clothes_line(w, i));
+			w.save();
+		}
+		m.automatic_intro = false;
+	}
+}
+
+// ---- Your own name ----
+
+void player_name_screen() {
+	World@ w = playing_world();
+	if (@w == null) return;
+	string now = w.player_name.empty() ? "You have not chosen a name yet." : "Your name is " + w.player_name + ".";
+	menu@ m = make_menu("Your name. " + now + " Pets and friends will call you by it." + nav_hint());
+	m.add_item("Spell my name", "spell");
+	m.add_item("Go back", "back");
+	if (run_menu(m) != "spell") return;
+	string n = spell_name_screen("character");
+	if (clean_name(n).empty()) return;
+	w.player_name = clean_name(n);
+	say("Hello, " + w.player_name + "!", true);
+	w.save();
+}

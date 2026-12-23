@@ -106,6 +106,9 @@ class PawView {
 	// (the choices on the avatar screen).
 	ScreenButton@[] extra_buttons;
 	int[] extra_index;
+	// Real photos of each kind of pet, loaded the first time they are shown.
+	graphics_texture@[] pet_tex;
+	bool[] pet_tex_tried;
 
 	void setup(game_window@ w) {
 		@win = w;
@@ -246,8 +249,192 @@ class PawView {
 
 	// ---- Pets ----
 
+	graphics_texture@ pet_texture(int sp) {
+		if (sp < 0 || sp >= int(g_species.length()) || @win == null) return null;
+		if (pet_tex.length() < g_species.length()) {
+			pet_tex.resize(g_species.length());
+			pet_tex_tried.resize(g_species.length());
+		}
+		if (!pet_tex_tried[sp]) {
+			pet_tex_tried[sp] = true;
+			graphic@ g = load_png(g_species[sp].picture_file());
+			graphics_renderer@ r = win.renderer;
+			if (@g != null && @r != null) @pet_tex[sp] = r.create_texture(g);
+		}
+		return pet_tex[sp];
+	}
+
+	// A little twinkle: a plus sign of light.
+	void twinkle(float x, float y, float r, uint cr, uint cg, uint cb) {
+		win.draw_line(x - r, y, x + r, y, cr, cg, cb);
+		win.draw_line(x, y - r, x, y + r, cr, cg, cb);
+		circle(x, y, r * 0.3, cr, cg, cb);
+	}
+
+	// A flame: three triangles that flicker.
+	void flame(float x, float y, float h, uint r1, uint g1, uint b1) {
+		float f = 0.8 + 0.2 * sin(anim * 9.0 + x);
+		triangle(x - h * 0.3, y, x + h * 0.3, y, x, y - h * f, r1, g1, b1);
+		triangle(x - h * 0.15, y, x + h * 0.15, y, x, y - h * 0.6 * f, 255, 230, 120);
+	}
+
+	// Magic drawn around the real photo of a magical pet.
+	void draw_magic(Species@ s, float x, float y, float side) {
+		float cx = x + side / 2.0;
+		if (s.has_magic("wings")) {
+			for (int k = 0; k < 3; k++) {
+				float o = float(k) * side * 0.08;
+				float flap = sin(anim * 4.0) * side * 0.05;
+				triangle(x - side * 0.02, y + side * 0.3 + o, x - side * 0.45, y + o - flap, x - side * 0.1, y + side * 0.55, 250 - k * 15, 250 - k * 15, 255);
+				triangle(x + side * 1.02, y + side * 0.3 + o, x + side * 1.45, y + o - flap, x + side * 1.1, y + side * 0.55, 250 - k * 15, 250 - k * 15, 255);
+			}
+		}
+		if (s.has_magic("horn")) {
+			triangle(cx - side * 0.07, y + side * 0.02, cx + side * 0.07, y + side * 0.02, cx, y - side * 0.3, 250, 225, 140);
+			for (int k = 1; k < 4; k++) win.draw_line(cx - side * 0.06 + float(k) * side * 0.012, y - float(k) * side * 0.07, cx + side * 0.05 - float(k) * side * 0.012, y - float(k) * side * 0.07 + side * 0.03, 210, 170, 80);
+		}
+		if (s.has_magic("fire")) {
+			for (int k = 0; k < 7; k++) flame(x + side * (0.08 + 0.14 * float(k)), y + side + 2.0, side * (0.16 + 0.06 * sin(anim * 5.0 + float(k))), 240, 90, 30);
+		}
+		if (s.has_magic("foxfire")) {
+			for (int k = 0; k < 5; k++) {
+				float a = anim * 1.2 + float(k) * 1.256;
+				float fx = cx + cos(a) * side * 0.68;
+				float fy = y + side * 0.5 + sin(a) * side * 0.62;
+				flame(fx, fy, side * 0.12, 90, 170, 255);
+			}
+		}
+		if (s.has_magic("moon")) {
+			circle(x + side * 0.92, y + side * 0.02, side * 0.14, 250, 245, 200);
+			circle(x + side * 0.97, y - side * 0.02, side * 0.12, 25, 30, 40);
+		}
+		if (s.has_magic("clover")) {
+			for (int k = 0; k < 4; k++) {
+				float lx = (k % 2 == 0) ? x : x + side;
+				float ly = (k < 2) ? y : y + side;
+				for (int l = 0; l < 3; l++) circle(lx + cos(float(l) * 2.09) * side * 0.04, ly + sin(float(l) * 2.09) * side * 0.04, side * 0.04, 60, 190, 80);
+			}
+		}
+		if (s.has_magic("shimmer") || s.has_magic("star") || s.has_magic("gold")) {
+			uint tr = s.has_magic("gold") ? 255 : 255;
+			uint tg = s.has_magic("gold") ? 215 : 255;
+			uint tb = s.has_magic("gold") ? 80 : 255;
+			for (int k = 0; k < 6; k++) {
+				float a = anim * 0.7 + float(k) * 1.047;
+				float tw = 0.5 + 0.5 * sin(anim * 5.0 + float(k) * 2.0);
+				twinkle(cx + cos(a) * side * 0.62, y + side * 0.5 + sin(a) * side * 0.62, side * 0.05 * tw + 2.0, tr, tg, tb);
+			}
+		}
+		if (s.has_magic("star")) {
+			float tw = 1.0 + 0.3 * sin(anim * 3.0);
+			twinkle(cx, y - side * 0.12, side * 0.12 * tw, 255, 245, 170);
+		}
+		if (s.has_magic("comet")) {
+			for (int k = 0; k < 8; k++) circle(x - float(k) * side * 0.06, y + side * 0.2 + float(k) * side * 0.04, side * (0.05 - float(k) * 0.005), 255, 220 - k * 15, 120);
+		}
+		if (s.has_magic("aurora")) {
+			uint[] band = {0x50F0A0, 0x50C0F0, 0xB070F0};
+			for (int k = 0; k < 3; k++) {
+				for (int j = 0; j < 12; j++) {
+					float bx = x + side * float(j) / 11.0;
+					float by = y - side * 0.12 - float(k) * side * 0.05 + sin(anim * 2.0 + float(j) * 0.6) * side * 0.03;
+					circle(bx, by, side * 0.035, col_r(band[k]), col_g(band[k]), col_b(band[k]));
+				}
+			}
+		}
+	}
+
+	// A real photo of the pet in a frame, with its clothes, salon look and magic.
+	bool draw_pet_photo(Pet@ p, float cx, float cy, float size) {
+		graphics_texture@ t = pet_texture(p.species);
+		if (@t == null) return false;
+		Species@ s = g_species[p.species];
+		float side = size * (1.4 + float(p.age) * 0.08);
+		float bob = sin(anim * 3.0) * side * 0.015;
+		float x = cx - side / 2.0;
+		float y = cy - side / 2.0 + bob;
+		// Riding in a stroller: the stroller is drawn under the photo.
+		bool riding = (@world != null && world.riding && world.stroller >= 0 && world.current() is p);
+		if (riding) {
+			rect(x - side * 0.08, y + side * 0.55, side * 1.16, side * 0.5, 70, 90, 160);
+			circle(x + side * 0.12, y + side * 1.12, side * 0.1, 30, 30, 35);
+			circle(x + side * 0.88, y + side * 1.12, side * 0.1, 30, 30, 35);
+			win.draw_line(x + side * 1.08, y + side * 0.55, x + side * 1.3, y + side * 0.2, 60, 60, 70);
+		}
+		// Ribbon winners shine.
+		if (p.ribbon >= 1) {
+			uint gr = uint(150 + 100 * (0.5 + 0.5 * sin(anim * 4.0)));
+			rect_outline(x - 12.0, y - 12.0, side + 24.0, side + 24.0, gr, 255, 200);
+		}
+		// The frame: the color of what it wears on its body, or white.
+		uint fr = 250; uint fg = 250; uint fb = 245;
+		int body = p.wearing[WEAR_BODY];
+		if (body >= 0 && body < int(g_clothes.length())) { fr = col_r(g_clothes[body].color); fg = col_g(g_clothes[body].color); fb = col_b(g_clothes[body].color); }
+		if (s.has_magic("gold")) { fr = 240; fg = 200; fb = 70; }
+		rect(x - 6.0, y - 6.0, side + 12.0, side + 12.0, fr, fg, fb);
+		win.renderer.render_texture(t, 0, 0, 360, 360, x, y, side, side);
+		draw_magic(s, x, y, side);
+		// Clothes from the Pet Boutique.
+		int head = p.wearing[WEAR_HEAD];
+		if (head >= 0 && head < int(g_clothes.length())) {
+			uint c = g_clothes[head].color;
+			triangle(x + side * 0.38, y - 4.0, x + side * 0.62, y - 4.0, x + side * 0.5, y - side * 0.28, col_r(c), col_g(c), col_b(c));
+			rect(x + side * 0.32, y - 8.0, side * 0.36, 8.0, col_r(c), col_g(c), col_b(c));
+			circle(x + side * 0.5, y - side * 0.28, 5.0, 255, 255, 255);
+		}
+		int face = p.wearing[WEAR_FACE];
+		if (face >= 0 && face < int(g_clothes.length())) {
+			uint c = g_clothes[face].color;
+			circle(x + side - 26.0, y + 16.0, 9.0, col_r(c), col_g(c), col_b(c));
+			circle(x + side - 8.0, y + 16.0, 9.0, col_r(c), col_g(c), col_b(c));
+		}
+		int neck = p.wearing[WEAR_NECK];
+		if (neck >= 0 && neck < int(g_clothes.length())) {
+			uint c = g_clothes[neck].color;
+			triangle(x + side * 0.5, y + side, x + side * 0.36, y + side - 14.0, x + side * 0.36, y + side + 14.0, col_r(c), col_g(c), col_b(c));
+			triangle(x + side * 0.5, y + side, x + side * 0.64, y + side - 14.0, x + side * 0.64, y + side + 14.0, col_r(c), col_g(c), col_b(c));
+			circle(x + side * 0.5, y + side, 6.0, col_r(c), col_g(c), col_b(c));
+		}
+		int feet = p.wearing[WEAR_FEET];
+		if (feet >= 0 && feet < int(g_clothes.length())) {
+			uint c = g_clothes[feet].color;
+			rect(x + side * 0.12, y + side + 6.0, side * 0.2, 12.0, col_r(c), col_g(c), col_b(c));
+			rect(x + side * 0.68, y + side + 6.0, side * 0.2, 12.0, col_r(c), col_g(c), col_b(c));
+		}
+		int cos = p.wearing[WEAR_COSTUME];
+		if (cos >= 0 && cos < int(g_clothes.length())) {
+			uint c = g_clothes[cos].color;
+			rect(x, y + side - 22.0, side, 22.0, col_r(c), col_g(c), col_b(c));
+			string cn = g_clothes[cos].name;
+			if (text_width(cn, font_small) > int(side) - 6) cn = "Costume";
+			text_centered(cn, x + side / 2.0, y + side - 20.0, 255, 255, 255, font_small);
+		}
+		// The salon look: sparkles in its fur style color, and painted nails.
+		if (p.salon_style >= 0 && p.salon_style < int(g_fur_style_colors.length())) {
+			uint c = g_fur_style_colors[p.salon_style];
+			for (int k = 0; k < 3; k++) {
+				float tw = 0.6 + 0.4 * sin(anim * 4.0 + float(k) * 2.0);
+				twinkle(x + 10.0 + float(k) * 14.0, y + 12.0 + float(k % 2) * 10.0, 5.0 * tw + 2.0, col_r(c), col_g(c), col_b(c));
+			}
+		}
+		if (p.polish >= 0 && p.polish < int(g_polish_rgb.length())) {
+			uint c = g_polish_rgb[p.polish];
+			for (int k = 0; k < 4; k++) circle(x + 10.0 + float(k) * 9.0, y + side - 30.0, 3.5, col_r(c), col_g(c), col_b(c));
+		}
+		// A rosette for a show winner.
+		if (p.ribbon >= 1 || p.show_wins > 0) {
+			uint rr = (p.ribbon >= 2 || p.show_wins > 0) ? 240 : 50;
+			uint rg = (p.ribbon >= 2 || p.show_wins > 0) ? 190 : 110;
+			uint rb = (p.ribbon >= 2 || p.show_wins > 0) ? 40 : 230;
+			circle(x + side + 2.0, y + side * 0.2, 12.0, rr, rg, rb);
+			circle(x + side + 2.0, y + side * 0.2, 5.0, 255, 255, 255);
+		}
+		return true;
+	}
+
 	void draw_pet(Pet@ p, float cx, float cy, float size) {
 		if (@p == null) return;
+		if (!p.is_egg() && draw_pet_photo(p, cx, cy, size)) return;
 		if (p.is_egg()) {
 			EggType@ e = g_eggs[p.egg];
 			float wob = (p.need != NEED_NONE) ? sin(anim * 12.0) * size * 0.06 : 0.0;
@@ -322,6 +509,30 @@ class PawView {
 		circle(hx + hr * 0.37, hy - hr * 0.08, hr * 0.09, 20, 20, 20);
 		if (s.shape == 3) triangle(hx - hr * 0.2, hy + hr * 0.25, hx + hr * 0.2, hy + hr * 0.25, hx, hy + hr * 0.65, 250, 170, 40);
 		else circle(hx, hy + hr * 0.35, hr * 0.12, 40, 30, 30);
+		// Clothes from the Pet Boutique.
+		for (int slot = 0; slot < WEAR_SLOTS; slot++) {
+			int ci = p.wearing[slot];
+			if (ci < 0 || ci >= int(g_clothes.length())) continue;
+			uint cc = g_clothes[ci].color;
+			uint cr = col_r(cc);
+			uint cg = col_g(cc);
+			uint cb = col_b(cc);
+			if (slot == WEAR_HEAD) {
+				triangle(hx - hr * 0.5, hy - hr * 0.75, hx + hr * 0.5, hy - hr * 0.75, hx, hy - hr * 1.7, cr, cg, cb);
+				rect(hx - hr * 0.6, hy - hr * 0.85, hr * 1.2, hr * 0.18, cr, cg, cb);
+			} else if (slot == WEAR_FACE) {
+				circle(hx - hr * 0.35, hy - hr * 0.1, hr * 0.22, cr, cg, cb);
+				circle(hx + hr * 0.35, hy - hr * 0.1, hr * 0.22, cr, cg, cb);
+				win.draw_line(hx - hr * 0.15, hy - hr * 0.1, hx + hr * 0.15, hy - hr * 0.1, cr, cg, cb);
+			} else if (slot == WEAR_NECK) {
+				rect(hx - hr * 0.55, hy + hr * 0.75, hr * 1.1, hr * 0.22, cr, cg, cb);
+			} else if (slot == WEAR_BODY) {
+				rect(cx - sz * 0.3, cy + sz * 0.05, sz * 0.6, sz * 0.32, cr, cg, cb);
+			} else if (slot == WEAR_FEET) {
+				rect(cx - sz * 0.35, cy + sz * 0.55, sz * 0.18, sz * 0.12, cr, cg, cb);
+				rect(cx + sz * 0.17, cy + sz * 0.55, sz * 0.18, sz * 0.12, cr, cg, cb);
+			}
+		}
 		// A ribbon rosette on the chest of a show winner.
 		if (p.ribbon >= 1) {
 			uint rr = (p.ribbon >= 2) ? 240 : 50;
@@ -611,6 +822,22 @@ class PawView {
 				}
 				label_box("Traders", x + w * 0.5, y + h * 0.88);
 			}
+		} else if (place == PLACE_BOUTIQUE) {
+			// A pink shop with a rail of little clothes and a mirror.
+			rect(x, y, w, h, 250, 225, 235);
+			rect(x + 20.0, y + 40.0, w - 40.0, 6.0, 150, 150, 160);
+			int shown = 0;
+			for (uint k = 0; k < g_clothes.length() && shown < 10; k += 2) {
+				float cx = x + 50.0 + float(shown) * (w - 100.0) / 10.0;
+				ClothesType@ c = g_clothes[k];
+				win.draw_line(cx, y + 46.0, cx, y + 60.0, 120, 120, 130);
+				rect(cx - 16.0, y + 60.0, 32.0, 36.0, col_r(c.color), col_g(c.color), col_b(c.color));
+				shown++;
+			}
+			rect(x + w - 120.0, y + h * 0.35, 80.0, 110.0, 200, 230, 245);
+			label_box("Mirror", x + w - 80.0, y + h * 0.35 + 112.0);
+			rect(x, y + h * 0.75, w, h * 0.25, 210, 160, 190);
+			label_box("Pet Boutique", x + 110.0, y + h * 0.78);
 		} else if (place == PLACE_MARKET || place == PLACE_FURNITURE || place == PLACE_NURSERY || place == PLACE_TOYS) {
 			rect(x, y, w, h, 240, 230, 210);
 			for (int k = 0; k < 3; k++) {
@@ -623,9 +850,10 @@ class PawView {
 			rect(x, y + h * 0.75, w, h * 0.25, 170, 120, 80);
 			label_box(place_name(place), x + w / 2.0, y + h * 0.78);
 			if (place == PLACE_NURSERY) {
+				float n = float(g_eggs.length() - 1);
 				for (uint k = 1; k < g_eggs.length(); k++) {
 					EggType@ e = g_eggs[k];
-					circle(x + w * (0.25 + 0.25 * float(k - 1)), y + h * 0.62, 22.0, e.r, e.g, e.b);
+					circle(x + w * (float(k) - 0.5) / n, y + h * 0.62, 22.0, e.r, e.g, e.b);
 				}
 			}
 		} else if (place == PLACE_SHOW) {
@@ -701,6 +929,83 @@ class PawView {
 			rect(x + w / 2.0 - 12.0, y + 6.0, 24.0, 72.0, 220, 40, 40);
 			rect(x + 30.0, y + h * 0.65, 160.0, 40.0, 180, 200, 220);
 			label_box("Exam table", x + 110.0, y + h * 0.65 + 42.0);
+		} else if (place == PLACE_SALON) {
+			// Mint walls, a big mirror, a tub with bubbles and a hair dryer.
+			rect(x, y, w, h, 200, 240, 225);
+			rect(x, y + h * 0.75, w, h * 0.25, 240, 240, 245);
+			rect(x + 30.0, y + 20.0, 120.0, 90.0, 215, 235, 250);
+			label_box("Mirror", x + 90.0, y + 112.0);
+			rect(x + w - 170.0, y + h * 0.5, 140.0, 50.0, 250, 250, 255);
+			for (int k = 0; k < 8; k++) circle(x + w - 160.0 + float(k) * 17.0, y + h * 0.5 - 4.0 + sin(anim * 2.0 + float(k)) * 4.0, 9.0, 230, 245, 255);
+			label_box("Bubble tub", x + w - 100.0, y + h * 0.5 + 52.0);
+			rect(x + w * 0.45, y + 20.0, 16.0, 60.0, 120, 120, 130);
+			circle(x + w * 0.45 + 8.0, y + 20.0, 18.0, 240, 120, 170);
+			label_box("Pet Salon", x + w / 2.0, y + h * 0.78);
+		} else if (place == PLACE_CAMP) {
+			// Night woods, a tent, a crackling campfire and a lake.
+			rect(x, y, w, h, 20, 30, 55);
+			for (int k = 0; k < 20; k++) circle(x + float((k * 89) % int(w)), y + float((k * 31) % int(h * 0.4)), 1.5, 255, 255, 220);
+			rect(x, y + h * 0.6, w, h * 0.4, 40, 70, 40);
+			for (int k = 0; k < 6; k++) triangle(x + float(k) * w / 5.0 - 40.0, y + h * 0.62, x + float(k) * w / 5.0 + 40.0, y + h * 0.62, x + float(k) * w / 5.0, y + h * 0.2, 25, 60, 35);
+			triangle(x + 40.0, y + h * 0.9, x + 200.0, y + h * 0.9, x + 120.0, y + h * 0.55, 220, 120, 50);
+			label_box("Tent", x + 120.0, y + h * 0.9);
+			for (int k = 0; k < 3; k++) flame(x + w * 0.84 - 14.0 + float(k) * 14.0, y + h * 0.9, 30.0 + 8.0 * sin(anim * 7.0 + float(k)), 240, 110, 30);
+			label_box("Campfire", x + w * 0.84, y + h * 0.9);
+			rect(x + w - 230.0, y + h * 0.62, 210.0, 34.0, 50, 90, 150);
+			label_box("Lake", x + w - 125.0, y + h * 0.63);
+		} else if (place == PLACE_BEACH) {
+			// Sky, sea with rolling waves, sand, a sandcastle and a coconut stand.
+			rect(x, y, w, h, 140, 205, 250);
+			circle(x + w - 80.0, y + 40.0, 28.0, 255, 230, 110);
+			rect(x, y + h * 0.4, w, h * 0.25, 50, 140, 210);
+			for (int k = 0; k < 8; k++) {
+				float wx = x + float(k) * w / 7.0 + sin(anim * 1.5 + float(k)) * 14.0;
+				win.draw_line(wx - 30.0, y + h * 0.5, wx + 30.0, y + h * 0.5, 220, 245, 255);
+			}
+			rect(x, y + h * 0.65, w, h * 0.35, 240, 220, 160);
+			rect(x + 40.0, y + h * 0.78, 60.0, 30.0, 220, 190, 120);
+			rect(x + 50.0, y + h * 0.7, 14.0, 14.0, 220, 190, 120);
+			rect(x + 76.0, y + h * 0.7, 14.0, 14.0, 220, 190, 120);
+			label_box("Sandcastle", x + 70.0, y + h * 0.9);
+			rect(x + w - 150.0, y + h * 0.66, 110.0, 50.0, 160, 110, 60);
+			circle(x + w - 120.0, y + h * 0.64, 10.0, 120, 80, 40);
+			circle(x + w - 96.0, y + h * 0.64, 10.0, 120, 80, 40);
+			label_box("Coconut stand", x + w - 95.0, y + h * 0.9);
+		} else if (place == PLACE_WOODS) {
+			// Green woods with hiding places, and painted eggs peeking out.
+			rect(x, y, w, h, 170, 220, 190);
+			rect(x, y + h * 0.65, w, h * 0.35, 80, 150, 70);
+			for (int k = 0; k < 6; k++) {
+				float tx = x + 40.0 + float(k) * (w - 80.0) / 5.0;
+				rect(tx - 8.0, y + h * 0.35, 16.0, h * 0.35, 110, 75, 40);
+				circle(tx, y + h * 0.3, 44.0, 40 + k * 8, 130, 60);
+			}
+			for (int k = 0; k < 5; k++) circle(x + 80.0 + float(k) * (w - 160.0) / 4.0, y + h * 0.82, 26.0, 50, 120, 50);
+			if (@world != null && world.hunt.active) {
+				for (int k = 0; k < 3; k++) {
+					float ex = x + 100.0 + float(k) * (w - 200.0) / 2.0;
+					float wob = sin(anim * 8.0 + float(k)) * 3.0;
+					circle(ex + wob, y + h * 0.8, 9.0, 240, 200 - k * 50, 100 + k * 60);
+				}
+			}
+			label_box("Egg Hunt Woods", x + 110.0, y + h * 0.9);
+		} else if (place == PLACE_ARCADE) {
+			// A dark room with a row of glowing game machines.
+			rect(x, y, w, h, 40, 30, 70);
+			rect(x, y + h * 0.75, w, h * 0.25, 70, 50, 100);
+			uint[] glow = {0xF04A8A, 0x4AC8F0, 0xF0D24A, 0x6AF04A, 0xB06AF0};
+			string[] games = {"Trivia", "Treat Hunt", "Pet Says", "Words", "Math"};
+			for (int k = 0; k < 5; k++) {
+				float mx = x + 20.0 + float(k) * (w - 40.0) / 5.0;
+				float mw = (w - 40.0) / 5.0 - 16.0;
+				rect(mx, y + h * 0.25, mw, h * 0.5, 25, 25, 35);
+				float pulse = 0.75 + 0.25 * sin(anim * 3.0 + float(k));
+				rect(mx + 8.0, y + h * 0.25 + 10.0, mw - 16.0, h * 0.2,
+					uint(float(col_r(glow[k])) * pulse), uint(float(col_g(glow[k])) * pulse), uint(float(col_b(glow[k])) * pulse));
+				circle(mx + mw * 0.35, y + h * 0.6, 7.0, 230, 60, 60);
+				circle(mx + mw * 0.65, y + h * 0.6, 7.0, 60, 200, 90);
+				label_box(games[k], mx + mw / 2.0, y + h * 0.75 + 6.0);
+			}
 		}
 	}
 
@@ -726,7 +1031,7 @@ class PawView {
 			if (world.travel_to >= 0) bar = world.money + " coins     On the way to " + place_name(world.travel_to);
 			text(bar, 14.0, 10.0, 255, 220, 110);
 			if (@p != null) {
-				string pn = p.is_egg() ? p.name() : (age_name(p.age) + " " + p.name());
+				string pn = p.is_egg() ? p.name() : ("Level " + p.level + " " + age_name(p.age) + " " + p.name());
 				text(pn, float(width) - float(text_width(pn, font_normal)) - 14.0, 10.0, 230, 230, 255);
 			}
 			// The place and your pet.
@@ -756,8 +1061,8 @@ class PawView {
 				if (world.task_need != NEED_NONE) {
 					float f = 1.0 - world.task_timer / TASK_TIME;
 					rect(bar_x, bar_y, bar_w * f, 12.0, 120, 220, 120);
-				} else if (!p.is_egg() && p.age < AGE_COUNT - 1) {
-					rect(bar_x, bar_y, bar_w * float(p.xp) / float(tasks_to_grow(p.age)), 12.0, 180, 150, 255);
+				} else if (!p.is_egg() && p.level < MAX_LEVEL) {
+					rect(bar_x, bar_y, bar_w * float(p.xp) / float(tasks_to_level_up(p.level)), 12.0, 180, 150, 255);
 				} else if (p.is_egg()) {
 					rect(bar_x, bar_y, bar_w * float(p.xp) / float(p.hatch_tasks()), 12.0, 250, 230, 150);
 				}
@@ -769,7 +1074,7 @@ class PawView {
 			for (int k = 0; k < 4 && g_species.length() > 0; k++) {
 				Pet demo;
 				demo.species = (k * 7) % int(g_species.length());
-				demo.age = 3;
+				demo.set_level(31);
 				demo.ribbon = (k == 2) ? 1 : 0;
 				draw_pet(demo, float(width) * (0.2 + 0.2 * float(k)), 140.0, 60.0);
 			}
