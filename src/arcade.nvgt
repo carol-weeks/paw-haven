@@ -36,7 +36,7 @@ void arcade_screen() {
 	@g_view.world = w;
 	int keep = 0;
 	while (true) {
-		menu@ m = make_menu("Game Arcade. Win coins in seven games. Time stands still while you play. You have " + w.money + " coins." + nav_hint());
+		menu@ m = make_menu("Game Arcade. Win coins in thirteen games. Time stands still while you play. You have " + w.money + " coins." + nav_hint());
 		m.add_item("Pet Trivia: answer 10 animal questions, " + coins_trivia(1) + " coins for each one you get right. Your best is " + w.trivia_best + " of 10", "trivia");
 		m.add_item("Treat Hunt: guess which of 20 boxes has the treat", "treat");
 		m.add_item("Hide and Seek: find where your pet is hiding", "hide");
@@ -44,6 +44,10 @@ void arcade_screen() {
 		m.add_item("Rock Paper Scissors: first to 3 wins", "rps");
 		m.add_item("Word Scramble: put the letters of pet words in order", "scramble");
 		m.add_item("Math Snacks: solve 10 problems to earn snacks", "math");
+		for (int i = 0; i < BRAIN_COUNT; i++) {
+			if (i == BRAIN_SCRAMBLE) continue; // Word Scramble is already here
+			m.add_item(g_brain_names[i] + ": " + g_brain_about[i] + " Against your pet", "brain" + i);
+		}
 		m.add_item("Go back", "back");
 		m.focus_first_item = false;
 		m.set_focused_item(keep, false);
@@ -57,6 +61,7 @@ void arcade_screen() {
 		else if (id == "rps") game_rps(w);
 		else if (id == "scramble") game_scramble(w);
 		else if (id == "math") game_math(w);
+		else if (id.substr(0, 5) == "brain") game_brain(w, parse_int(id.substr(5)));
 		// Coins and messages from the game are said now.
 		WorldEvent@[] evs = w.take_events();
 		for (uint i = 0; i < evs.length(); i++) g_audio.handle(w, evs[i]);
@@ -280,6 +285,21 @@ void game_math(World@ w) {
 		w.emit(EV_EAT, 0, was.name() + " eats the snacks you won.");
 		w.complete_need();
 	}
+}
+
+// A brain game against your own pet (Memory Match, Tic Tac Toe and more).
+void game_brain(World@ w, int kind) {
+	Pet@ p = w.current();
+	string opp = pet_or_friend(w);
+	string snd = (@p == null || p.is_egg()) ? "" : g_species[p.species].sound_file();
+	string detail = "";
+	int r = play_brain_game(kind, opp, snd, detail);
+	if (r == -2) {
+		say("You stopped " + g_brain_names[kind] + ".", true);
+		return;
+	}
+	string res = (r > 0) ? "You win " + g_brain_names[kind] + "!" : ((r == 0) ? g_brain_names[kind] + " is a tie!" : opp + " wins " + g_brain_names[kind] + ". Good game!");
+	w.add_game_coins(coins_brain(r), res + " " + detail);
 }
 
 // ---- Playing together ----

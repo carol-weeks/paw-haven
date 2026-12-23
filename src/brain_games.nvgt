@@ -1,0 +1,309 @@
+// Paw Haven 1.3.0: little games you play against another pet (at the Park,
+// the Beach and other places) or against your own pet (at the Game Arcade).
+// Every game is played by choosing from a list, so it works with a screen
+// reader, a mouse, a touch screen or a phone. Time stands still while you play.
+
+// Each game returns 1 if you won, 0 for a tie, -1 if the other pet won, or
+// -2 if you stopped. "detail" says the score in words.
+
+const int BRAIN_MEMORY = 0;
+const int BRAIN_SCRAMBLE = 1;
+const int BRAIN_TTT = 2;
+const int BRAIN_SOUNDS = 3;
+const int BRAIN_RIDDLES = 4;
+const int BRAIN_RHYMES = 5;
+const int BRAIN_NUMBER = 6;
+const int BRAIN_COUNT = 7;
+
+string[] g_brain_names = {"Memory Match", "Word Scramble Race", "Tic Tac Toe", "Copy the Sounds", "Animal Riddles", "Rhyme Time", "Guess the Number"};
+string[] g_brain_about = {"Turn over two cards at a time and find the pairs of animals.",
+	"Unscramble pet words faster than your friend.",
+	"Three in a row wins. You are X.",
+	"Listen to the animal sounds, then choose them in the same order.",
+	"Guess the animal from the riddle.",
+	"Choose the word that rhymes.",
+	"Take turns guessing a number from 1 to 50. Higher or lower?"};
+
+int play_brain_game(int kind, const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	if (kind == BRAIN_MEMORY) return brain_memory(opp, opp_sound, detail);
+	if (kind == BRAIN_SCRAMBLE) return brain_scramble(opp, opp_sound, detail);
+	if (kind == BRAIN_TTT) return brain_ttt(opp, opp_sound, detail);
+	if (kind == BRAIN_SOUNDS) return brain_sounds(opp, opp_sound, detail);
+	if (kind == BRAIN_RIDDLES) return brain_quiz(true, opp, opp_sound, detail);
+	if (kind == BRAIN_RHYMES) return brain_quiz(false, opp, opp_sound, detail);
+	return brain_number(opp, opp_sound, detail);
+}
+
+int brain_compare(int you, int them) {
+	if (you > them) return 1;
+	if (you < them) return -1;
+	return 0;
+}
+
+void brain_voice(const string&in file) {
+	if (!file.empty()) g_audio.play(file, -4.0, 100.0);
+}
+
+// ---- Memory Match ----
+
+int brain_memory(const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	MemoryGame@ m = memory_new(6);
+	string fb = "Memory Match with " + opp + "! 12 cards, 6 pairs. Turn over two cards at a time. Find a pair and you go again. ";
+	int keep = 0;
+	while (m.left() > 0) {
+		// Your turn: two cards.
+		int[] pick = {-1, -1};
+		for (int k = 0; k < 2; k++) {
+			string[] opts;
+			for (uint i = 0; i < m.cards.length(); i++) {
+				if (m.matched[i]) opts.insert_last("Card " + (i + 1) + ", matched: " + m.cards[i]);
+				else if (k == 1 && int(i) == pick[0]) opts.insert_last("Card " + (i + 1) + ", turned over: " + m.cards[i]);
+				else opts.insert_last("Card " + (i + 1));
+			}
+			string q = fb + (k == 0 ? "Your turn. Choose the first card." : "Card " + (pick[0] + 1) + " is a " + m.cards[pick[0]] + ". Choose the second card.");
+			int c = game_ask(q, opts, keep);
+			if (c < 0) return -2;
+			fb = "";
+			if (m.matched[c] || (k == 1 && c == pick[0])) {
+				fb = "That card is already turned over. ";
+				k--;
+				continue;
+			}
+			pick[k] = c;
+			keep = c;
+			memory_saw(m, c);
+		}
+		if (m.cards[pick[0]] == m.cards[pick[1]]) {
+			m.matched[pick[0]] = true;
+			m.matched[pick[1]] = true;
+			m.you++;
+			game_sound("buy");
+			fb = "A pair of " + m.cards[pick[0]] + "s! You have " + m.you + ". Go again. ";
+			continue;
+		}
+		fb = "Card " + (pick[1] + 1) + " is a " + m.cards[pick[1]] + ". No match. ";
+		// Their turn: as long as they find pairs.
+		while (m.left() > 0) {
+			int[] t = memory_other_pick(m);
+			memory_saw(m, t[0]);
+			memory_saw(m, t[1]);
+			if (m.cards[t[0]] == m.cards[t[1]]) {
+				m.matched[t[0]] = true;
+				m.matched[t[1]] = true;
+				m.them++;
+				brain_voice(opp_sound);
+				fb += opp + " turns over cards " + (t[0] + 1) + " and " + (t[1] + 1) + ": two " + m.cards[t[0]] + "s! " + opp + " has " + m.them + ". ";
+			} else {
+				fb += opp + " turns over card " + (t[0] + 1) + ", a " + m.cards[t[0]] + ", and card " + (t[1] + 1) + ", a " + m.cards[t[1]] + ". No match. ";
+				break;
+			}
+		}
+	}
+	detail = "Pairs: you " + m.you + ", " + opp + " " + m.them + ".";
+	say(fb, true);
+	return brain_compare(m.you, m.them);
+}
+
+// ---- Word Scramble Race ----
+
+int brain_scramble(const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	int[] words = pick_some(5, g_scramble_words.length());
+	int you = 0;
+	int them = 0;
+	string fb = "Word Scramble Race with " + opp + "! 5 scrambled pet words. ";
+	for (int n = 0; n < 5; n++) {
+		string word = g_scramble_words[words[n]];
+		string[] c = scramble_race_choices(word, g_scramble_words);
+		int right = shuffle_choices(c);
+		int pick = game_ask(fb + "Word " + (n + 1) + " of 5. The letters are " + spell_out(scramble_word(word)) + ". What is the word?", c);
+		if (pick < 0) return -2;
+		bool they = random(1, 100) <= 55;
+		if (pick == right) { you++; game_sound("buy"); }
+		else game_sound("info");
+		if (they) { them++; brain_voice(opp_sound); }
+		fb = (pick == right ? "Yes, " + word + "! " : "Not quite, it was " + word + ". ") + (they ? opp + " got it too. " : opp + " missed that one. ")
+			+ "Score: you " + you + ", " + opp + " " + them + ". ";
+	}
+	say(fb, true);
+	detail = "Words: you " + you + ", " + opp + " " + them + ".";
+	return brain_compare(you, them);
+}
+
+// ---- Tic Tac Toe ----
+
+int brain_ttt(const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	int[] b(9);
+	string fb = "Tic Tac Toe with " + opp + "! You are X and go first. ";
+	int keep = 4;
+	while (true) {
+		string[] opts;
+		for (int i = 0; i < 9; i++) opts.insert_last(ttt_square_name(i) + ": " + (b[i] == 1 ? "X" : (b[i] == 2 ? "O" : "empty")));
+		int c = game_ask(fb + "Choose a square.", opts, keep);
+		if (c < 0) return -2;
+		if (b[c] != 0) {
+			fb = "That square is taken. ";
+			continue;
+		}
+		keep = c;
+		b[c] = 1;
+		game_sound("menu_select");
+		int w = ttt_winner(b);
+		if (w == 0) {
+			int o = ttt_other_move(b);
+			b[o] = 2;
+			brain_voice(opp_sound);
+			fb = "You put X " + ttt_square_name(c) + ". " + opp + " puts O " + ttt_square_name(o) + ". ";
+			w = ttt_winner(b);
+		} else {
+			fb = "You put X " + ttt_square_name(c) + ". ";
+		}
+		if (w == 1) { say(fb + "Three in a row! You win!", true); detail = "Three X's in a row."; return 1; }
+		if (w == 2) { say(fb + "Three in a row for " + opp + "!", true); detail = "Three O's in a row."; return -1; }
+		if (w == 3) { say(fb + "The board is full. A tie!", true); detail = "A tie."; return 0; }
+	}
+	return -2;
+}
+
+// ---- Copy the Sounds ----
+
+int brain_sounds(const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	int[] animals = pick_some(4, g_species.length());
+	string[] names;
+	for (int i = 0; i < 4; i++) names.insert_last(g_species[animals[i]].name);
+	string intro = "Copy the Sounds with " + opp + "! You will hear animals, one after another. Then choose them in the same order. The animals are: " + names[0] + ", " + names[1] + ", " + names[2] + " and " + names[3] + ".";
+	string[] ready = {"Play the sounds"};
+	string[] learn;
+	for (int i = 0; i < 4; i++) learn.insert_last("Hear the " + names[i]);
+	// First you can hear each animal.
+	while (true) {
+		string[] o = learn;
+		o.insert_last("I'm ready");
+		int c = game_ask(intro, o);
+		if (c < 0) return -2;
+		intro = "";
+		if (c == 4) break;
+		game_play_wait(g_species[animals[c]].sound_file());
+	}
+	int[] seq = {random(0, 3)};
+	int you = 0;
+	string fb = "";
+	while (true) {
+		if (game_ask(fb + "Round " + seq.length() + ". Listen!", ready) < 0) return -2;
+		for (uint i = 0; i < seq.length(); i++) {
+			game_play_wait(g_species[animals[seq[i]]].sound_file());
+			wait(250);
+		}
+		bool ok = true;
+		for (uint k = 0; k < seq.length(); k++) {
+			int c = game_ask("Sound " + (k + 1) + " of " + seq.length() + ". Which animal?", names);
+			if (c < 0) return -2;
+			if (c != seq[k]) {
+				ok = false;
+				fb = "Oops, that was the " + names[seq[k]] + ". ";
+				break;
+			}
+		}
+		if (!ok) break;
+		you = seq.length();
+		if (you >= 10) { fb = "Amazing! All 10 rounds! "; break; }
+		game_sound("buy");
+		fb = "Right! ";
+		seq.insert_last(random(0, 3));
+	}
+	int them = random(2, 7);
+	brain_voice(opp_sound);
+	say(fb + "You copied " + you + (you == 1 ? " round. " : " rounds. ") + opp + " copied " + them + ".", true);
+	detail = "Rounds copied: you " + you + ", " + opp + " " + them + ".";
+	return brain_compare(you, them);
+}
+
+void game_play_wait(const string&in file) {
+	sound s;
+	if (s.load(file)) s.play_wait();
+}
+
+// ---- Animal Riddles and Rhyme Time ----
+
+int brain_quiz(bool riddles, const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	init_riddles();
+	init_rhymes();
+	int total = riddles ? int(g_riddles.length()) : int(g_rhymes.length());
+	int[] qs = pick_some(6, total);
+	int you = 0;
+	int them = 0;
+	string name = riddles ? "Animal Riddles" : "Rhyme Time";
+	string fb = name + " with " + opp + "! 6 questions. ";
+	for (int n = 0; n < 6; n++) {
+		string[] c;
+		string q;
+		if (riddles) {
+			Riddle@ r = g_riddles[qs[n]];
+			c = r.choices;
+			q = r.text;
+		} else {
+			RhymeSet@ r = g_rhymes[qs[n]];
+			c = r.choices;
+			q = "Which word rhymes with " + r.word + "?";
+		}
+		string answer = c[0];
+		int right = shuffle_choices(c);
+		int pick = game_ask(fb + "Question " + (n + 1) + " of 6. " + q, c);
+		if (pick < 0) return -2;
+		bool they = random(1, 100) <= 60;
+		if (pick == right) { you++; game_sound("buy"); }
+		else game_sound("info");
+		if (they) them++;
+		fb = (pick == right ? "Yes, " + answer + "! " : "Not quite: " + answer + ". ") + (they ? opp + " got it too. " : opp + " guessed wrong. ")
+			+ "Score: you " + you + ", " + opp + " " + them + ". ";
+	}
+	brain_voice(opp_sound);
+	say(fb, true);
+	detail = "Right answers: you " + you + ", " + opp + " " + them + ".";
+	return brain_compare(you, them);
+}
+
+// ---- Guess the Number ----
+
+int brain_number(const string&in opp, const string&in opp_sound, string &out detail) {
+	detail = "";
+	int secret = random(1, 50);
+	int lo = 1;
+	int hi = 50;
+	string fb = "Guess the Number with " + opp + "! A number from 1 to 50 is hidden. Take turns guessing. Whoever guesses it wins. ";
+	int keep = 24;
+	for (int turn = 0; turn < 30; turn++) {
+		string[] opts;
+		for (int i = lo; i <= hi; i++) opts.insert_last("" + i);
+		int c = game_ask(fb + "Your guess: a number from " + lo + " to " + hi + ".", opts, ph_clampi(keep - lo, 0, hi - lo));
+		if (c < 0) return -2;
+		int g = lo + c;
+		if (g == secret) {
+			game_sound("buy");
+			say("Yes! It was " + secret + ". You win!", true);
+			detail = "You guessed " + secret + ".";
+			return 1;
+		}
+		if (g < secret) lo = g + 1; else hi = g - 1;
+		keep = (lo + hi) / 2;
+		fb = g + " is too " + (g < secret ? "low" : "high") + ". ";
+		// The other pet guesses near the middle of what is left.
+		int mid = (lo + hi) / 2;
+		int spread = (hi - lo) / 4;
+		int og = ph_clampi(mid + random(-spread, spread), lo, hi);
+		brain_voice(opp_sound);
+		if (og == secret) {
+			say(fb + opp + " guesses " + og + ". That's it! " + opp + " wins.", true);
+			detail = opp + " guessed " + secret + ".";
+			return -1;
+		}
+		if (og < secret) lo = og + 1; else hi = og - 1;
+		fb += opp + " guesses " + og + ", too " + (og < secret ? "low" : "high") + ". ";
+	}
+	return 0;
+}

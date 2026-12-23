@@ -138,6 +138,7 @@ void friends_screen() {
 	PetFriend@ f = w.visitors[parse_int(id)];
 	string[] games;
 	for (uint i = 0; i < g_playdate_games.length(); i++) games.insert_last(g_playdate_games[i] + ". " + playdate_about(i));
+	for (int i = 0; i < BRAIN_COUNT; i++) games.insert_last(g_brain_names[i] + ". " + g_brain_about[i]);
 	g_audio.play(g_species[f.species].sound_file(), -4.0, 100.0);
 	int game = ask_choice(f.owner + "'s " + g_species[f.species].name + " " + f.name + " says: " + g_species[f.species].word + " What should they play?", games, "Not now");
 	if (game < 0) return;
@@ -147,6 +148,18 @@ void friends_screen() {
 	}
 	p.energy--;
 	w = pause_time();
+	if (game >= PLAYDATE_ACTION_GAMES) {
+		string detail = "";
+		int r = play_brain_game(game - PLAYDATE_ACTION_GAMES, f.name, g_species[f.species].sound_file(), detail);
+		if (r == -2) {
+			say("You stopped playing. " + f.name + " waves goodbye.", true);
+			resume_time(w);
+			return;
+		}
+		finish_playdate(w, f, game, r > 0 ? 3 : (r == 0 ? 1 : 0), detail);
+		resume_time(w);
+		return;
+	}
 	int won = 0;
 	string fb = "";
 	string[] opts = playdate_choices(game);

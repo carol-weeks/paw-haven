@@ -793,6 +793,58 @@ void test_player_name() {
 	check(w2.player_name == "Josh", "Your own name is saved");
 }
 
+void test_brain_games() {
+	MemoryGame@ m = memory_new(6);
+	check(m.cards.length() == 12 && m.left() == 12, "Memory Match has 12 cards");
+	for (uint i = 0; i < m.cards.length(); i++) {
+		int n = 0;
+		for (uint k = 0; k < m.cards.length(); k++) if (m.cards[k] == m.cards[i]) n++;
+		check(n == 2, "Every Memory Match card has exactly one partner");
+	}
+	// Once the other player has seen a pair, it takes it.
+	int a = 0;
+	int b = -1;
+	for (uint k = 1; k < m.cards.length(); k++) if (m.cards[k] == m.cards[0]) b = k;
+	m.seen_at[a] = 1;
+	m.seen_at[b] = 1;
+	int[] t = memory_other_pick(m);
+	check((t[0] == a && t[1] == b), "The other pet remembers a pair it has seen");
+	m.matched[a] = true; m.matched[b] = true;
+	for (int i = 0; i < 50; i++) {
+		int[] g = memory_other_pick(m);
+		check(g[0] != g[1] && !m.matched[g[0]] && !m.matched[g[1]], "It only turns over two different open cards");
+	}
+	// Tic Tac Toe.
+	int[] bd = {1, 1, 1, 0, 2, 2, 0, 0, 0};
+	check(ttt_winner(bd) == 1, "Three X's in a row win");
+	int[] full = {1, 2, 1, 1, 2, 2, 2, 1, 1};
+	check(ttt_winner(full) == 3, "A full board with no row is a tie");
+	int[] block = {1, 1, 0, 0, 2, 0, 0, 0, 0};
+	check(ttt_other_move(block, 0) == 2, "The other pet blocks your row");
+	int[] win = {1, 1, 0, 2, 2, 0, 1, 0, 0};
+	check(ttt_other_move(win, 0) == 5, "The other pet takes its winning square");
+	// Riddles, rhymes, scramble.
+	init_riddles();
+	init_rhymes();
+	check(g_riddles.length() >= 20 && g_rhymes.length() >= 20, "At least 20 riddles and 20 rhymes");
+	for (uint i = 0; i < g_riddles.length(); i++) check(g_riddles[i].choices.length() == 4, "Each riddle has 4 choices");
+	string[] c = scramble_race_choices("puppy", g_scramble_words);
+	check(c.length() == 4 && c[0] == "puppy", "Word Scramble Race has 4 different words");
+	int right = shuffle_choices(c);
+	check(c[right] == "puppy", "Shuffling keeps track of the right answer");
+	check(coins_brain(1) > coins_brain(0) && coins_brain(0) > coins_brain(-1), "Winning pays more than a tie or a loss");
+	// Playing a brain game with another pet.
+	World w;
+	w.new_game();
+	Pet@ p = hatched_pet(w);
+	PetFriend f;
+	f.owner = "Maya"; f.name = "Coco"; f.species = 1;
+	int money = w.money;
+	finish_playdate(w, f, PLAYDATE_ACTION_GAMES, 3, "Pairs: you 4, Coco 2.");
+	check(w.money == money + 60 && f.friendship == 1, "Winning Memory Match with another pet pays 60 coins");
+	check(playdate_game_name(PLAYDATE_ACTION_GAMES) == "Memory Match" && playdate_game_name(PLAYDATE_ACTION_GAMES + 6) == "Guess the Number", "Brain game names");
+}
+
 void main() {
 	test_new_game();
 	test_needs_and_hatching();
@@ -821,6 +873,7 @@ void main() {
 	test_beach_and_camp();
 	test_egg_hunt();
 	test_player_name();
+	test_brain_games();
 	println("Paw Haven Tests: " + g_passed + " passed, " + g_failed + " failed.");
 	if (g_failed > 0) exit(1);
 }

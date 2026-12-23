@@ -15,6 +15,7 @@
 #include "src/view.nvgt"
 #include "src/arcade.nvgt"
 #include "src/adventures_ui.nvgt"
+#include "src/brain_games.nvgt"
 
 World@ g_world = null;   // the game being played, or null on the title menus
 PawAudio g_audio;
@@ -745,7 +746,7 @@ void how_to_play() {
 		"Every pet has its own sound, from a real animal: puppies bark, kittens meow, pigs oink, horses neigh. Hear them all in Learn the sounds.",
 		"When an egg hatches, give your pet a name: pick one from the list or spell your own, letter by letter. Then choose girl or boy. You can change both later under Play with your pet.",
 		"Play with your pet anywhere: cuddle, fetch, talk, dance, teach tricks, show off tricks for coins, and take a photo. Fetch and dancing cheer up a bored pet. Playing makes your pet tired; it rests by itself.",
-		"Game Arcade: seven games that win you coins. Pet Trivia, Treat Hunt, Hide and Seek, Pet Says, Rock Paper Scissors, Word Scramble and Math Snacks. Time stands still while you play.",
+		"Game Arcade: thirteen games that win you coins. Pet Trivia, Treat Hunt, Hide and Seek, Pet Says, Rock Paper Scissors, Word Scramble and Math Snacks, and against your pet: Memory Match, Tic Tac Toe, Copy the Sounds, Animal Riddles, Rhyme Time and Guess the Number. Time stands still while you play.",
 		"At home you can hear the animal quote of the day.",
 		"Pet Boutique: buy clothes for your pet, like hats, sunglasses, bow ties, capes, tutus and boots. Then choose Dress up your pet. A pet can wear something on its head, face, neck, body and feet, all at once. Any of your pets can wear your clothes.",
 		"More in the shops: the Food Market has treats, meals, pizza, birthday cake, milk and lemonade. The Toy and Gear Shop has toys to keep, and care items that help anywhere: Bubble Shampoo for a dirty pet, Medicine for a sick one, a Travel Pillow, a Storybook, a Star Projector, Energy Snacks and Vitamins.",
@@ -755,7 +756,7 @@ void how_to_play() {
 		"Elder ribbons: the judges also give a Blue Ribbon to an Elder pet after you meet 8 of its needs as an Elder, and a Gold Ribbon after 20. Ribbon pets earn half again as many coins and are worth more in trades.",
 		"Walks: choose Take your pet for a walk. Each walk is 8 steps, and things happen on the way: a squirrel, a puddle, a neighbor, a shiny coin. Choose what to do. A walk pays coins and cheers up a bored pet. Every 10th walk pays a bonus of 100 coins.",
 		"Strollers: buy one at the Pet Boutique, then choose Stroller rides. Your pet rests three times as fast in a stroller, a sleepy pet naps in it on the way when you go somewhere, and walks become strolls.",
-		"Playing with other pets: at the Park, the Beach, the Campground, Town Square, the Pet Show and the Egg Hunt Woods, other people bring their pets. Play Tag, Tug of War, a Race, a Fetch Contest, Hide and Seek, Ball Pass, Bubble Chase or Follow the Leader. Each game has three rounds. Play together often to become best friends.",
+		"Playing with other pets: at the Park, the Beach, the Campground, Town Square, the Pet Show and the Egg Hunt Woods, other people bring their pets. Play Tag, Tug of War, a Race, a Fetch Contest, Hide and Seek, Ball Pass, Bubble Chase or Follow the Leader, three rounds each. Or play a brain game together: Memory Match, Word Scramble Race, Tic Tac Toe, Copy the Sounds, Animal Riddles, Rhyme Time or Guess the Number. Play together often to become best friends.",
 		"Pet Salon: a bubble bath and blow-dry (it helps a dirty pet), a brush-out, a nail trim, a new fur style, nail polish, a scent, or a Full Spa Day that helps your pet grow. The salon helps in the Best Groomed show.",
 		"Campground: sleep in the tent, tell campfire stories, watch the stars and cook dinner over the fire. Campfire fun: go fishing, play Animal Tracks (hear an animal and guess which one), roast marshmallows, sing, and count fireflies.",
 		"Beach: swim in the waves, build sandcastles, and drink at the coconut stand. Beach fun: collect 12 kinds of seashells, dig for treasure (sometimes an Ocean Egg!), surf, fly a kite and splash.",

@@ -65,6 +65,15 @@ void new_visitors(World@ w) {
 // Games your pet can play with another pet.
 string[] g_playdate_games = {"Tag", "Tug of War", "Race", "Fetch Contest", "Hide and Seek", "Ball Pass", "Bubble Chase", "Follow the Leader"};
 
+// Action games are 0 to 7; the brain games (Memory Match and the rest) come after them.
+const int PLAYDATE_ACTION_GAMES = 8;
+
+string playdate_game_name(int game) {
+	if (game < PLAYDATE_ACTION_GAMES) return g_playdate_games[ph_clampi(game, 0, PLAYDATE_ACTION_GAMES - 1)];
+	string[] brain = {"Memory Match", "Word Scramble Race", "Tic Tac Toe", "Copy the Sounds", "Animal Riddles", "Rhyme Time", "Guess the Number"};
+	return brain[ph_clampi(game - PLAYDATE_ACTION_GAMES, 0, brain.length() - 1)];
+}
+
 string playdate_about(int game) {
 	string[] a = {"Chase each other. Choose where to run.", "Pull the rope. Choose how to pull.", "Race to the big tree. Choose your path.",
 		"Who brings the ball back first? Guess where it lands.", "One hides, one seeks. Choose a hiding spot.", "Pass the ball back and forth. Choose how hard to kick.",
@@ -94,7 +103,8 @@ bool playdate_round(Pet@ p, int choice, int other_pick) {
 }
 
 // After a playdate of three rounds: coins, friendship, a bored pet cheered up.
-int finish_playdate(World@ w, PetFriend@ f, int game, int rounds_won) {
+// detail: for the brain games, the score in words (then rounds_won is 3 for a win, 1 for a tie, 0 for a loss).
+int finish_playdate(World@ w, PetFriend@ f, int game, int rounds_won, const string&in detail = "") {
 	Pet@ p = w.current();
 	int coins = 15 + rounds_won * 15;
 	w.money += coins;
@@ -106,8 +116,14 @@ int finish_playdate(World@ w, PetFriend@ f, int game, int rounds_won) {
 		if (w.friends.length() > 24) w.friends.remove_at(0);
 	}
 	string n = (@p == null) ? "Your pet" : p.name();
-	string res = (rounds_won >= 2) ? n + " wins " + g_playdate_games[game] + ", " + rounds_won + " rounds to " + (3 - rounds_won) + "!"
-		: f.name + " wins " + g_playdate_games[game] + " this time, but " + n + " had a great time.";
+	string gname = playdate_game_name(game);
+	string res = (rounds_won >= 2) ? n + " wins " + gname + ", " + rounds_won + " rounds to " + (3 - rounds_won) + "!"
+		: f.name + " wins " + gname + " this time, but " + n + " had a great time.";
+	if (!detail.empty()) {
+		if (rounds_won >= 3) res = "You win " + gname + "! " + detail;
+		else if (rounds_won == 1) res = gname + " is a tie! " + detail;
+		else res = f.name + " wins " + gname + " this time. " + detail + " Good game!";
+	}
 	string friends_now = (f.friendship == BEST_FRIENDS) ? " " + n + " and " + f.name + " are best friends now!" : "";
 	w.emit(EV_FRIEND, coins, res + " Plus " + coins + " coins." + friends_now);
 	if (@p != null && p.need == NEED_BORED) w.complete_need();

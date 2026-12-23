@@ -1,4 +1,4 @@
-Paw Haven v1.2.0
+Paw Haven v1.3.0
 Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -101,6 +101,26 @@ PET BOUTIQUE AND MORE IN THE SHOPS
   anywhere: Bubble Shampoo (dirty), Medicine (sick), Travel Pillow (sleepy),
   Storybook (wants a story), Star Projector (wants to see the stars), Energy
   Snack (tired from playing) and Vitamins (helps it grow).
+
+NEW IN 1.3.0: LITTLE GAMES
+--------------------------
+Seven new games to play with other people's pets (choose "Play with other
+pets" at the Park, the Beach and other places), and at the Game Arcade
+against your own pet:
+- Memory Match: 12 cards, 6 pairs of animals. Turn over two cards at a time.
+  Find a pair and you go again. Whoever finds more pairs wins.
+- Word Scramble Race: hear the scrambled letters of a pet word, choose the
+  word. 5 words.
+- Tic Tac Toe: you are X. Choose a square by name, like "top left".
+- Copy the Sounds: hear animal sounds one after another, then choose the
+  animals in the same order. One more sound every round, up to 10.
+- Animal Riddles: "I have a very long neck..." Choose the animal. 6 riddles.
+- Rhyme Time: choose the word that rhymes. 6 words.
+- Guess the Number: take turns guessing a number from 1 to 50. Higher or
+  lower? Whoever guesses it wins.
+Each game is played by choosing from a list, so it works with a screen
+reader, a mouse, a touch screen or a phone. Time stands still while you play.
+Winning with another pet pays 60 coins and makes you better friends.
 
 NEW IN 1.2.0
 ------------
