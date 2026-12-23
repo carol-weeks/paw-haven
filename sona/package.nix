@@ -19,7 +19,7 @@ in stdenv.mkDerivation {
   inherit version;
   src = if bundle != null then bundle else fetchurl {
     url = "https://github.com/sona-groop/paw-haven/releases/download/v${version}/PawHaven-Linux.tar.gz";
-    hash = "sha256-7FXaM7/chSDQRl5OLE/zdXXpJjWpLlWkHhFMG/C4R6Y=";
+    hash = "sha256-QhfSWONcQcUJKGAlKDbfBIw3LJRdJf7kz58ub5i/Pr8=";
   };
   sourceRoot = ".";
   nativeBuildInputs = [ makeWrapper ];
