@@ -1,0 +1,204 @@
+// Players on this device: each has a name, their own saved game and, if they
+// like, a password. Nothing here uses the internet. A guest plays with
+// save.txt, the file the game has always used, so old games are never lost.
+// The same file is used in Paw Haven and Animal Showz.
+
+const int MAX_PLAYERS = 20;
+const int PASSWORD_MIN = 4;
+const int PASSWORD_MAX = 20;
+const int PASSWORD_ROUNDS = 5000;
+
+class Player {
+	int id = 0;
+	string name;
+	string salt; // empty when there is no password
+	string hash;
+
+	bool has_password() { return !hash.empty(); }
+}
+
+// Only this mixed-up number is kept, never the password.
+string password_hash(const string&in password, const string&in salt) {
+	string h = string_hash_sha256(salt + ":" + password);
+	for (int i = 0; i < PASSWORD_ROUNDS; i++) h = string_hash_sha256(h + salt + password);
+	return h;
+}
+
+string new_salt() {
+	string s = "" + ticks();
+	for (int i = 0; i < 16; i++) s += ":" + random(0, 1000000000);
+	return string_hash_sha256(s).substr(0, 32);
+}
+
+class Players {
+	string folder;
+	string tag;          // the name of the game, so a backup goes to the right one
+	Player@[] list;
+	int current = 0;     // 0 is the guest
+	int next_id = 1;
+	bool stay = true;    // stay signed in when the game closes
+
+	string list_path() { return folder + "/players.txt"; }
+	string path_of(int id) { return folder + (id == 0 ? "/save.txt" : "/player-" + id + ".txt"); }
+	string path() { return path_of(current); }
+	bool has_game(int id) { return file_exists(path_of(id)); }
+
+	Player@ find(int id) {
+		for (uint i = 0; i < list.length(); i++) if (list[i].id == id) return list[i];
+		return null;
+	}
+
+	Player@ me() { return find(current); }
+
+	bool name_taken(const string&in name) {
+		for (uint i = 0; i < list.length(); i++) if (list[i].name.lower() == name.lower()) return true;
+		return false;
+	}
+
+	void setup(const string&in where, const string&in game) {
+		folder = where;
+		tag = game;
+		list.resize(0);
+		current = 0;
+		next_id = 1;
+		stay = true;
+		if (!file_exists(list_path())) return;
+		string[]@ lines = file_get_contents(list_path()).split("\n");
+		for (uint i = 0; i < lines.length(); i++) {
+			string l = lines[i].trim_whitespace();
+			int eq = l.find("=");
+			if (eq <= 0) continue;
+			string k = l.substr(0, eq);
+			string v = l.substr(eq + 1);
+			if (k == "current") current = parse_int(v);
+			else if (k == "next_id") next_id = parse_int(v);
+			else if (k == "stay") stay = v != "0";
+			else if (k == "player") {
+				string[]@ f = v.split(",");
+				if (f.length() < 2) continue;
+				Player p;
+				p.id = parse_int(f[0]);
+				p.name = clean_name(f[1]);
+				if (f.length() >= 4 && !f[2].empty() && !f[3].empty()) {
+					p.salt = f[2];
+					p.hash = f[3];
+				}
+				if (p.id > 0 && !p.name.empty() && @find(p.id) == null) list.insert_last(p);
+			}
+		}
+		for (uint i = 0; i < list.length(); i++) if (list[i].id >= next_id) next_id = list[i].id + 1;
+		if (!stay || @me() == null) current = 0;
+	}
+
+	bool store() {
+		string t = "current=" + current + "\nnext_id=" + next_id + "\nstay=" + (stay ? 1 : 0) + "\n";
+		for (uint i = 0; i < list.length(); i++) {
+			Player@ p = list[i];
+			t += "player=" + p.id + "," + p.name + (p.has_password() ? "," + p.salt + "," + p.hash : "") + "\n";
+		}
+		return file_put_contents(list_path(), t);
+	}
+
+	// Makes a player and signs them in. With take_guest the guest's game
+	// becomes theirs. Returns null if it could not be done, and then nothing
+	// has changed.
+	Player@ add(const string&in raw, bool take_guest) {
+		string name = clean_name(raw);
+		if (name.empty() || name_taken(name) || int(list.length()) >= MAX_PLAYERS) return null;
+		Player p;
+		p.id = next_id;
+		p.name = name;
+		// A file left by somebody else is never written over.
+		while (file_exists(path_of(p.id))) p.id++;
+		string game = "";
+		if (take_guest && has_game(0)) {
+			game = file_get_contents(path_of(0));
+			if (!file_put_contents(path_of(p.id), game) || file_get_contents(path_of(p.id)) != game) {
+				file_delete(path_of(p.id));
+				return null;
+			}
+		}
+		int old_current = current;
+		int old_next = next_id;
+		list.insert_last(p);
+		current = p.id;
+		next_id = p.id + 1;
+		if (!store()) {
+			list.remove_last();
+			current = old_current;
+			next_id = old_next;
+			if (!game.empty()) file_delete(path_of(p.id));
+			return null;
+		}
+		// The copy is safe, so the guest can start fresh.
+		if (!game.empty()) file_delete(path_of(0));
+		return p;
+	}
+
+	bool password_ok(Player@ p, const string&in password) {
+		return !p.has_password() || password_hash(password, p.salt) == p.hash;
+	}
+
+	bool sign_in(int id, const string&in password = "") {
+		Player@ p = find(id);
+		if (@p == null || !password_ok(p, password)) return false;
+		current = id;
+		store();
+		return true;
+	}
+
+	void sign_out() {
+		current = 0;
+		store();
+	}
+
+	// An empty password takes the password away.
+	bool set_password(Player@ p, const string&in password) {
+		string old_salt = p.salt;
+		string old_hash = p.hash;
+		p.salt = password.empty() ? "" : new_salt();
+		p.hash = password.empty() ? "" : password_hash(password, p.salt);
+		if (store()) return true;
+		p.salt = old_salt;
+		p.hash = old_hash;
+		return false;
+	}
+
+	// Removes the signed-in player and their game.
+	bool remove_me() {
+		for (uint i = 0; i < list.length(); i++) {
+			if (list[i].id != current) continue;
+			string game = path();
+			list.remove_at(i);
+			current = 0;
+			if (file_exists(game)) file_delete(game);
+			return store();
+		}
+		return false;
+	}
+
+	// ---- Backup codes ----
+
+	// The whole saved game as one long line of letters and numbers.
+	string backup_code() {
+		if (!has_game(current)) return "";
+		string game = file_get_contents(path());
+		return tag + "-" + string_hash_sha256(game).substr(0, 16) + "-" + string_base64_encode(game);
+	}
+
+	// The saved game inside a code, or nothing if the code is not whole.
+	// Spaces and new lines do not matter, because e-mail likes to add them.
+	string read_code(const string&in raw) {
+		string code = raw.replace(" ", "").replace("\r", "").replace("\n", "").replace("\t", "");
+		string start = tag + "-";
+		uint head = start.length() + 17;
+		if (code.length() <= head || code.substr(0, start.length()) != start || code.substr(head - 1, 1) != "-") return "";
+		string game = string_base64_decode(code.substr(head));
+		if (string_hash_sha256(game).substr(0, 16) != code.substr(start.length(), 16)) return "";
+		return game;
+	}
+
+	bool restore(const string&in game) {
+		return !game.empty() && file_put_contents(path(), game);
+	}
+}

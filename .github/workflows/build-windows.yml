@@ -29,6 +29,10 @@ jobs:
         shell: pwsh
         run: nvgt tests/test_show.nvgt
 
+      - name: Run Sign-in Tests
+        shell: pwsh
+        run: nvgt tests/test_players.nvgt
+
       - name: Compile Windows Bundle
         shell: pwsh
         run: nvgt -c -pwindows paw_haven.nvgt

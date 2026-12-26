@@ -1,0 +1,119 @@
+// Tests for signing in and saving progress.
+// Run: nvgt tests/test_players.nvgt
+// It works in a new folder of its own, never in the folder of the real game.
+
+#include "../src/world.nvgt"
+#include "../src/players.nvgt"
+
+int g_passed = 0;
+int g_failed = 0;
+
+void check(bool cond, string label) {
+	if (cond) g_passed++;
+	else {
+		g_failed++;
+		println("FAIL: " + label);
+	}
+}
+
+void main() {
+	init_catalog();
+	init_items();
+	init_clothes();
+	init_avatar_parts();
+	string dir = "players-test-" + new_salt().substr(0, 12);
+	check(!directory_exists(dir) && directory_create(dir), "A new folder");
+
+	// A game from before there were players.
+	World old;
+	old.save_path = dir + "/save.txt";
+	old.new_game();
+	old.money = 34567;
+	check(old.save(), "The old game is saved");
+	string old_text = file_get_contents(old.save_path);
+
+	Players a;
+	a.setup(dir, "TestGame");
+	check(a.current == 0 && a.list.length() == 0 && a.path() == dir + "/save.txt", "No players yet, so the guest plays the old game");
+	check(a.has_game(0), "The old game is there");
+	check(@a.add("", true) == null && @a.add("!!", true) == null, "A player needs a name");
+	check(file_get_contents(dir + "/save.txt") == old_text, "A refused name changes nothing");
+
+	Player@ carol = a.add("Mary, Ann", true);
+	check(@carol != null && carol.name == "Mary Ann", "Commas are left out of names");
+	check(a.current == carol.id && file_get_contents(a.path()) == old_text, "The old game is now this player's, every letter of it");
+	check(!a.has_game(0), "The guest starts fresh");
+	World w;
+	w.save_path = a.path();
+	check(w.load() && w.money == 34567, "It loads with the same coins");
+	check(@a.add("mary ann", false) == null, "The same name twice is refused");
+
+	// A second player has a separate game.
+	Player@ two = a.add("Sam", true);
+	check(@two != null && a.current == two.id && !a.has_game(two.id), "The second player starts with no game");
+	World w2;
+	w2.save_path = a.path();
+	w2.new_game();
+	w2.money = 11;
+	w2.save();
+	check(file_get_contents(a.path_of(carol.id)) == old_text, "Playing as one does not change the other");
+
+	// Passwords.
+	check(a.set_password(two, "kitten42"), "A password can be set");
+	string listed = file_get_contents(a.list_path());
+	check(listed.find("kitten42") < 0, "The password is not in the file");
+	check(!a.sign_in(two.id, "kitten43") && !a.sign_in(two.id, "") && !a.sign_in(two.id, "KITTEN42"), "Wrong passwords are refused");
+	check(a.sign_in(carol.id) && a.current == carol.id, "A player with no password just signs in");
+	check(!a.sign_in(two.id, "wrong") && a.current == carol.id, "A wrong password does not switch");
+	check(a.sign_in(two.id, "kitten42") && a.current == two.id, "The right password signs in");
+	check(!a.sign_in(99), "Nobody is number 99");
+	string h1 = two.hash;
+	a.set_password(two, "kitten42");
+	check(two.hash != h1, "The same password looks different each time");
+
+	// Closing and opening the game.
+	Players b;
+	b.setup(dir, "TestGame");
+	check(b.list.length() == 2 && b.current == two.id, "It remembers the players and who is signed in");
+	check(b.me().has_password() && b.password_ok(b.me(), "kitten42") && !b.password_ok(b.me(), "no"), "The password still works");
+	b.stay = false;
+	b.store();
+	b.setup(dir, "TestGame");
+	check(b.current == 0 && !b.stay, "Stay signed in, off: it starts signed out");
+	b.sign_out();
+	check(b.path() == dir + "/save.txt", "Signed out means guest");
+	b.sign_in(two.id, "kitten42");
+	check(b.set_password(b.me(), "") && !b.me().has_password() && b.sign_in(two.id), "A password can be taken away");
+
+	// Backup codes.
+	b.sign_in(carol.id);
+	string code = b.backup_code();
+	check(code.find("TestGame-") == 0 && b.read_code(code) == old_text, "A backup code holds the whole game");
+	string wrapped = " ";
+	for (uint i = 0; i < code.length(); i += 60) wrapped += code.substr(i, 60) + "\r\n";
+	check(b.read_code(wrapped) == old_text, "New lines in a code do no harm");
+	check(b.read_code(code.substr(0, code.length() - 8)).empty(), "Half a code is refused");
+	check(b.read_code("").empty() && b.read_code("hello").empty() && b.read_code("TestGame-").empty(), "Other text is refused");
+	check(b.read_code("Other" + code).empty(), "A code from another game is refused");
+	b.sign_in(two.id);
+	check(b.restore(b.read_code(code)) && file_get_contents(b.path()) == old_text, "A code brings the game back");
+
+	// Removing a player leaves the others alone.
+	string gone = b.path();
+	check(b.remove_me() && !file_exists(gone) && b.current == 0, "A player can be removed");
+	check(b.list.length() == 1 && file_get_contents(b.path_of(carol.id)) == old_text, "The other player is still here");
+	check(!b.remove_me(), "The guest cannot be removed");
+	Player@ three = b.add("Kim", false);
+	check(three.id > two.id, "A removed player's number is not used again");
+	for (int i = 0; i < 30; i++) b.add("P" + i, false);
+	check(int(b.list.length()) == MAX_PLAYERS, "At most 20 players");
+
+	// A damaged list never stops the game.
+	file_put_contents(dir + "/players.txt", "player=\nplayer=x\nplayer=5,\nplayer=7,Pat\nplayer=7,Copy\ncurrent=44\nnonsense");
+	b.setup(dir, "TestGame");
+	check(b.list.length() == 1 && b.list[0].name == "Pat" && !b.list[0].has_password() && b.current == 0 && b.next_id == 8, "A damaged list is read as well as it can be");
+
+	check(directory_delete(dir), "The test folder is gone");
+	println(g_passed + " passed, " + g_failed + " failed");
+	exit(g_failed == 0 ? 0 : 1);
+}

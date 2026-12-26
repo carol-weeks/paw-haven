@@ -1,0 +1,283 @@
+// The Sign in and save progress screens. The same file is used in Paw Haven
+// and Animal Showz. Everything is chosen from lists, so it works with a
+// screen reader, a mouse, a touch screen or a phone.
+
+#include "players.nvgt"
+
+Players g_players;
+
+const string NO_NET = " Everything stays on this device. It is not an account on the internet.";
+
+// "You are signed in as Carol." Nothing at all until somebody makes a player.
+string signed_in_words() {
+	if (@g_players.me() != null) return " You are signed in as " + g_players.me().name + ".";
+	return g_players.list.length() > 0 ? " You are playing as a guest." : "";
+}
+
+string players_problem() {
+	return "That did not work, because the file could not be written. The disk may be full. Nothing has changed.";
+}
+
+// Letter by letter, from a list. On a keyboard a letter jumps to that letter.
+// A password also has numbers, and is not read back. Empty means Cancel.
+string spell_player_screen(const string&in title, bool password) {
+	string text = "";
+	string letters = password ? "abcdefghijklmnopqrstuvwxyz0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	int keep = 0;
+	while (true) {
+		string so_far = text.empty() ? "nothing" : text + ", spelled " + spell_out(text);
+		if (password) so_far = text.length() + (text.length() == 1 ? " letter or number" : " letters and numbers");
+		menu@ m = make_menu(title + " So far: " + so_far + "." + nav_hint());
+		m.add_item("Done", "done");
+		for (uint i = 0; i < letters.length(); i++) m.add_item(letters.substr(i, 1).upper(), "l" + i);
+		if (!password) m.add_item("Space", "space");
+		m.add_item(password ? "Delete the last one" : "Delete the last letter", "del");
+		m.add_item("Cancel", "back");
+		m.first_letter_nav = true;
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		m.intro_interrupt = true;
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return "";
+		keep = m.get_item_index(id);
+		if (id == "done") {
+			if (password && text.length() < PASSWORD_MIN) say("Choose at least " + PASSWORD_MIN + " letters or numbers.", true);
+			else if (!password && clean_name(text).empty()) say("Choose some letters first.", true);
+			else return password ? text : clean_name(text);
+			wait(1200);
+		} else if (id == "del") {
+			if (!text.empty()) text = text.substr(0, text.length() - 1);
+		} else if (id == "space") {
+			if (!text.empty() && text.substr(text.length() - 1) != " ") text += " ";
+		} else if (text.length() < 20) {
+			string c = letters.substr(parse_int(id.substr(1)), 1);
+			bool cap = password || text.empty() || text.substr(text.length() - 1) == " ";
+			text += cap ? c : c.lower();
+		}
+	}
+	return "";
+}
+
+// Asks for a new password twice, so a slip cannot lock anybody out.
+bool new_password_screen(Player@ p) {
+	string one = spell_player_screen("Choose a password. Use at least " + PASSWORD_MIN + " letters or numbers. Each one is said aloud as you move, so use headphones if others are near.", true);
+	if (one.empty()) return false;
+	string two = spell_player_screen("Now choose the same password again.", true);
+	if (two.empty()) return false;
+	if (one != two) {
+		say("The two passwords were not the same, so nothing has changed. Please try again.", true);
+		return false;
+	}
+	if (!g_players.set_password(p, one)) {
+		say(players_problem(), true);
+		return false;
+	}
+	say("Your password is set. Please remember it, or write it down in a safe place. Nobody can send it to you.", true);
+	return true;
+}
+
+bool yes_no(const string&in question, const string&in yes, const string&in no, bool no_first = true) {
+	menu@ m = make_menu(question + nav_hint());
+	if (no_first) m.add_item(no, "no");
+	m.add_item(yes, "yes");
+	if (!no_first) m.add_item(no, "no");
+	return run_menu(m) == "yes";
+}
+
+// The name the guest plays by, to offer it as the player's name.
+string guest_name() {
+	if (!g_players.has_game(0)) return "";
+	string[]@ lines = file_get_contents(g_players.path_of(0)).split("\n");
+	for (uint i = 0; i < lines.length(); i++) {
+		if (lines[i].substr(0, 12) == "player_name=") return clean_name(lines[i].substr(12));
+	}
+	return "";
+}
+
+// Makes a player and signs them in. took_guest says if the guest's game,
+// which may be the one being played, now belongs to them.
+bool make_player_screen(bool&out took_guest) {
+	took_guest = false;
+	if (int(g_players.list.length()) >= MAX_PLAYERS) {
+		say("There are already " + MAX_PLAYERS + " players on this device. Remove one first.", true);
+		return false;
+	}
+	string name = "";
+	string known = guest_name();
+	if (!known.empty() && !g_players.name_taken(known)) {
+		menu@ m = make_menu("Make a new player. What name do you want?" + nav_hint());
+		m.add_item("Use the name " + known, "known");
+		m.add_item("Spell a name", "spell");
+		m.add_item("Go back", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return false;
+		if (id == "known") name = known;
+	}
+	if (name.empty()) name = spell_player_screen("Make a new player. Spell your name.", false);
+	if (name.empty()) return false;
+	if (g_players.name_taken(name)) {
+		say("There is already a player named " + name + ". Please choose another name.", true);
+		return false;
+	}
+	bool take = false;
+	if (g_players.has_game(0)) {
+		menu@ m = make_menu("There is already a saved game on this device. Is it yours, " + name + "?" + nav_hint());
+		m.add_item("Yes, it is my game. Keep all my progress", "yes");
+		m.add_item("No, start a new game for me. The other game stays with the guest", "no");
+		m.add_item("Cancel", "back");
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return false;
+		take = id == "yes";
+	}
+	Player@ p = g_players.add(name, take);
+	if (@p == null) {
+		say(players_problem(), true);
+		return false;
+	}
+	took_guest = take;
+	say("Welcome, " + name + "! You are signed in" + (take ? ", and all your progress is kept." : "."), true);
+	if (yes_no("Do you want a password? With one, other people who play here cannot open your game by mistake.", "Yes, make a password", "No password. I sign in by choosing my name")) new_password_screen(p);
+	return true;
+}
+
+// True if somebody else is signed in now.
+bool choose_player_screen() {
+	menu@ m = make_menu("Who is playing?" + nav_hint());
+	for (uint i = 0; i < g_players.list.length(); i++) {
+		Player@ p = g_players.list[i];
+		if (p.id != g_players.current) m.add_item(p.name + (p.has_password() ? ", needs a password" : ""), "" + p.id);
+	}
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return false;
+	Player@ p = g_players.find(parse_int(id));
+	string password = "";
+	if (p.has_password()) {
+		password = spell_player_screen("The password for " + p.name + ".", true);
+		if (password.empty()) return false;
+	}
+	if (!g_players.sign_in(p.id, password)) {
+		say("That is not the right password. You can try again.", true);
+		return false;
+	}
+	say("Welcome back, " + p.name + "! You are signed in.", true);
+	return true;
+}
+
+// Asks for the password before something that cannot be undone.
+bool really_me(Player@ p) {
+	if (!p.has_password()) return true;
+	string password = spell_player_screen("First, your password now.", true);
+	if (password.empty()) return false;
+	if (g_players.password_ok(p, password)) return true;
+	say("That is not the right password. Nothing has changed.", true);
+	return false;
+}
+
+void copy_backup_screen() {
+	string code = g_players.backup_code();
+	if (code.empty()) say("There is no saved game to copy yet.", true);
+	else if (!clipboard_set_text(code)) say("The backup code could not be copied.", true);
+	else say("Your backup code is copied. It is one long line that holds your whole game. Paste it into an e-mail or a note to yourself now, before you close the game. On another device, copy it, and choose Bring back a game from a backup code.", true);
+}
+
+// True if a game was brought back.
+bool restore_backup_screen() {
+	string game = g_players.read_code(clipboard_get_text());
+	World test;
+	if (game.empty() || !test.deserialize(game)) {
+		say("There is no whole backup code on the clipboard. Copy all of the code first, from its first letter to its last. Then choose this again. Nothing has changed.", true);
+		return false;
+	}
+	if (g_players.has_game(g_players.current) && !yes_no("The backup code is good. It will take the place of the game you have here now, with " + test.money + " coins in the backup. Do you want that?", "Yes, bring back the backup", "No, keep the game I have")) return false;
+	if (!g_players.restore(game)) {
+		say(players_problem(), true);
+		return false;
+	}
+	say("Your game is back, with all its progress. Choose Continue your game.", true);
+	return true;
+}
+
+// The main screen. live is the game being played, or null on the title menu.
+// Returns true if the game being played should close, because another player
+// or another saved game is there now. It has been saved by then.
+bool sign_in_screen(World@ live) {
+	if (@live != null) live.save();
+	bool close = false;
+	string focus = "";
+	while (true) {
+		Player@ me = g_players.me();
+		bool others = g_players.list.length() > (@me == null ? 0 : 1);
+		string who = @me == null ? " You are playing as a guest." : signed_in_words();
+		menu@ m = make_menu("Sign in and save progress." + who + " Your game saves by itself." + NO_NET + nav_hint());
+		m.add_item("Save my progress now", "save");
+		if (others) m.add_item(@me == null ? "Sign in" : "Switch to another player", "in");
+		m.add_item("Make a new player", "new");
+		if (@me != null) {
+			m.add_item(me.has_password() ? "Change my password" : "Make a password", "password");
+			if (me.has_password()) m.add_item("Take my password away", "nopassword");
+			m.add_item("Stay signed in when the game closes: " + (g_players.stay ? "On" : "Off"), "stay");
+		}
+		m.add_item("Copy a backup code of my game", "copy");
+		m.add_item("Bring back a game from a backup code", "restore");
+		if (@me != null) {
+			m.add_item("Sign out, and play as a guest", "out");
+			m.add_item("Remove this player and their game", "remove");
+		}
+		m.add_item("Go back", "back");
+		int at = focus.empty() ? -1 : m.get_item_index(focus);
+		if (at >= 0) {
+			m.focus_first_item = false;
+			m.set_focused_item(at, false);
+		}
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return close;
+		focus = id;
+		bool changed = false;
+		if (id == "save") {
+			if (@live != null) say(live.save() ? "Your progress is saved." : "Your progress could not be saved. The disk may be full.", true);
+			else say(g_players.has_game(g_players.current) ? "Your progress is already saved." : "There is no game to save yet. Start a new game first.", true);
+		} else if (id == "in") changed = choose_player_screen();
+		else if (id == "new") {
+			bool took = false;
+			changed = make_player_screen(took);
+			if (changed && took && @live != null) {
+				// The game being played is this player's now, so it goes on.
+				live.save_path = g_players.path();
+				if (live.player_name.empty()) live.player_name = g_players.me().name;
+				live.save();
+				changed = false;
+			}
+		} else if (id == "password") {
+			if (really_me(me)) new_password_screen(me);
+		} else if (id == "nopassword") {
+			if (really_me(me)) say(g_players.set_password(me, "") ? "You have no password now." : players_problem(), true);
+		} else if (id == "stay") {
+			g_players.stay = !g_players.stay;
+			g_players.store();
+			say("Stay signed in when the game closes: " + (g_players.stay ? "On" : "Off. You will sign in each time."), true);
+		} else if (id == "copy") copy_backup_screen();
+		else if (id == "restore") changed = restore_backup_screen();
+		else if (id == "out") {
+			g_players.sign_out();
+			changed = true;
+			say("You are signed out. Your progress is saved.", true);
+		} else if (id == "remove") {
+			if (really_me(me) && yes_no("Remove " + me.name + "? Their whole game will be gone for good.", "Yes, remove this player", "No, keep this player")) {
+				string name = me.name;
+				say(g_players.remove_me() ? name + " is removed." : players_problem(), true);
+				changed = true;
+			}
+		}
+		if (changed) {
+			// The old game must not be saved over the new one.
+			if (@live != null) {
+				live.save_path = "";
+				close = true;
+				@live = null;
+			}
+			focus = "";
+		}
+	}
+	return close;
+}

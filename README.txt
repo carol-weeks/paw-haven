@@ -1,4 +1,4 @@
-Paw Haven v1.5.0
+Paw Haven v1.6.0
 Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -105,6 +105,25 @@ PET BOUTIQUE AND MORE IN THE SHOPS
   anywhere: Bubble Shampoo (dirty), Medicine (sick), Travel Pillow (sleepy),
   Storybook (wants a story), Star Projector (wants to see the stars), Energy
   Snack (tired from playing) and Vitamins (helps it grow).
+
+NEW IN 1.6.0: SIGN IN AND SAVE PROGRESS
+---------------------------------------
+Choose "Sign in and save progress" on the title menu or in the game menu.
+- Up to 20 players on one device. Each has a name and a game of their own.
+- The game you already have is kept. When you make your player, the game asks
+  if it is yours.
+- A password is up to you. Letters and numbers are chosen from a list, so it
+  works with a screen reader, a mouse or a phone. The password itself is never
+  written down, only a scrambled number made from it. Nobody can send you a
+  forgotten password. A grown-up can take it away: open players.txt in the
+  game's save folder, and on the player's line erase everything after the name.
+- A password keeps others from opening your game by mistake. It does not lock
+  the files on the disk.
+- The game saves by itself, and "Save my progress now" saves at once.
+- Stay signed in, or sign in each time. You can also play as a guest.
+- Backup code: copies your whole game as one long line. Paste it into an e-mail
+  to yourself, and use it on another device or to get your game back.
+Everything stays on your device. It is not an account on the internet.
 
 NEW IN 1.5.0: TEN PETS, AND OLD AGE
 -----------------------------------

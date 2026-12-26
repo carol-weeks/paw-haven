@@ -17,6 +17,7 @@
 #include "src/adventures_ui.nvgt"
 #include "src/brain_games.nvgt"
 #include "src/show_ui.nvgt"
+#include "src/players_ui.nvgt"
 
 World@ g_world = null;   // the game being played, or null on the title menus
 PawAudio g_audio;
@@ -727,6 +728,7 @@ void game_menu() {
 		m.add_item("Back to the game", "resume");
 		m.add_item("Hear how your pet is doing", "status");
 		m.add_item("Change your avatar", "avatar");
+		m.add_item("Sign in and save progress", "sign");
 		m.add_item("How to play", "help");
 		m.add_item("Learn the sounds", "sounds");
 		m.add_item("Settings", "settings");
@@ -736,8 +738,13 @@ void game_menu() {
 		@g_world = null;
 		@g_view.world = saved;
 		string id = run_menu(m);
+		bool other_game = id == "sign" && sign_in_screen(saved);
 		@g_world = saved;
 		g_tick_timer.restart();
+		if (other_game) {
+			g_quit_to_title = true;
+			break;
+		}
 		if (id.empty() || id == "resume") break;
 		if (id == "status") say(g_world.status(), true);
 		else if (id == "avatar") avatar_screen();
@@ -809,6 +816,8 @@ void how_to_play() {
 		"Your avatar: look in the mirror at home, or choose Change your avatar in the game menu. Pick your skin, hair, eyes, clothes, hat and glasses. The Accessible screen says every choice in full words; the Picture screen shows a big picture with choices to click or tap. Switch between them on the avatar screen or in Settings.",
 		"Daily gift: open it once a day. More coins each day in a row, and a Meadow Egg on day 7.",
 		"Backpack: choose which pet or egg is with you. Only that one asks for things.",
+		"Sign in and save progress: find it on the title menu and in the game menu. Up to 20 players can play on one device, each with their own name and their own pets. A password is up to you. Your game saves by itself, and you can also choose Save my progress now. You can play as a guest without signing in.",
+		"Backup code: to take your game to another device, or to keep it safe, choose Copy a backup code of my game and paste it into an e-mail to yourself. On the other device, copy the code and choose Bring back a game from a backup code.",
 		"Keys: arrows and Enter to choose, Escape to go back or open the game menu, S to hear how your pet is doing. The game saves by itself.",
 		"Mouse: point at a choice and click it. Right click goes back. Touch screen on a computer: tap a choice, or use the Up, Down and Back buttons."
 	};
@@ -918,14 +927,16 @@ void settings_menu() {
 }
 
 string save_path() {
-	return get_preferences_path("SonaGroop", "PawHaven") + "/save.txt";
+	return g_players.path();
 }
 
 void start_game(bool fresh) {
 	World w;
 	w.save_path = save_path();
+	string my_name = @g_players.me() == null ? "" : g_players.me().name;
 	if (fresh || !w.load()) {
 		w.new_game();
+		w.player_name = my_name;
 		w.save();
 		@g_world = w;
 		@g_view.world = w;
@@ -963,6 +974,7 @@ void main() {
 	init_avatar_parts();
 	g_view.setup(show_window("Paw Haven"));
 	g_settings.load();
+	g_players.setup(get_preferences_path("SonaGroop", "PawHaven"), "PawHaven");
 	g_touch_mode = g_settings.touch_mode;
 	g_audio.apply(g_settings);
 	touch_setup();
@@ -970,11 +982,12 @@ void main() {
 	bool first = true;
 	while (true) {
 		bool has_save = file_exists(save_path());
-		menu@ m = make_menu("Paw Haven. Adopt, raise and trade pets." + nav_hint());
+		menu@ m = make_menu("Paw Haven. Adopt, raise and trade pets." + signed_in_words() + nav_hint());
 		m.intro_interrupt = !first;
 		first = false;
 		if (has_save) m.add_item("Continue your game", "continue");
 		m.add_item(has_save ? "Start over with a new game" : "New game", "new");
+		m.add_item("Sign in and save progress", "sign");
 		m.add_item("How to play", "help");
 		m.add_item("Learn the sounds", "sounds");
 		m.add_item("Settings", "settings");
@@ -989,7 +1002,8 @@ void main() {
 				if (run_menu(c) != "yes") continue;
 			}
 			start_game(true);
-		} else if (id == "help") how_to_play();
+		} else if (id == "sign") sign_in_screen(null);
+		else if (id == "help") how_to_play();
 		else if (id == "sounds") learn_sounds();
 		else if (id == "settings") settings_menu();
 		else if (id == "exit" || id.empty()) break;

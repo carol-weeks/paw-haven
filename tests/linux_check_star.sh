@@ -9,7 +9,7 @@
 # clothes. Pictures go to tests/shots/star-*.png.
 # Run: nix-shell -p 'python3.withPackages(p:[p.pygobject3])' dbus xvfb pulseaudio xdotool imagemagick --run tests/linux_check_star.sh
 # PART=1 (default) is the games and a race, PART=2 the show, PART=3 adopting and
-# the Shopping Center, PART=4 ten pets and saying goodbye to an old one. The parts can run side by side.
+# the Shopping Center, PART=4 ten pets and saying goodbye to an old one, PART=5 signing in. The parts can run side by side.
 # It tests result/bin/paw-haven, so run nix-build first.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -80,6 +80,8 @@ play_until() {
   done
   echo "NEVER HEARD: $1"; bad=1; return 1
 }
+# Spells a password: the number that is this many steps up from Done, four times.
+secret() { local n; sleep 0.5; for n in $(seq 1 "$1"); do key Up; done; key Return 0.6; enter 3; pick "Done"; }
 enter() { local n; for n in $(seq 1 "$1"); do key Return 0.45; done; }
 if [ "${PART:-1}" = 4 ]; then
   # Leo is at the end of a long life (one need left), in a home with ten pets.
@@ -129,8 +131,8 @@ case "${PART:-1}" in
   for n in $(seq 1 20); do grep -q "Leo \(is\|wants\)" "$LOG" && break; sleep 1; done
   sleep 1; line=$(grep "SAY: Leo \(is\|wants\)" "$LOG" | tail -1); echo "Heard: $line"
   case "$line" in
-    *hungry*) pick "Feed your pet"; key Return 1; key Escape 0.8;;
-    *thirsty*) pick "Give your pet a drink"; key Return 1; key Escape 0.8;;
+    *hungry*) pick "Feed your pet"; key Return 1; grep -q "long and happy life" "$LOG" || key Escape 0.8;;
+    *thirsty*) pick "Give your pet a drink"; key Return 1; grep -q "long and happy life" "$LOG" || key Escape 0.8;;
     *story*) pick "Go somewhere"; pick "Library"; sleep 3; pick "Storytime" ;;
     *sick*) pick "Go somewhere"; pick "Vet Clinic"; sleep 3; key Up; key Down;;
     *stars*) pick "Go somewhere"; pick "Lighthouse"; sleep 3;;
@@ -145,6 +147,16 @@ case "${PART:-1}" in
   pick "Adopt a new pet"; pick "Goat"; key Escape 0.8
   pick "Backpack"; shot 28-backpack; pick "Memory book"; shot 29-memories
   ;;
+5)
+  key Escape 1; pick "Sign in and save"; pick "Make a new player"
+  case "$(said)" in *"Use the name"*) pick "Spell a name";; esac
+  pick "L"; pick "E"; pick "O"; pick "Done" 45; pick "Yes, it is my game"
+  pick "Yes, make a password"; secret 3; secret 3; sleep 1; shot 30-signed-in
+  pick "Save my progress now"; pick "Copy a backup code"; pick "Sign out"; sleep 1; key Escape 1; shot 30-guest-title
+  pick "Sign in and save"; pick "Sign in"; pick "Leo"; secret 4; sleep 1
+  pick "Sign in"; pick "Leo"; secret 3; sleep 1; key Escape 1
+  pick "Continue your game"; sleep 1; shot 30-continued
+  ;;
 esac
 sleep 0.5; cleanup; trap - EXIT
 fail=$bad
@@ -153,10 +165,14 @@ case "${PART:-1}" in
 2) W=("walk into the ring for Best Dressed" "ribbon" "Daily goals" "never empty");;
 3) W=("Adopt a pet. Choose any animal" "Pet Shopping Center" "You bought the Rainbow Sweater" "Wearing Rainbow Sweater");;
 4) W=("there is room for 10 at a time" "Leo lived a long and happy life" "You have room for 1 new pet" "You adopted a Goat" "Memory book. 1 pet you loved" "Leo the Lion, boy");;
+5) W=("Welcome, Leo! You are signed in, and all your progress is kept" "Your password is set" "You are signed in as Leo" "Your progress is saved" "Your backup code is copied" "You are signed out" "Who is playing" "That is not the right password" "Welcome back, Leo! You are signed in" "With you: Leo, level 25");;
 esac
 for want in "${W[@]}"; do
   grep -qi "SAY: .*$want" "$LOG" && echo "ok: $want" || { echo "MISSING: $want"; fail=1; }
 done
+if [ "${PART:-1}" = 5 ]; then # the files: one player, their game, no guest game, and never the password
+  grep -q "^player=1,Leo,[0-9a-f]\{32\},[0-9a-f]\{64\}$" "$SAVE/players.txt" && [ -s "$SAVE/player-1.txt" ] && [ ! -e "$SAVE/save.txt" ] && echo "ok: the files" || { echo "The files are not right:"; ls "$SAVE"; fail=1; }
+fi
 [ -n "${SPOKEN_COPY:-}" ] && cp "$LOG" "$SPOKEN_COPY"
 [ $fail = 0 ] && echo "Pet Show Star check, part ${PART:-1}, passed. Pictures are in tests/shots." || { echo "Pet Show Star check, part ${PART:-1}, failed. Game output:"; tail -20 "$T/game.log"; }
 exit $fail
