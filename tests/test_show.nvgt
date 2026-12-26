@@ -263,6 +263,7 @@ void test_treats_and_adopting() {
 	string[] want = {"pony", "monkey", "brown_bear", "elephant", "goat", "donkey", "cow", "rainbow_pony", "tiger", "horse", "puppy", "kitten"};
 	for (uint i = 0; i < want.length(); i++) {
 		w.money = 10000;
+		while (!w.has_room()) w.pets.remove_at(0); // keep space for the next one
 		Pet@ a = adopt_pet(w, species_by_sound(want[i]));
 		check(@a != null && w.companion == a.id && w.money < 10000, "You can adopt a " + want[i]);
 	}
@@ -349,6 +350,99 @@ void test_saving() {
 }
 
 uint64 g_part_start = 0;
+// Meets this pet's needs a number of times.
+void care_for(World@ w, int times) {
+	Pet@ p = w.current();
+	for (int i = 0; i < times; i++) {
+		p.need = 1 + i % 8;
+		w.complete_need();
+		w.take_events();
+	}
+}
+
+void test_ten_pets() {
+	World w;
+	w.new_game();
+	w.money = 10000000;
+	for (int i = 0; i < 9; i++) check(i % 2 == 0 ? w.buy_egg(1) : @adopt_pet(w, i) != null, "There is room for pet " + (i + 2));
+	check(w.pets.length() == 10 && !w.has_room(), "Ten pets and eggs fill the home");
+	int money = w.money;
+	check(!w.buy_egg(1) && @adopt_pet(w, 3) == null, "No eleventh pet");
+	check(w.money == money && w.pets.length() == 10, "Being full costs nothing");
+	w.take_events();
+	// Eggs found or given turn into coins.
+	string t = w.give_egg(EGG_LEGENDARY);
+	check(w.pets.length() == 10 && w.money == money + 5000 && t.find("neighbor") >= 0, "A found egg goes to a neighbor for coins");
+	money = w.money;
+	w.gift_day = 100; w.gift_streak = 6;
+	check(w.take_gift(101) && w.pets.length() == 10 && w.money == money + 400, "The day 7 egg turns into coins");
+	// Trading still works.
+	w.make_offers();
+	check(w.offers.length() == 3 && w.accept_offer(0) && w.pets.length() == 10, "Trading works with ten pets");
+	// Room again: one more, and no more.
+	w.remove_pet(w.pets[0].id);
+	check(w.has_room() && w.buy_egg(1) && !w.buy_egg(1), "Room for one more after one is gone");
+	// An older game with more than ten keeps them all.
+	w.add_pet(1); w.add_pet(2); w.add_pet(3);
+	World b;
+	check(b.deserialize(w.serialize()) && b.pets.length() == 13 && !b.has_room(), "Older games keep all their pets");
+}
+
+void test_old_age() {
+	World w;
+	w.new_game();
+	w.pets.resize(0);
+	Pet@ p = w.add_pet(species_by_sound("lion"), 59);
+	w.companion = p.id;
+	w.set_name(p.id, "Leo");
+	check(golden_year(p) == 0 && !life_is_over(p), "No golden years before level 60");
+	care_for(w, 3);
+	check(p.level == MAX_LEVEL && p.golden == 0 && golden_year(p) == 1, "The golden years start at level 60");
+	check(w.status().find("Golden year 1 of 10") >= 0, "The status says the golden year");
+	for (int i = 0; i < 1000; i++) w.update(60.0);
+	check(p.golden == 0 && !life_is_over(p), "Time alone never makes a pet older");
+	care_for(w, 269);
+	check(golden_year(p) == 9, "Year 9 after 269 needs");
+	w.take_events();
+	p.need = NEED_HUNGRY;
+	w.complete_need();
+	string all = "";
+	WorldEvent@[] ev = w.take_events();
+	for (uint i = 0; i < ev.length(); i++) all += ev[i].text;
+	check(golden_year(p) == 10 && all.find("last golden year") >= 0, "The game says when the last year starts");
+	care_for(w, 29);
+	check(!life_is_over(p) && w.pass_away(p.id).empty() && w.pets.length() == 1, "Not one need too early");
+	// Climbing show levels gives more years.
+	p.show_level = 2000;
+	check(golden_years(p) == 20, "Twenty golden years at show level 2000");
+	p.show_level = 199;
+	World b;
+	check(b.deserialize(w.serialize()) && b.current().golden == 299, "Golden years are saved");
+	care_for(w, 1);
+	check(life_is_over(p), "The golden years are over after 300 needs");
+	check(b.deserialize(w.serialize()) && life_is_over(b.current()), "Closing the game does not skip the goodbye");
+	check(w.farewell_words(p).find("Leo lived a long and happy life") == 0, "Kind words to say goodbye");
+	p.ribbon = 2;
+	check(w.farewell_words(p).find("won " + total_ribbons(p) + " ribbons") > 0 && total_ribbons(p) == 21, "Each ribbon counts once");
+	string next = w.pass_away(p.id);
+	check(w.memories.length() == 1 && w.find_pet(p.id) is null, "Leo is in the memory book");
+	check(w.pets.length() == 1 && w.current().is_egg() && next.find("Welcome Egg") >= 0, "You are never left with no pet");
+	check(next.find("room for 9 new pets") >= 0, "It says how much room there is");
+	check(b.deserialize(w.serialize()) && b.memories.length() == 1 && b.memories[0].describe() == w.memories[0].describe() && b.memories[0].describe().find("Leo the Lion") == 0, "The memory book is saved");
+	// With ten pets, a new one fits after a goodbye, and a hatched pet comes along.
+	w.money = 1000000;
+	while (w.has_room()) check(@adopt_pet(w, 2) != null, "Filling up");
+	Pet@ old = w.current();
+	old.set_level(60);
+	old.golden = 300;
+	check(@adopt_pet(w, 4) == null, "Full before the goodbye");
+	next = w.pass_away(old.id);
+	check(w.pets.length() == 9 && @w.current() != null && !w.current().is_egg() && next.find("room for 1 new pet.") >= 0, "Another pet is with you");
+	check(@adopt_pet(w, 4) != null && w.pets.length() == 10, "You may get a new one");
+	w.new_game();
+	check(w.memories.length() == 0, "A new game has an empty memory book");
+}
+
 void took(string name) {
 	if (ticks() - g_part_start > 3000) println(name + " took " + (ticks() - g_part_start) / 1000 + " seconds");
 	g_part_start = ticks();
@@ -367,6 +461,8 @@ void main() {
 	test_goals_and_achievements(); took("Goals");
 	test_mall(); took("Shopping Center");
 	test_saving(); took("Saving");
+	test_ten_pets(); took("Ten pets");
+	test_old_age(); took("Old age");
 	println("Pet Show Star Tests: " + g_passed + " passed, " + g_failed + " failed.");
 	if (g_failed > 0) exit(1);
 }

@@ -491,10 +491,49 @@ void treat_screen() {
 	}
 }
 
+// ---- Old age (Paw Haven 1.5.0) ----
+
+// When a pet's golden years are over: says goodbye gently, then you may get a
+// new pet. Only asked for on the main screen, never in the middle of a game.
+void farewell_check() {
+	for (uint i = 0; i < g_world.pets.length(); i++) {
+		if (!life_is_over(g_world.pets[i])) continue;
+		World@ w = pause_time();
+		Pet@ p = w.pets[i];
+		play_sound_now("sounds/farewell.wav", -4.0);
+		string[] names = {"Say goodbye to " + p.name()};
+		string[] ids = {"bye"};
+		star_page(w.farewell_words(p), names, ids);
+		if (g_quit_to_title) {
+			resume_time(w);
+			return;
+		}
+		string next = w.pass_away(p.id);
+		w.save();
+		string[] n = {"Adopt a new pet: choose any animal", "Not now"};
+		string[] d = {"adopt", "back"};
+		string id = star_page(next + " You may get a new pet whenever you are ready.", n, d);
+		resume_time(w);
+		if (id == "adopt") adopt_screen();
+		return;
+	}
+}
+
+void memory_book_screen() {
+	World@ w = g_world;
+	string[] l;
+	for (uint i = 0; i < w.memories.length(); i++) l.insert_last(w.memories[i].describe());
+	read_list("Memory book. " + l.length() + (l.length() == 1 ? " pet" : " pets") + " you loved, always in your heart.", l);
+}
+
 // ---- Adopting ----
 
 void adopt_screen() {
 	World@ w = g_world;
+	if (!w.has_room()) {
+		say(w.full_words(), true);
+		return;
+	}
 	menu@ m = make_menu("Adopt a pet. Choose any animal, and it comes home with you today. You have " + w.money + " coins." + nav_hint());
 	// The newest animals first, then the rest.
 	int first_new = species_by_sound("pony");

@@ -418,6 +418,10 @@ Pet@ adopt_pet(World@ w, int species) {
 	if (species < 0 || species >= int(g_species.length())) return null;
 	Species@ s = g_species[species];
 	int price = adopt_price(species);
+	if (!w.has_room()) {
+		w.emit(EV_INFO, 0, w.full_words());
+		return null;
+	}
 	if (w.money < price) {
 		w.emit(EV_NO_MONEY, price, "Not enough coins. The " + s.name + " costs " + price + ", you have " + w.money + ".");
 		return null;

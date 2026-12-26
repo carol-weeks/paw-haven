@@ -663,6 +663,11 @@ def achievement():
     return chord([(0.0, 523.25), (0.12, 523.25), (0.2, 523.25), (0.3, 783.99), (0.3, 659.25), (0.55, 1046.5), (0.55, 1318.5)], 1.7, 3.2, 0.26)
 
 
+def farewell():
+    # Soft, slow and warm, like a lullaby.
+    return chord([(0.0, 392.0), (0.0, 261.63), (0.7, 329.63), (1.4, 293.66), (1.4, 196.0), (2.2, 261.63), (2.2, 329.63), (2.2, 392.0)], 4.6, 1.1, 0.16)
+
+
 # ---------- Menus ----------
 
 def menu_move():
@@ -702,7 +707,7 @@ SOUNDS = {
     "salon.wav": salon, "stroller.wav": stroller, "rustle.wav": rustle, "egg_found.wav": egg_found,
     "shell.wav": shell, "splash.wav": splash, "fishing.wav": fishing, "cheer.wav": cheer,
     "amb_mall.wav": amb_mall, "show_level.wav": show_level, "treat.wav": treat, "correct.wav": correct, "wrong.wav": wrong,
-    "hop.wav": hop, "pull.wav": pull, "race_start.wav": race_start, "gallop.wav": gallop, "goal.wav": goal, "achievement.wav": achievement,
+    "hop.wav": hop, "pull.wav": pull, "race_start.wav": race_start, "gallop.wav": gallop, "goal.wav": goal, "achievement.wav": achievement, "farewell.wav": farewell,
 }
 
 

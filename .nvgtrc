@@ -2,8 +2,8 @@
 output_basename = PawHaven
 product_name = Paw Haven
 product_identifier = com.sonagroop.pawhaven
-product_version = 1.4.0
-product_version_semantic = 1.4.0
+product_version = 1.5.0
+product_version_semantic = 1.5.0
 windows_bundle = 3
 
 [scripting]

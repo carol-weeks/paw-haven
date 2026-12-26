@@ -386,6 +386,51 @@ string ribbon_name(int ribbon) {
 	return "";
 }
 
+// ---- Room for ten pets, and old age (Paw Haven 1.5.0) ----
+// You can have up to ten pets at a time, eggs too. A pet at the top level
+// lives its golden years: each one is 30 needs met, so a pet only grows older
+// while you care for it, never while you are away. Every 200 show levels add a
+// year. After the last one it passes away of old age, and there is room for a
+// new pet.
+
+const int MAX_PETS = 10;
+const int CARE_PER_YEAR = 30;
+const int GOLDEN_YEARS = 10;
+
+int golden_years(Pet@ p) {
+	return GOLDEN_YEARS + p.show_level / 200;
+}
+
+// The golden year it is in now, from 1, or 0 before the top level.
+int golden_year(Pet@ p) {
+	if (p.is_egg() || p.level < MAX_LEVEL) return 0;
+	return ph_clampi(p.golden / CARE_PER_YEAR + 1, 1, golden_years(p));
+}
+
+bool life_is_over(Pet@ p) {
+	return !p.is_egg() && p.level >= MAX_LEVEL && p.golden >= golden_years(p) * CARE_PER_YEAR;
+}
+
+// A pet you loved, kept in the memory book.
+class Memory {
+	int species = 0;
+	string nickname = "";
+	int gender = 0;
+	int show_level = 1;
+	int ribbons = 0;
+	int care = 0;
+
+	string name() {
+		return nickname.empty() ? g_species[species].name : nickname;
+	}
+
+	string describe() {
+		string s = nickname.empty() ? g_species[species].name : nickname + " the " + g_species[species].name;
+		s += (gender == 1) ? ", girl" : ((gender == 2) ? ", boy" : "");
+		return s + ". Show level " + show_level + ", " + ribbons + (ribbons == 1 ? " ribbon" : " ribbons") + ". You cared for " + (gender == 1 ? "her" : (gender == 2 ? "him" : "it")) + " " + care + " times.";
+	}
+}
+
 // ---- Needs ----
 
 const int NEED_NONE = 0;
@@ -974,6 +1019,7 @@ class Pet {
 	bool groomed = false;   // fresh from the salon (until it next gets dirty)
 	int show_wins = 0;      // first places at the Pet Show
 	float show_wait = 0.0;  // seconds until it can be in the show again (not saved)
+	int golden = 0;         // needs met since the top level: its golden years
 	// Pet Show Star (Paw Haven 1.4.0).
 	int show_level = 1;     // 1 to 2,000
 	int happy = 0;          // every pet is happy; this makes it happier still
@@ -1140,6 +1186,7 @@ class World {
 	int money = 0;
 	int place = PLACE_HOME;
 	Pet@[] pets;
+	Memory@[] memories;     // pets that passed away of old age
 	int companion = -1;     // id of the pet or egg with you
 	int next_id = 1;
 	int[] item_counts;
@@ -1277,6 +1324,7 @@ class World {
 		money = START_COINS;
 		place = PLACE_HOME;
 		pets.resize(0);
+		memories.resize(0);
 		companion = -1;
 		next_id = 1;
 		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
@@ -1326,6 +1374,70 @@ class World {
 		p.ribbon = ribbon;
 		pets.insert_last(p);
 		return p;
+	}
+
+	// ---- Room for ten pets ----
+
+	bool has_room() {
+		return int(pets.length()) < MAX_PETS;
+	}
+
+	string full_words() {
+		return "You have " + pets.length() + " pets and eggs, and there is room for " + MAX_PETS + " at a time. You can get a new one when there is room.";
+	}
+
+	// An egg you were given or found. With no room for it, a kind neighbor
+	// raises it and gives you coins. Returns what happened to it, in words.
+	string give_egg(int egg) {
+		if (has_room()) {
+			add_pet_egg(egg);
+			return "It is in your backpack.";
+		}
+		int coins = g_eggs[egg].price;
+		money += coins;
+		return "You already have " + pets.length() + " pets and eggs, so a kind neighbor raises it and gives you " + coins + " coins.";
+	}
+
+	// ---- Old age ----
+
+	// The words for a pet whose golden years are over.
+	string farewell_words(Pet@ p) {
+		int r = total_ribbons(p);
+		return p.name() + " lived a long and happy life. Today " + p.they() + " fell asleep in your arms, warm and loved, and passed away peacefully of old age. "
+			+ "You cared for " + p.them() + " " + p.care + " times, and " + p.they() + " won " + r + (r == 1 ? " ribbon" : " ribbons") + " and reached show level " + p.show_level + ". "
+			+ p.name() + " is in your memory book now, in your backpack.";
+	}
+
+	// Says goodbye: the pet moves to the memory book and makes room for a new
+	// one. You are never left with no pet at all: then a Welcome Egg comes.
+	// Returns what happens next, in words.
+	string pass_away(int id) {
+		Pet@ p = find_pet(id);
+		if (@p == null || !life_is_over(p)) return "";
+		Memory m;
+		m.species = p.species;
+		m.nickname = p.nickname;
+		m.gender = p.gender;
+		m.show_level = p.show_level;
+		m.ribbons = total_ribbons(p);
+		m.care = p.care;
+		memories.insert_last(m);
+		bool with_you = (companion == id);
+		remove_pet(id);
+		for (uint i = 0; i < offers.length(); i++) if (offers[i].want_pet == id) offers[i].done = true;
+		task_need = NEED_NONE;
+		string t = "";
+		if (pets.length() == 0) {
+			companion = add_pet_egg(EGG_STARTER).id;
+			t = "A new Welcome Egg is waiting for you. ";
+		} else if (with_you) {
+			companion = pets[0].id;
+			for (uint i = 0; i < pets.length(); i++) if (!pets[i].is_egg()) { companion = pets[i].id; break; }
+			t = current().name() + " is with you now. ";
+		}
+		int room = MAX_PETS - int(pets.length());
+		if (room > 0) t += "You have room for " + room + (room == 1 ? " new pet." : " new pets.");
+		return t;
 	}
 
 	Pet@ find_pet(int id) {
@@ -1408,6 +1520,13 @@ class World {
 		emit(EV_TASK_DONE, earned, "Done! Plus " + earned + " coins. You have " + money + ".");
 		if (!p.is_egg()) p.happy++;
 		count(TA_NEEDS);
+		if (!p.is_egg() && p.level >= MAX_LEVEL) {
+			int before = golden_year(p);
+			p.golden++;
+			int year = golden_year(p);
+			if (year > before && year == golden_years(p)) emit(EV_INFO, 0, p.name() + " is very old now. This is " + p.their() + " last golden year. Make every day a happy one.");
+			else if (year > before) emit(EV_INFO, 0, p.name() + " is in golden year " + year + " of " + golden_years(p) + ".");
+		}
 		add_growth(p, 1 + extra_growth);
 	}
 
@@ -1424,7 +1543,7 @@ class World {
 			p.set_level(p.level + 1);
 			int coins = level_reward(p.level);
 			money += coins;
-			string top = (p.level == MAX_LEVEL) ? " That is the top level!" : "";
+			string top = (p.level == MAX_LEVEL) ? " That is the top level! " + p.name() + " has " + golden_years(p) + " golden years ahead." : "";
 			emit(EV_LEVEL, p.level, p.name() + " reached level " + p.level + " of " + MAX_LEVEL + "!" + top + " Plus " + coins + " coins.");
 			if (p.age != old_age) emit(EV_GROW, p.age, p.name() + " grew up! Now " + age_name(p.age) + ".");
 		}
@@ -1622,6 +1741,10 @@ class World {
 	bool buy_egg(int egg) {
 		if (egg == EGG_STARTER) return false;
 		EggType@ e = g_eggs[egg];
+		if (!has_room()) {
+			emit(EV_INFO, 0, full_words());
+			return false;
+		}
 		if (money < e.price) {
 			emit(EV_NO_MONEY, e.price, "Not enough coins. The " + e.name + " costs " + e.price + ", you have " + money + ".");
 			return false;
@@ -1909,8 +2032,8 @@ class World {
 		gift_day = today;
 		int day = ((gift_streak - 1) % 7) + 1;
 		if (day == 7) {
-			add_pet_egg(1);
-			emit(EV_GIFT, 0, "Day 7 gift: a Meadow Egg! It is in your backpack.");
+			string where = give_egg(1);
+			emit(EV_GIFT, 0, "Day 7 gift: a Meadow Egg! " + where);
 		} else {
 			int coins = 50 * day;
 			money += coins;
@@ -1976,7 +2099,7 @@ class World {
 		s += " With you: " + p.describe() + ".";
 		if (!p.is_egg() && !p.wearing_text().empty()) s += " Wearing " + p.wearing_text() + ".";
 		if (!p.is_egg() && p.level < MAX_LEVEL) s += " " + p.xp + " of " + tasks_to_level_up(p.level) + " tasks to level " + (p.level + 1) + ".";
-		else if (!p.is_egg()) s += " Top level!";
+		else if (!p.is_egg()) s += " Top level! Golden year " + golden_year(p) + " of " + golden_years(p) + ".";
 		if (task_need != NEED_NONE) s += " " + place_task_words(place, task_need) + ", almost done.";
 		else if (p.need != NEED_NONE) s += " " + p.They() + " " + need_is(p.need) + ". " + need_hint(p.need) + ".";
 		else s += " " + p.They() + " is " + (p.is_egg() ? "happy" : happy_name(p)) + ".";
@@ -2003,6 +2126,11 @@ class World {
 		}
 		// Show life comes after the pets, so each line finds its pet.
 		for (uint i = 0; i < pets.length(); i++) if (!pets[i].is_egg()) s += save_show(pets[i]);
+		for (uint i = 0; i < pets.length(); i++) if (pets[i].golden > 0) s += "golden=" + pets[i].id + "," + pets[i].golden + "\n";
+		for (uint i = 0; i < memories.length(); i++) {
+			Memory@ m = memories[i];
+			s += "memory=" + m.species + "," + (clean_name(m.nickname).empty() ? "~" : clean_name(m.nickname)) + "," + m.gender + "," + m.show_level + "," + m.ribbons + "," + m.care + "\n";
+		}
 		s += "tallies=" + join_ints(tallies) + "\nachieved=" + join_ints(achieved) + "\n";
 		if (goal_day >= 0) s += "goals=" + goal_day + "," + join_ints(goal_types) + "," + join_ints(goal_progress) + "," + (goals_all_done ? 1 : 0) + "\n";
 		for (uint i = 0; i < item_counts.length(); i++) {
@@ -2020,6 +2148,7 @@ class World {
 	bool deserialize(const string&in raw) {
 		if (raw.empty()) return false;
 		pets.resize(0);
+		memories.resize(0);
 		for (uint i = 0; i < item_counts.length(); i++) item_counts[i] = 0;
 		for (uint i = 0; i < furniture_owned.length(); i++) furniture_owned[i] = false;
 		for (uint i = 0; i < clothes_owned.length(); i++) clothes_owned[i] = false;
@@ -2058,6 +2187,23 @@ class World {
 			else if (k == "steps_walked") steps_walked = parse_int(v);
 			else if (k == "shells") shells = parse_int(v);
 			else if (k == "petshow") load_show(this, v);
+			else if (k == "golden") {
+				string[]@ f = v.split(",");
+				Pet@ p = (f.length() >= 2) ? find_pet(parse_int(f[0])) : null;
+				if (@p != null) p.golden = ph_clampi(parse_int(f[1]), 0, 1000000);
+			}
+			else if (k == "memory") {
+				string[]@ f = v.split(",");
+				if (f.length() < 6) continue;
+				Memory m;
+				m.species = ph_clampi(parse_int(f[0]), 0, g_species.length() - 1);
+				m.nickname = clean_name(f[1]);
+				m.gender = ph_clampi(parse_int(f[2]), 0, 2);
+				m.show_level = parse_int(f[3]);
+				m.ribbons = parse_int(f[4]);
+				m.care = parse_int(f[5]);
+				memories.insert_last(m);
+			}
 			else if (k == "tallies") split_ints(v, tallies);
 			else if (k == "achieved") {
 				string[]@ f = v.split(";");

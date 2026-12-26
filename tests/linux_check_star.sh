@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plays Pet Show Star (Paw Haven 1.4.0) in a real game, in a private test
 # setup: its own runtime folder, home, D-Bus session, hidden display (Xvfb
-# :88 to :90), silent sound server and a stand-in for Linda. Nothing reaches your
+# :88 to :91), silent sound server and a stand-in for Linda. Nothing reaches your
 # screen, speakers or the screen reader you are using.
 # It loads a saved game made by 1.3.0 with a Tiny Lion, then plays a training
 # game, a race and a sled pull, enters the Pet Show, looks at the show card,
@@ -9,7 +9,7 @@
 # clothes. Pictures go to tests/shots/star-*.png.
 # Run: nix-shell -p 'python3.withPackages(p:[p.pygobject3])' dbus xvfb pulseaudio xdotool imagemagick --run tests/linux_check_star.sh
 # PART=1 (default) is the games and a race, PART=2 the show, PART=3 adopting and
-# the Shopping Center. The parts can run side by side.
+# the Shopping Center, PART=4 ten pets and saying goodbye to an old one. The parts can run side by side.
 # It tests result/bin/paw-haven, so run nix-build first.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -81,6 +81,13 @@ play_until() {
   echo "NEVER HEARD: $1"; bad=1; return 1
 }
 enter() { local n; for n in $(seq 1 "$1"); do key Return 0.45; done; }
+if [ "${PART:-1}" = 4 ]; then
+  # Leo is at the end of a long life (one need left), in a home with ten pets.
+  sed -i 's/^pet=1,.*/pet=1,46,1,5,0,2,320,Leo,2,3,1,-1;-1;-1;-1;-1;-1,60,-1,-1,-1,0,0/; s/^next_id=.*/next_id=11/' "$SAVE/save.txt"
+  for i in 2 3 4 5 6 7 8 9 10; do echo "pet=$i,$i,1,0,0,0,0,~,0,0,1,-1;-1;-1;-1;-1;-1,5,-1,-1,-1,0,0"; done >> "$SAVE/save.txt"
+  echo "golden=1,299" >> "$SAVE/save.txt";
+  for i in 0 1 2 3; do echo "item=$i,5"; done >> "$SAVE/save.txt"
+fi
 "$GAME" >"$T/game.log" 2>&1 & G=$!
 sleep 5
 key Return 2; shot 01-home
@@ -115,6 +122,29 @@ case "${PART:-1}" in
   pick "Put it on"; shot 24-wearing; key Escape 0.8; key Escape 0.8
   key Escape 1; shot 25-mall-dressed
   ;;
+4)
+  pick "Pet Show Star"; pick "Adopt a pet"; sleep 1   # full: ten pets
+  key Escape 1
+  # Wait for Leo to need something, then go where it is met.
+  for n in $(seq 1 20); do grep -q "Leo \(is\|wants\)" "$LOG" && break; sleep 1; done
+  sleep 1; line=$(grep "SAY: Leo \(is\|wants\)" "$LOG" | tail -1); echo "Heard: $line"
+  case "$line" in
+    *hungry*) pick "Feed your pet"; key Return 1; key Escape 0.8;;
+    *thirsty*) pick "Give your pet a drink"; key Return 1; key Escape 0.8;;
+    *story*) pick "Go somewhere"; pick "Library"; sleep 3; pick "Storytime" ;;
+    *sick*) pick "Go somewhere"; pick "Vet Clinic"; sleep 3; key Up; key Down;;
+    *stars*) pick "Go somewhere"; pick "Lighthouse"; sleep 3;;
+    *bored*) pick "Go somewhere"; pick "Park"; sleep 3;;
+  esac
+  # At the right place, the task is the line that ends with "for your Leo".
+  if ! grep -q "long and happy life" "$LOG"; then
+    for n in $(seq 1 20); do case "$(said)" in *"for your Leo") key Return 8; break;; esac; key Down; done
+  fi
+  sleep 1; shot 26-goodbye
+  pick "Say goodbye to Leo"; shot 27-next
+  pick "Adopt a new pet"; pick "Goat"; key Escape 0.8
+  pick "Backpack"; shot 28-backpack; pick "Memory book"; shot 29-memories
+  ;;
 esac
 sleep 0.5; cleanup; trap - EXIT
 fail=$bad
@@ -122,6 +152,7 @@ case "${PART:-1}" in
 1) W=("Pet Show Star. Leo, show level 1 of 2000" "Training games for Leo" "Spelling Bee, show level" "Sled Pull");;
 2) W=("walk into the ring for Best Dressed" "ribbon" "Daily goals" "never empty");;
 3) W=("Adopt a pet. Choose any animal" "Pet Shopping Center" "You bought the Rainbow Sweater" "Wearing Rainbow Sweater");;
+4) W=("there is room for 10 at a time" "Leo lived a long and happy life" "You have room for 1 new pet" "You adopted a Goat" "Memory book. 1 pet you loved" "Leo the Lion, boy");;
 esac
 for want in "${W[@]}"; do
   grep -qi "SAY: .*$want" "$LOG" && echo "ok: $want" || { echo "MISSING: $want"; fail=1; }

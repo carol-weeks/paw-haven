@@ -388,9 +388,9 @@ bool beach_fun(World@ w, int what) {
 	if (what == 1) {
 		int r = random(1, 100);
 		if (r <= 3) {
-			w.add_pet_egg(EGG_OCEAN);
+			string kept = w.give_egg(EGG_OCEAN);
 			w.eggs_found++;
-			w.emit(EV_EGG_FOUND, EGG_OCEAN, n + " digs and digs and finds an Ocean Egg buried in the sand! It is in your backpack.");
+			w.emit(EV_EGG_FOUND, EGG_OCEAN, n + " digs and digs and finds an Ocean Egg buried in the sand! " + kept);
 		} else if (r <= 60) {
 			int coins = random(10, 60);
 			w.money += coins;
@@ -550,9 +550,10 @@ int search_spot(World@ w, int spot) {
 	if (what >= 0) {
 		h.found++;
 		w.eggs_found++;
-		w.add_pet_egg(what);
+		bool room = w.has_room();
+		string kept = w.give_egg(what);
 		string wow = (what == EGG_MYTH || what == EGG_LEGENDARY) ? " Wow, a rare one! " : " ";
-		w.emit(EV_EGG_FOUND, what, "You found a " + g_eggs[what].name + " " + where + "!" + wow + "It is in your backpack. Take it with you to help it hatch.");
+		w.emit(EV_EGG_FOUND, what, "You found a " + g_eggs[what].name + " " + where + "!" + wow + kept + (room ? " Take it with you to help it hatch." : ""));
 	} else if (what == -2) {
 		int coins = random(30, 90);
 		w.money += coins;

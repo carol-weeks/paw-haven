@@ -1,4 +1,4 @@
-Paw Haven v1.4.0
+Paw Haven v1.5.0
 Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -105,6 +105,21 @@ PET BOUTIQUE AND MORE IN THE SHOPS
   anywhere: Bubble Shampoo (dirty), Medicine (sick), Travel Pillow (sleepy),
   Storybook (wants a story), Star Projector (wants to see the stars), Energy
   Snack (tired from playing) and Vitamins (helps it grow).
+
+NEW IN 1.5.0: TEN PETS, AND OLD AGE
+-----------------------------------
+- You can have up to 10 pets at a time. Eggs count too, because they hatch into
+  pets. If you find an egg or get one as a gift when you have no room, a kind
+  neighbor raises it and gives you coins for it. Trading still works.
+  Games saved with more than 10 pets keep them all.
+- Old age: a pet at level 60 lives its golden years. There are 10, and one more
+  for every 200 show levels. A golden year is 30 times that you meet your pet's
+  needs. Your pet never gets older while you are away. The game tells you each
+  new golden year, and when the last one starts.
+- After its last golden year a pet passes away peacefully of old age. Then you
+  may get a new pet. If it was your only one, a new Welcome Egg comes.
+- The memory book in your backpack keeps every pet you loved: its name, show
+  level, ribbons, and how often you cared for it.
 
 NEW IN 1.4.0: PET SHOW STAR
 ---------------------------

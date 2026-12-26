@@ -198,6 +198,8 @@ void fill_menu(menu@ m, ActionList@ a) {
 // The main game screen. Returns when the player quits to the title.
 void play_place_screen() {
 	while (@g_world != null && !g_quit_to_title) {
+		farewell_check();
+		if (g_quit_to_title) break;
 		ActionList@ acts = build_actions(g_world);
 		menu@ m = make_menu(at_place(g_world.place) + "." + nav_hint());
 		fill_menu(m, acts);
@@ -212,6 +214,8 @@ void play_place_screen() {
 				else chosen = m.selected_item_id;
 				break;
 			}
+			// A pet at the end of a long life: time to say goodbye.
+			if (@g_world.current() != null && life_is_over(g_world.current())) break;
 			// Keep the list up to date as time passes.
 			ActionList@ now = build_actions(g_world);
 			// The heading follows you when you arrive somewhere new.
@@ -229,7 +233,7 @@ void play_place_screen() {
 			}
 		}
 		if (escaped) chosen = "menu";
-		do_action(chosen);
+		if (!chosen.empty()) do_action(chosen);
 	}
 }
 
@@ -491,7 +495,7 @@ void shop_furniture() {
 
 void shop_eggs() {
 	World@ w = g_world;
-	menu@ m = make_menu("Egg Nursery. Eggs hatch after you help them three times. You have " + w.money + " coins." + nav_hint());
+	menu@ m = make_menu("Egg Nursery. " + (w.has_room() ? "" : w.full_words() + " ") + "Eggs hatch after you help them three times. You have " + w.money + " coins." + nav_hint());
 	for (uint i = 1; i < g_eggs.length(); i++) {
 		EggType@ e = g_eggs[i];
 		string names = "";
@@ -535,7 +539,7 @@ void house_screen() {
 void backpack_screen() {
 	World@ w = g_world;
 	while (true) {
-		menu@ m = make_menu("Backpack. " + w.pets.length() + " pets and eggs. Choose one to have it with you." + nav_hint());
+		menu@ m = make_menu("Backpack. " + w.pets.length() + " pets and eggs, with room for " + MAX_PETS + ". Choose one to have it with you." + nav_hint());
 		for (uint i = 0; i < w.pets.length(); i++) {
 			Pet@ p = w.pets[i];
 			string with = (p.id == w.companion) ? ", with you now" : "";
@@ -545,10 +549,15 @@ void backpack_screen() {
 		for (uint i = 0; i < g_items.length(); i++) {
 			if (w.item_counts[i] > 0) items += (items.empty() ? "" : ", ") + w.item_counts[i] + " " + g_items[i].name;
 		}
+		if (w.memories.length() > 0) m.add_item("Memory book: " + w.memories.length() + (w.memories.length() == 1 ? " pet" : " pets") + " you loved", "memories");
 		m.add_item("Items: " + (items.empty() ? "none" : items), "items");
 		m.add_item("Go back", "back");
 		string id = run_menu(m);
 		if (id.empty() || id == "back") return;
+		if (id == "memories") {
+			memory_book_screen();
+			continue;
+		}
 		if (id == "items") {
 			say("Items: " + (items.empty() ? "none" : items), true);
 			continue;
@@ -754,6 +763,8 @@ void how_to_play() {
 		"Every need you take care of pays coins and helps your pet grow. Eggs hatch after 2 tasks for the Welcome Egg, 3 for the others.",
 		"Levels: every pet has its own level, from 1 to 60. Each task moves it toward the next level, and each new level pays coins: twice the level. Up to level 19 one task is a level, then 2 tasks, and from level 40, 3 tasks.",
 		"As it levels up, your pet grows: Tiny at levels 1 to 10, Little from 11, Playful from 21, Brave from 31, Wise from 41, and Elder from 51. Level 60 is the top.",
+		"Old age: a pet at level 60 lives its golden years, 10 of them, and one more for every 200 show levels. A golden year is 30 times that you meet its needs, so your pet never gets older while you are away. The game tells you when the last golden year starts. After it, your pet passes away peacefully of old age. It stays in the memory book in your backpack, and you may get a new pet.",
+		"Room for pets: you can have up to 10 pets at a time, and eggs count too. If you find an egg or get one as a gift when you have no room, a kind neighbor raises it and gives you coins for it. Trading still works, because you trade one pet for one pet.",
 		"Food and drinks help anywhere. At home the bowls are free. Sleepy: your bed or the hammock at the Lighthouse. Dirty: your bathtub or the Splash Pool. Bored: the Park, or throw a Bouncy Ball. Library storytime, Vet Clinic and stargazing at the top of the Lighthouse pay the most.",
 		"Shops: the Food Market sells food and drinks. Pet Treats and Berry Smoothies count as two tasks, a Golden Carrot as four. The Toy and Gear Shop sells the Bouncy Ball, the Scooter and Rocket Skates.",
 		"Gear is yours to keep. The Scooter makes every trip take half the time. Rocket Skates take you anywhere almost at once.",
@@ -828,7 +839,7 @@ void learn_sounds() {
 		"Pet Salon", "Salon treatment", "Campground", "Beach", "Egg Hunt Woods", "Searching for eggs", "Found an egg", "Found a seashell",
 		"Splashing", "Fishing", "Stroller", "The crowd cheers",
 		"Pet Shopping Center", "Climbing show levels", "Eating a treat", "Right answer", "Wrong answer", "Jumping an obstacle", "Pulling the sled",
-		"Race start", "Galloping", "Daily goal done", "Achievement"};
+		"Race start", "Galloping", "Daily goal done", "Achievement", "Saying goodbye"};
 	string[] more_files = {"egg_wobble", "hatch",
 		"need_chime", "task_sleep", "task_wash", "task_play", "task_story", "task_vet", "task_stars", "task_bowl",
 		"coins", "grow_up", "eat", "drink", "buy", "no_money", "ribbon", "gear",
@@ -837,7 +848,7 @@ void learn_sounds() {
 		"amb_salon", "salon", "amb_camp", "amb_beach", "amb_woods", "rustle", "egg_found", "shell",
 		"splash", "fishing", "stroller", "cheer",
 		"amb_mall", "show_level", "treat", "correct", "wrong", "hop", "pull",
-		"race_start", "gallop", "goal", "achievement"};
+		"race_start", "gallop", "goal", "achievement", "farewell"};
 	for (uint i = 0; i < more_names.length(); i++) {
 		names.insert_last(more_names[i]);
 		files.insert_last(more_files[i]);
