@@ -126,6 +126,7 @@ int finish_playdate(World@ w, PetFriend@ f, int game, int rounds_won, const stri
 	}
 	string friends_now = (f.friendship == BEST_FRIENDS) ? " " + n + " and " + f.name + " are best friends now!" : "";
 	w.emit(EV_FRIEND, coins, res + " Plus " + coins + " coins." + friends_now);
+	w.count(TA_PLAYDATES);
 	if (@p != null && p.need == NEED_BORED) w.complete_need();
 	else if (@p != null && !p.is_egg() && f.friendship == BEST_FRIENDS) w.add_growth(p, 1);
 	return coins;
@@ -192,6 +193,7 @@ bool salon_service(World@ w, int service, int choice = 0) {
 	w.money -= price;
 	p.groomed = true;
 	w.emit(EV_SALON, service, text + " You have " + w.money + " coins.");
+	w.count(TA_SALON);
 	if ((service == SALON_BATH || service == SALON_SPA) && p.need == NEED_DIRTY) w.complete_need(service == SALON_SPA ? 1 : 0);
 	else if (service == SALON_SPA) w.add_growth(p, 2);
 	return true;
@@ -324,6 +326,7 @@ int finish_walk(World@ w, int steps, int found_coins) {
 	string ride = (w.riding && w.stroller >= 0) ? " " + n + " rode in the " + g_items[w.stroller].name + " and enjoyed the view." : "";
 	string milestone = (w.walks_done % 10 == 0) ? " That is walk number " + w.walks_done + "! A bonus of 100 coins." : "";
 	w.emit(EV_WALK, coins, "Home from your walk: " + steps + " steps." + ride + " Plus " + coins + " coins. You have walked " + w.walks_done + (w.walks_done == 1 ? " time." : " times.") + milestone);
+	w.count(TA_WALKS);
 	if (@p != null && p.need == NEED_BORED) w.complete_need();
 	else if (@p != null && !p.is_egg() && steps >= WALK_STEPS) w.add_growth(p, 1);
 	return coins;
@@ -339,10 +342,9 @@ string show_class_name(int age) {
 	return "Senior Class";
 }
 
-string[] g_show_categories = {"Cutest Pet", "Best Dressed", "Best Tricks", "Best Groomed", "Grand Champion"};
 const float SHOW_WAIT = 60.0; // a pet can be in the show once a minute
 
-// How well a pet does in a category (before a little luck).
+// The care, clothes, tricks and grooming part of the first five categories.
 int show_score(World@ w, Pet@ p, int category) {
 	int worn = 0;
 	for (int i = 0; i < WEAR_SLOTS; i++) if (p.wearing[i] >= 0) worn++;
@@ -356,42 +358,7 @@ int show_score(World@ w, Pet@ p, int category) {
 	return base + worn * 4 + p.trick_count() * 4 + groom / 2 + p.ribbon * 8;
 }
 
-// Enters a pet in a category of its age class. Returns its place (1 is first), or 0 if it could not enter.
-int enter_show_class(World@ w, int id, int category) {
-	Pet@ p = w.find_pet(id);
-	if (@p == null || p.is_egg()) {
-		w.emit(EV_INFO, 0, "Only hatched pets can be in the show.");
-		return 0;
-	}
-	if (category < 0 || category >= int(g_show_categories.length())) return 0;
-	if (p.show_wait > 0.0) {
-		w.emit(EV_INFO, 0, p.name() + " is resting after the last show. Try again in " + int(ceil(p.show_wait)) + " seconds.");
-		return 0;
-	}
-	p.show_wait = SHOW_WAIT;
-	int mine = show_score(w, p, category) + random(0, 25);
-	int place = 1;
-	for (int k = 0; k < 5; k++) {
-		if (random(15, 75) > mine) place++;
-	}
-	int[] prize = {0, 300, 150, 75, 30, 30, 30};
-	int coins = prize[ph_clampi(place, 1, 6)];
-	w.money += coins;
-	string cls = show_class_name(p.age);
-	string cat = g_show_categories[category];
-	string text = "";
-	if (place == 1) {
-		p.show_wins++;
-		text = "The judges have decided! In the " + cls + ", " + cat + " goes to " + p.name() + "! First place and a gold trophy!";
-		if (p.show_wins % 5 == 0) text += " That is " + p.show_wins + " first places!";
-	} else if (place <= 3) {
-		text = p.name() + " takes " + (place == 2 ? "second" : "third") + " place for " + cat + " in the " + cls + ". Well done!";
-	} else {
-		text = p.name() + " did a lovely job in the " + cls + " " + cat + " and gets a thank-you rosette.";
-	}
-	w.emit(EV_SHOW, place, text + " Plus " + coins + " coins.");
-	return place;
-}
+// Entering the show is in show_star.nvgt: enter_show_class.
 
 // ---- Beach ----
 
@@ -526,7 +493,8 @@ int hunt_egg_type() {
 	int r = random(1, 100);
 	if (r <= 5) return EGG_MYTH;
 	if (r <= 14) return EGG_LEGENDARY;
-	if (r <= 26) return EGG_HOLIDAY;
+	if (r <= 22) return EGG_HOLIDAY;
+	if (r <= 28) return EGG_SHOW_STAR;
 	if (r <= 41) return EGG_MEADOW;
 	if (r <= 55) return EGG_OCEAN;
 	if (r <= 67) return 3;   // Sky Egg

@@ -1,0 +1,372 @@
+// Tests for Pet Show Star (src/show_star.nvgt, Paw Haven 1.4.0).
+// Run: nvgt tests/test_show.nvgt
+
+#include "../src/world.nvgt"
+
+int g_passed = 0;
+int g_failed = 0;
+
+void check(bool cond, string label) {
+	if (cond) g_passed++;
+	else {
+		g_failed++;
+		if (g_failed < 40) println("FAIL: " + label);
+	}
+}
+
+Pet@ star(World@ w, string snd = "puppy") {
+	w.new_game();
+	Pet@ p = w.add_pet(species_by_sound(snd), 1);
+	w.choose_companion(p.id);
+	w.take_events();
+	return p;
+}
+
+string all_text(World@ w) {
+	string t = "";
+	WorldEvent@[] e = w.take_events();
+	for (uint i = 0; i < e.length(); i++) t += e[i].text + " ";
+	return t;
+}
+
+void test_words() {
+	string[] seen;
+	for (int b = 0; b < 5; b++) {
+		string[]@ l = word_band(b);
+		check(l.length() == 30, "Band " + b + " has 30 words: " + l.length());
+		for (uint i = 0; i < l.length(); i++) {
+			check(seen.find(l[i]) < 0, "Word only once: " + l[i]);
+			seen.insert_last(l[i]);
+			for (uint k = 0; k < i; k++) if (same_letters(l[i], l[k])) check(false, l[i] + " and " + l[k] + " are anagrams");
+		}
+	}
+	string[] small;
+	for (uint i = 0; i < g_hidden_words.length(); i++) {
+		check(small.find(g_hidden_words[i]) < 0, "Hidden word only once: " + g_hidden_words[i]);
+		small.insert_last(g_hidden_words[i]);
+	}
+	init_show_star();
+	check(g_trivia_medium.length() == 30 && g_trivia_hard.length() >= 30, "Trivia: " + g_trivia_medium.length() + " medium, " + g_trivia_hard.length() + " hard");
+	check(g_manners.length() == 24 && g_themes.length() == 14, "24 manners cards and 14 themes");
+}
+
+// Every question at every difficulty has one right answer, different choices, and words to say.
+void test_questions() {
+	World w;
+	Pet@ p = star(w);
+	for (int game = 0; game < SG_RACE; game++) {
+		if (game == SG_SLED) continue;
+		for (int tier = 1; tier <= SHOW_TIERS; tier++) {
+			for (int rep = 0; rep < 6; rep++) {
+				string[] used;
+				p.species = random(0, g_species.length() - 1);
+				for (int n = 0; n < show_rounds(game, tier); n++) {
+					ShowRound@ r = make_show_round(game, tier, n, p, used);
+					string at = g_show_games[game] + " at difficulty " + tier;
+					check(r.steps.length() > 0, at + " has a question");
+					for (uint s = 0; s < r.steps.length(); s++) {
+						ShowStep@ st = r.steps[s];
+						check(!st.text.empty() && !st.why.empty(), at + " has words");
+						check(st.choices.length() >= 3 && st.choices.length() <= 9, at + " has 3 to 9 choices, not " + st.choices.length() + ": " + st.text);
+						check(st.correct >= 0 && st.correct < int(st.choices.length()), at + " has a right answer");
+						bool twice = false;
+						for (uint a = 0; a < st.choices.length(); a++) for (uint b = 0; b < a; b++) if (st.choices[a] == st.choices[b]) twice = true;
+						check(!twice, at + " has different choices: " + st.text);
+						check(st.text.find("NAME") < 0, at + " says the pet's name");
+						check(st.text.find("{") < 0 && r.listen.find("{") < 0, at + " has no odd signs");
+					}
+				}
+			}
+		}
+	}
+	// Harder as levels go up: more to remember, more choices.
+	string[] u;
+	check(make_show_round(SG_TRICKS, 1, 0, p, u).steps.length() < make_show_round(SG_TRICKS, 20, 0, p, u).steps.length(), "Trick Time gets longer");
+	check(make_show_round(SG_SCRAMBLE, 1, 0, p, u).steps[0].choices.length() < make_show_round(SG_SCRAMBLE, 20, 0, p, u).steps[0].choices.length(), "Word Scramble gets more choices");
+	check(hides_in("ant", "elephant") && !hides_in("cat", "elephant"), "Ant hides in elephant, cat does not");
+	for (int i = 0; i < 400; i++) {
+		string m = misspell("kitten");
+		check(!m.empty(), "A misspelling is never empty");
+	}
+}
+
+void test_word_hunt_is_fair() {
+	World w;
+	Pet@ p = star(w);
+	for (int i = 0; i < 600; i++) {
+		string[] used;
+		ShowStep@ st = make_show_round(SG_WORDHUNT, random(1, 20), 0, p, used).steps[0];
+		if (st.text.find("inside ") < 0) continue;
+		string big = st.text.substr(st.text.find("inside ") + 7);
+		big = big.substr(0, big.find(","));
+		for (uint c = 0; c < st.choices.length(); c++) check((big.find(st.choices[c]) >= 0) == (int(c) == st.correct), "Only one word hides in " + big + ": " + st.choices[c]);
+	}
+}
+
+void test_levels() {
+	check(MAX_SHOW_LEVEL == 2000, "Show levels go to 2,000");
+	int last = 0;
+	for (int l = 1; l <= 2000; l++) {
+		int t = show_tier(l);
+		check(t >= last && t <= last + 1, "Difficulty never jumps, level " + l);
+		last = t;
+	}
+	check(show_tier(1) == 1 && show_tier(2000) == 20, "Difficulty 1 at the start and 20 at the top");
+	check(show_division(1) == 0 && show_division(200) == 0 && show_division(201) == 1 && show_division(2000) == 9, "A bigger show every 200 levels");
+	World w;
+	Pet@ p = star(w);
+	check(p.show_level == 1 && happy_name(p) == "happy", "A new pet is level 1 and happy");
+	int wis = p.stats[STAT_WISDOM];
+	int hap = p.happy;
+	climb_levels(w, p, 9);
+	check(p.show_level == 10 && p.stats[STAT_WISDOM] == wis + 9 && p.happy == hap + 18, "Climbing makes a pet wiser and happier");
+	check(all_text(w).find("Level 10 Ribbon") > 0, "A ribbon at level 10");
+	check(p.age == 0, "It is still Tiny: show levels are for every age");
+	// All the way to the top by playing well.
+	int games = 0;
+	while (p.show_level < 2000 && games < 3000) {
+		finish_show_game(w, p, games % SG_RACE, 3, "Test.");
+		games++;
+	}
+	check(p.show_level == 2000, "Level 2,000 can be reached (" + games + " perfect games)");
+	climb_levels(w, p, 5);
+	check(p.show_level == 2000, "2,000 is the top");
+	check(total_ribbons(p) > 250, "A top pet has hundreds of ribbons: " + total_ribbons(p));
+	check(beauty_level(p) >= 7, "And is beautiful: " + beauty_level(p));
+	check(levels_for_score(5, 5) == 3 && levels_for_score(4, 5) == 2 && levels_for_score(3, 5) == 1 && levels_for_score(2, 5) == 0, "Levels for a score");
+}
+
+void test_ribbons() {
+	World w;
+	Pet@ p = star(w);
+	finish_show_game(w, p, SG_SPELLING, 3, "5 of 5 right.");
+	string t = all_text(w);
+	check(t.find("Green Spelling Ribbon") > 0, "The first good Spelling Bee wins a Green Ribbon: " + t);
+	for (int i = 0; i < 249; i++) finish_show_game(w, p, SG_SPELLING, 1, "Test.");
+	check(game_ribbon_rank(p.game_wins[SG_SPELLING]) == 10, "250 good games: the Rainbow Ribbon");
+	check(smart_rank(p) >= 7, "Smart games win the Smart Ribbon");
+	check(code_place(ribbon_code(3, 2)) == 2 && code_division(ribbon_code(3, 2)) == 3, "Ribbon codes");
+	check(ribbon_code(1, 6) > ribbon_code(0, 1), "A bigger show counts for more");
+	check(ribbon_lines(p).length() >= 3, "The ribbon wall has lines");
+}
+
+void test_show() {
+	World w;
+	Pet@ p = star(w, "monkey");
+	check(g_show_cats.length() == 26 && p.ribbon_best.length() == g_show_cats.length(), "26 show categories");
+	int id = w.pets[0].id;
+	check(enter_show_class(w, id, 0) == 0, "An egg cannot be in the show");
+	check(enter_show_class(w, p.id, CAT_BEST_IN_SHOW) == 0, "Best in Show needs Best of Kind first");
+	// Every category, at every age.
+	for (int age = 0; age < AGE_COUNT; age++) {
+		p.set_level(first_level_of_age(age));
+		for (int c = 0; c < 25; c++) {
+			p.show_wait = 0.0;
+			int place = enter_show_class(w, p.id, c, 3);
+			check(place >= 1 && place <= 6, "Age " + age_name(age) + " can enter " + g_show_cats[c].name);
+			check(p.ribbon_best[c] > 0, "Every place gets a ribbon: " + g_show_cats[c].name);
+		}
+	}
+	for (int i = 0; i < 60 && !p.best_of_kind; i++) { p.show_wait = 0.0; enter_show_class(w, p.id, CAT_BEST_OF_KIND, 3); }
+	p.show_wait = 0.0;
+	check(p.best_of_kind && enter_show_class(w, p.id, CAT_BEST_IN_SHOW, 3) >= 1, "After Best of Kind, Best in Show is open");
+	// Good answers matter, at the bottom and at the top.
+	int[] levels = {1, 500, 2000};
+	for (uint l = 0; l < levels.length(); l++) {
+		int good = 0;
+		int bad = 0;
+		for (int i = 0; i < 300; i++) {
+			p.show_level = levels[l];
+			for (int s = 0; s < STAT_COUNT; s++) p.stats[s] = levels[l] / 5 + 1;
+			p.show_wait = 0.0;
+			if (enter_show_class(w, p.id, 5, 3) == 1) good++;
+			p.show_level = levels[l];
+			p.show_wait = 0.0;
+			if (enter_show_class(w, p.id, 5, 0) == 1) bad++;
+		}
+		println("Level " + levels[l] + ": first place " + good + " of 300 with 3 right answers, " + bad + " with none");
+		check(good > 180 && bad < good / 2, "Right answers win shows at level " + levels[l]);
+	}
+	// A rest after a show; a treat ends it.
+	p.show_wait = 0.0;
+	enter_show_class(w, p.id, 5, 3);
+	check(enter_show_class(w, p.id, 5, 3) == 0, "A rest between shows");
+	give_treat(w, 0);
+	check(enter_show_class(w, p.id, 5, 3) > 0, "A treat ends the rest");
+}
+
+void test_races() {
+	for (int tier = 1; tier <= SHOW_TIERS; tier++) {
+		for (int rep = 0; rep < 40; rep++) {
+			EffortRun@ r = make_effort(4 + rep % 3, tier);
+			// Play the best plan: at each step, the move that still reaches the best distance.
+			int best = r.best;
+			while (!r.done()) {
+				bool moved = false;
+				for (int m = EFFORT_MOVES - 1; m >= 0 && !moved; m--) {
+					if (!r.can(m)) continue;
+					int e = ph_clampi(r.energy - effort_cost(r.ground[r.turn], m), 0, EFFORT_MAX);
+					if (r.distance + effort_steps(r.ground[r.turn], m) + far_from(r, r.turn + 1, e) == best) { r.go(m); moved = true; }
+				}
+				check(moved, "The best plan is always playable");
+				if (!moved) break;
+			}
+			check(r.distance == best && r.place() == 1, "The best plan wins the race at difficulty " + tier);
+			check(sled_goal(r, tier) <= best && sled_levels(best, sled_goal(r, tier)) == 3, "The flag can always be reached");
+		}
+	}
+	// Long races: the planned best is never less than two short races put together.
+	for (int i = 0; i < 200; i++) {
+		EffortRun@ r = make_effort(10, random(1, 20));
+		check(r.best >= 20 && effort_best(r.ground) == r.best, "A long race can be planned");
+	}
+	// Always the same easy move does not win at the top.
+	int wins = 0;
+	for (int i = 0; i < 200; i++) {
+		EffortRun@ r = make_effort(8, 20);
+		while (!r.done()) r.go(1);
+		if (r.place() == 1) wins++;
+	}
+	check(wins < 20, "Just trotting does not win at the top: " + wins + " of 200");
+	World w;
+	Pet@ p = star(w);
+	finish_race(w, p, 0, 1);
+	check(p.place_counts[0] == 1 && w.tallies[TA_RACE_WINS] == 1 && p.show_level == 4, "Winning a race: a Blue Ribbon and 3 levels");
+	finish_race(w, p, 0, 6);
+	check(p.place_counts[5] == 1 && p.show_level == 4, "Last place still gets a Green Ribbon");
+}
+
+// The farthest from here on, by trying everything.
+int far_from(EffortRun@ r, int t, int e) {
+	if (t >= int(r.ground.length())) return 0;
+	int best = 0;
+	for (int m = 0; m < EFFORT_MOVES; m++) {
+		int c = effort_cost(r.ground[t], m);
+		if (c > e) continue;
+		int d = effort_steps(r.ground[t], m) + far_from(r, t + 1, ph_clampi(e - c, 0, EFFORT_MAX));
+		if (d > best) best = d;
+	}
+	return best;
+}
+
+void test_treats_and_adopting() {
+	World w;
+	Pet@ p = star(w);
+	for (int i = 0; i < 500; i++) check(give_treat(w, i % g_treats.length()), "The treat jar is never empty");
+	check(p.treats == 500 && happy_tier(p.happy) >= 5, "Treats make a pet happier: " + happy_name(p));
+	p.need = NEED_HUNGRY;
+	give_treat(w, 0);
+	check(p.need == NEED_NONE, "A treat feeds a hungry pet");
+	w.companion = w.pets[0].id;
+	check(!give_treat(w, 0), "An egg cannot eat treats");
+	check(treat_everyone(w) == 1, "A treat for every hatched pet");
+	string[] want = {"pony", "monkey", "brown_bear", "elephant", "goat", "donkey", "cow", "rainbow_pony", "tiger", "horse", "puppy", "kitten"};
+	for (uint i = 0; i < want.length(); i++) {
+		w.money = 10000;
+		Pet@ a = adopt_pet(w, species_by_sound(want[i]));
+		check(@a != null && w.companion == a.id && w.money < 10000, "You can adopt a " + want[i]);
+	}
+	w.money = 10;
+	check(adopt_pet(w, species_by_sound("tiger")) is null && w.money == 10, "Adopting needs enough coins");
+}
+
+void test_goals_and_achievements() {
+	init_goals();
+	for (int d = 20000; d < 20100; d++) {
+		int[] g = goals_for_day(d);
+		for (uint a = 0; a < g.length(); a++) for (uint b = 0; b < a; b++) check(g[a] != g[b], "Five different goals on day " + d);
+	}
+	World w;
+	Pet@ p = star(w);
+	w.start_goals(20000);
+	w.take_events();
+	int money = w.money;
+	for (int i = 0; i < GOALS_A_DAY; i++) {
+		GoalType@ g = g_goal_types[w.goal_types[i]];
+		w.count(g.tally, g.need);
+	}
+	check(w.goals_done() == GOALS_A_DAY && w.money == money + GOALS_A_DAY * GOAL_COINS + ALL_GOALS_COINS, "All goals done: coins and a bonus");
+	w.start_goals(20000);
+	check(w.goals_done() == GOALS_A_DAY, "The same day keeps its goals");
+	w.start_goals(20001);
+	check(w.goals_done() == 0, "A new day has new goals");
+	check(g_achievements.length() == 100, "100 achievements: " + g_achievements.length());
+	for (uint i = 0; i < g_achievements.length(); i++) for (uint k = 0; k < i; k++) if (g_achievements[i].id == g_achievements[k].id) check(false, "Achievement ids are different");
+	World w2;
+	Pet@ q = star(w2);
+	climb_levels(w2, q, 9);
+	w2.check_achievements();
+	check(all_text(w2).find("Bronze Climber") > 0, "Level 10 is an achievement");
+	int n = w2.achieved.length();
+	w2.check_achievements();
+	check(int(w2.achieved.length()) == n, "Each achievement comes once");
+}
+
+void test_mall() {
+	init_clothes();
+	int[] n(g_mall_shops.length());
+	for (uint i = 0; i < g_clothes.length(); i++) {
+		ClothesType@ c = g_clothes[i];
+		for (uint k = 0; k < i; k++) if (g_clothes[k].name == c.name) check(false, "Clothes have different names: " + c.name);
+		if (c.shop < 0) continue;
+		n[c.shop]++;
+		check(!c.about.empty() && c.price > 0 && c.species < 0, c.name + " has words, a price, and fits any pet");
+	}
+	for (uint s = 0; s < n.length(); s++) check(n[s] >= 4, g_mall_shops[s] + " has clothes: " + n[s]);
+	// Clothes from Paw Haven 1.3.0 keep their numbers.
+	check(g_clothes[0].name == "Red Bow" && g_clothes[36].name == "Firefighter Pup Costume" && g_clothes[36 + 53].name == "Flame Dancer Costume", "Old clothes keep their places");
+	World w;
+	Pet@ p = star(w, "elephant");
+	for (uint i = 0; i < g_clothes.length(); i++) if (g_clothes[i].name == "Emerald Party Dress") {
+		check(w.buy_clothes(i) && w.dress(WEAR_BODY, i) && p.wearing_text() == "Emerald Party Dress", "An elephant in a party dress");
+	}
+	check(place_name(PLACE_MALL) == "Pet Shopping Center", "The Pet Shopping Center is a place");
+}
+
+void test_saving() {
+	World w;
+	Pet@ p = star(w, "pony");
+	p.nickname = "Star";
+	w.start_goals(20000);
+	for (int i = 0; i < 30; i++) finish_show_game(w, p, i % SG_COUNT, 3, "Test.");
+	enter_show_class(w, p.id, CAT_BEST_OF_KIND, 3);
+	give_treat(w, 1);
+	w.check_achievements();
+	World l;
+	check(l.deserialize(w.serialize()), "The save loads");
+	Pet@ q = l.find_pet(p.id);
+	check(@q != null && q.show_level == p.show_level && q.happy == p.happy && q.treats == p.treats && q.best_of_kind == p.best_of_kind, "Level, happiness and treats are kept");
+	check(join_ints(q.stats) == join_ints(p.stats) && join_ints(q.game_wins) == join_ints(p.game_wins) && join_ints(q.ribbon_best) == join_ints(p.ribbon_best) && join_ints(q.place_counts) == join_ints(p.place_counts), "Skills and ribbons are kept");
+	check(join_ints(l.tallies) == join_ints(w.tallies) && join_ints(l.achieved) == join_ints(w.achieved), "Achievements are kept");
+	check(l.goal_day == 20000 && join_ints(l.goal_progress) == join_ints(w.goal_progress) && join_ints(l.goal_types) == join_ints(w.goal_types), "Daily goals are kept");
+	check(l.serialize() == w.serialize(), "Saving again gives the same save");
+	// A 1.3.0 save: the pet, its clothes and coins stay, and it starts at show level 1.
+	World old;
+	check(old.deserialize("version=4\nmoney=777\ncompanion=1\nnext_id=2\npet=1,46,7,2,0,0,0,Leo,2,3,1,1;6;8;-1;-1;82,25,3,1,2,1,2\nclothes=82\n"), "A 1.3.0 save loads");
+	Pet@ leo = old.current();
+	check(old.money == 777 && leo.name() == "Leo" && leo.level == 25 && leo.show_wins == 2 && leo.show_level == 1, "Leo is all there");
+	check(g_clothes[leo.wearing[WEAR_COSTUME]].name == "Royal King Robe", "Leo still wears the Royal King Robe");
+}
+
+uint64 g_part_start = 0;
+void took(string name) {
+	if (ticks() - g_part_start > 3000) println(name + " took " + (ticks() - g_part_start) / 1000 + " seconds");
+	g_part_start = ticks();
+}
+
+void main() {
+	g_part_start = ticks();
+	test_words(); took("Words");
+	test_questions(); took("Questions");
+	test_word_hunt_is_fair(); took("Word Hunt");
+	test_levels(); took("Levels");
+	test_ribbons(); took("Ribbons");
+	test_show(); took("Show");
+	test_races(); took("Races");
+	test_treats_and_adopting(); took("Treats");
+	test_goals_and_achievements(); took("Goals");
+	test_mall(); took("Shopping Center");
+	test_saving(); took("Saving");
+	println("Pet Show Star Tests: " + g_passed + " passed, " + g_failed + " failed.");
+	if (g_failed > 0) exit(1);
+}

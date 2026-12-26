@@ -107,6 +107,7 @@ class PawView {
 	ScreenButton@[] extra_buttons;
 	int[] extra_index;
 	// Real photos of each kind of pet, loaded the first time they are shown.
+	string prompt = "";  // a question to show in full, instead of a short heading
 	graphics_texture@[] pet_tex;
 	bool[] pet_tex_tried;
 
@@ -838,6 +839,27 @@ class PawView {
 			label_box("Mirror", x + w - 80.0, y + h * 0.35 + 112.0);
 			rect(x, y + h * 0.75, w, h * 0.25, 210, 160, 190);
 			label_box("Pet Boutique", x + 110.0, y + h * 0.78);
+		} else if (place == PLACE_MALL) {
+			// A bright hall with shop windows, each with a jacket, dress or bow tie.
+			rect(x, y, w, h, 235, 240, 250);
+			for (int k = 0; k < 5; k++) {
+				float sx = x + 16.0 + float(k) * (w - 32.0) / 5.0;
+				float sw = (w - 32.0) / 5.0 - 14.0;
+				uint sc = costume_color(k * 3 + 1);
+				rect(sx, y + 16.0, sw, 22.0, col_r(sc), col_g(sc), col_b(sc));
+				rect(sx, y + 38.0, sw, h * 0.4, 205, 225, 240);
+				float mx = sx + sw / 2.0;
+				float my = y + 38.0 + h * 0.2;
+				uint cc = costume_color(k * 5 + 2);
+				if (k % 3 == 0) rect(mx - 22.0, my - 18.0, 44.0, 40.0, col_r(cc), col_g(cc), col_b(cc));
+				else if (k % 3 == 1) triangle(mx, my - 24.0, mx - 30.0, my + 24.0, mx + 30.0, my + 24.0, col_r(cc), col_g(cc), col_b(cc));
+				else {
+					triangle(mx, my, mx - 26.0, my - 16.0, mx - 26.0, my + 16.0, col_r(cc), col_g(cc), col_b(cc));
+					triangle(mx, my, mx + 26.0, my - 16.0, mx + 26.0, my + 16.0, col_r(cc), col_g(cc), col_b(cc));
+				}
+			}
+			rect(x, y + h * 0.75, w, h * 0.25, 200, 190, 215);
+			label_box("Pet Shopping Center", x + 130.0, y + h * 0.78);
 		} else if (place == PLACE_MARKET || place == PLACE_FURNITURE || place == PLACE_NURSERY || place == PLACE_TOYS) {
 			rect(x, y, w, h, 240, 230, 210);
 			for (int k = 0; k < 3; k++) {
@@ -1009,6 +1031,23 @@ class PawView {
 		}
 	}
 
+	// The ribbons a pet has won: one rosette for each place, with how many.
+	void draw_rosettes(Pet@ p, float x, float y) {
+		uint[] rc = {0x3A6FE0, 0xD83030, 0xF2D33A, 0xF4F4F4, 0xF58AB8, 0x3FA34D};
+		int shown = 0;
+		for (uint i = 0; i < p.place_counts.length(); i++) {
+			if (p.place_counts[i] <= 0) continue;
+			float ry = y + float(shown) * 40.0;
+			uint c = rc[i];
+			triangle(x, ry + 4.0, x - 12.0, ry + 26.0, x + 2.0, ry + 22.0, col_r(c), col_g(c), col_b(c));
+			triangle(x, ry + 4.0, x + 12.0, ry + 26.0, x - 2.0, ry + 22.0, col_r(c), col_g(c), col_b(c));
+			circle(x, ry, 13.0, col_r(c), col_g(c), col_b(c));
+			circle(x, ry, 6.0, 255, 255, 255);
+			label_box("" + p.place_counts[i], x + 34.0, ry - 8.0);
+			shown++;
+		}
+	}
+
 	// ---- Whole screen: top bar, place and pet, then the menu ----
 
 	int draw_screen(menu@ m, bool &out back) {
@@ -1031,7 +1070,7 @@ class PawView {
 			if (world.travel_to >= 0) bar = world.money + " coins     On the way to " + place_name(world.travel_to);
 			text(bar, 14.0, 10.0, 255, 220, 110);
 			if (@p != null) {
-				string pn = p.is_egg() ? p.name() : ("Level " + p.level + " " + age_name(p.age) + " " + p.name());
+				string pn = p.is_egg() ? p.name() : ("Level " + p.level + " " + age_name(p.age) + " " + p.name() + ", show level " + p.show_level);
 				text(pn, float(width) - float(text_width(pn, font_normal)) - 14.0, 10.0, 230, 230, 255);
 			}
 			// The place and your pet.
@@ -1067,6 +1106,7 @@ class PawView {
 					rect(bar_x, bar_y, bar_w * float(p.xp) / float(p.hatch_tasks()), 12.0, 250, 230, 150);
 				}
 			}
+			if (@p != null && !p.is_egg()) draw_rosettes(p, 26.0, 74.0);
 			list_top = 44.0 + sh + 12.0;
 		} else {
 			text_centered("Paw Haven", float(width) / 2.0, 20.0, 255, 220, 110, font_big);
@@ -1090,8 +1130,18 @@ class PawView {
 		int dot = intro.find(". ");
 		string title = (dot > 0) ? intro.substr(0, dot) : intro;
 		if (title.length() > 90) title = title.substr(0, 87) + "...";
-		text_centered(title, float(width) / 2.0, top, 220, 235, 220, font_normal);
-		top += 30.0;
+		if (prompt.empty()) {
+			text_centered(title, float(width) / 2.0, top, 220, 235, 220, font_normal);
+			top += 30.0;
+		} else {
+			// The whole question, on as many lines as fit.
+			string[]@ lines = wrap_text(prompt, float(width) - 60.0, font_normal);
+			for (uint i = 0; i < lines.length() && i < 7; i++) {
+				text_centered(lines[i], float(width) / 2.0, top, 255, 245, 200, font_normal);
+				top += 24.0;
+			}
+			top += 8.0;
+		}
 		int count = m.item_count;
 		int focused = m.focused_item;
 		if (@last_menu is @m && focused != last_focus && !mouse_moved) {

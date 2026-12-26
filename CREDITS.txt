@@ -121,6 +121,22 @@ pet_sphinx.wav (Sphinx): "Lions two.mp3" by Bidone (Freesound), CC0 (public doma
   https://freesound.org/people/Bidone/sounds/69571/
 pet_phoenix.wav (Phoenix): "SamyeLing_Pheasant121102.aif" by MacFerret_20 (Freesound), CC0 (public domain).
   https://freesound.org/people/MacFerret_20/sounds/169185/
+pet_pony.wav (Pony): "Wiehern.ogg" by Hü., Public domain.
+  https://commons.wikimedia.org/wiki/File:Wiehern.ogg
+pet_goat.wav (Goat): "Herd of goats bleating.ogg" by stephan, Public domain.
+  https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg
+pet_monkey.wav (Monkey): "Brown woolly monkey alarm call.wav" by Kai Medina (Mk170101), CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Brown_woolly_monkey_alarm_call.wav
+pet_brown_bear.wav (Brown Bear): "Yellowstone sound library - Grizzly Bears Roar - 001.mp3" by NPS & MSU Acoustic Atlas / Jennifer Jerrett, Public domain.
+  https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3
+pet_elephant.wav (Elephant): "Elephant voice - trumpeting.ogg" by தகவலுழவன், CC0.
+  https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg
+pet_rainbow_pony.wav (Rainbow Pony): "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga
+pet_donkey.wav (Donkey): "157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav" by felix-blume, CC0.
+  https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav
+pet_cow.wav (Cow): "Single Cow Moo.ogg" by MichaeltheFox8621, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg
 
 All other sounds in Paw Haven were made for it from scratch (tools/generate_sounds.py).
 
@@ -240,3 +256,19 @@ pictures/pet_reindeer.png (Reindeer): "Reno (Rangifer tarandus), Honningsvåg, N
   https://commons.wikimedia.org/wiki/File:Reno_(Rangifer_tarandus),_Honningsv%C3%A5g,_Noruega,_2019-09-03,_DD_35.jpg
 pictures/pet_star_dove.png (Star Dove): "White Pigeon in Palma.jpg" by Tsumugii, CC BY-SA 4.0.
   https://commons.wikimedia.org/wiki/File:White_Pigeon_in_Palma.jpg
+pictures/pet_pony.png (Pony): "Dülmen, Merfeld, Dülmener Wildpferde in der Wildbahn -- 2023 -- 7141.jpg" by Dietmar Rabich, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Merfeld,_D%C3%BClmener_Wildpferde_in_der_Wildbahn_--_2023_--_7141.jpg
+pictures/pet_goat.png (Goat): "Белый козёл портрет.jpg" by Ivan ideia, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:%D0%91%D0%B5%D0%BB%D1%8B%D0%B9_%D0%BA%D0%BE%D0%B7%D1%91%D0%BB_%D0%BF%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82.jpg
+pictures/pet_monkey.png (Monkey): "Capuchin Costa Rica.jpg" by David M. Jensen (Storkk), CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Capuchin_Costa_Rica.jpg
+pictures/pet_brown_bear.png (Brown Bear): "European Brown Bear.jpg" by Francis C. Franklin, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:European_Brown_Bear.jpg
+pictures/pet_elephant.png (Elephant): "Elephant near ndutu.jpg" by The author is nickandmel2006 on flickr, CC BY-SA 2.0.
+  https://commons.wikimedia.org/wiki/File:Elephant_near_ndutu.jpg
+pictures/pet_rainbow_pony.png (Rainbow Pony): "Dülmen, Merfeld, Dülmener Wildpferde in der Wildbahn -- 2021 -- 4256.jpg" by Dietmar Rabich, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Merfeld,_D%C3%BClmener_Wildpferde_in_der_Wildbahn_--_2021_--_4256.jpg
+pictures/pet_donkey.png (Donkey): "Equus asinus Kadzidłowo 001.jpg" by Lilly M, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Equus_asinus_Kadzid%C5%82owo_001.jpg
+pictures/pet_cow.png (Cow): "Cow portrait.jpg" by Pikaluk, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Cow_portrait.jpg

@@ -388,5 +388,91 @@
   "license": "CC BY-SA 4.0",
   "artist": "Tsumugii",
   "url": "https://commons.wikimedia.org/wiki/File:White_Pigeon_in_Palma.jpg"
+ },
+ "pony": {
+  "pet": "Pony",
+  "file": "Dülmen,_Merfeld,_Dülmener_Wildpferde_in_der_Wildbahn_--_2023_--_7141.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Dietmar Rabich",
+  "url": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Merfeld,_D%C3%BClmener_Wildpferde_in_der_Wildbahn_--_2023_--_7141.jpg"
+ },
+ "goat": {
+  "pet": "Goat",
+  "file": "Белый_козёл_портрет.jpg",
+  "crop": [
+   0,
+   0,
+   1,
+   0.779
+  ],
+  "license": "CC BY-SA 4.0",
+  "artist": "Ivan ideia",
+  "url": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B5%D0%BB%D1%8B%D0%B9_%D0%BA%D0%BE%D0%B7%D1%91%D0%BB_%D0%BF%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82.jpg"
+ },
+ "monkey": {
+  "pet": "Monkey",
+  "file": "Capuchin_Costa_Rica.jpg",
+  "crop": [
+   0.15,
+   0,
+   0.9,
+   0.767
+  ],
+  "license": "CC BY-SA 3.0",
+  "artist": "David M. Jensen (Storkk)",
+  "url": "https://commons.wikimedia.org/wiki/File:Capuchin_Costa_Rica.jpg"
+ },
+ "brown_bear": {
+  "pet": "Brown Bear",
+  "file": "European_Brown_Bear.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "Francis C. Franklin",
+  "url": "https://commons.wikimedia.org/wiki/File:European_Brown_Bear.jpg"
+ },
+ "elephant": {
+  "pet": "Elephant",
+  "file": "Elephant_near_ndutu.jpg",
+  "crop": [
+   0,
+   0.18,
+   1,
+   0.93
+  ],
+  "license": "CC BY-SA 2.0",
+  "artist": "The author is nickandmel2006 on flickr",
+  "url": "https://commons.wikimedia.org/wiki/File:Elephant_near_ndutu.jpg"
+ },
+ "rainbow_pony": {
+  "pet": "Rainbow Pony",
+  "file": "Dülmen,_Merfeld,_Dülmener_Wildpferde_in_der_Wildbahn_--_2021_--_4256.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Dietmar Rabich",
+  "url": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Merfeld,_D%C3%BClmener_Wildpferde_in_der_Wildbahn_--_2021_--_4256.jpg"
+ },
+ "donkey": {
+  "pet": "Donkey",
+  "file": "Equus_asinus_Kadzidłowo_001.jpg",
+  "crop": [
+   0.22,
+   0,
+   0.86,
+   0.955
+  ],
+  "license": "CC BY-SA 3.0",
+  "artist": "Lilly M",
+  "url": "https://commons.wikimedia.org/wiki/File:Equus_asinus_Kadzid%C5%82owo_001.jpg"
+ },
+ "cow": {
+  "pet": "Cow",
+  "file": "Cow_portrait.jpg",
+  "crop": [
+   0.08,
+   0,
+   0.94,
+   0.923
+  ],
+  "license": "CC BY 2.0",
+  "artist": "Pikaluk",
+  "url": "https://commons.wikimedia.org/wiki/File:Cow_portrait.jpg"
  }
 }

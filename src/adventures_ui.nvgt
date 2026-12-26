@@ -228,65 +228,19 @@ void salon_screen() {
 	}
 }
 
-// ---- Pet Show for every age ----
-
-void show_screen() {
-	World@ w = g_world;
-	while (true) {
-		menu@ m = make_menu("Pet Show Ring. Pets of every age can be in the show: the Baby Class for Tiny and Little pets, the Junior Class for Playful and Brave, and the Senior Class for Wise and Elder." + nav_hint());
-		m.add_item("Enter a show class: Cutest Pet, Best Dressed, Best Tricks, Best Groomed or Grand Champion", "classes");
-		m.add_item("Elder ribbons: Blue and Gold Ribbons for Elder pets that get lots of care", "ribbons");
-		m.add_item("Go back", "back");
-		string id = run_menu(m);
-		if (id.empty() || id == "back") return;
-		if (id == "classes") show_classes_screen();
-		else ribbons_screen();
-	}
-}
-
-void show_classes_screen() {
-	World@ w = g_world;
-	menu@ m = make_menu("Which pet will be in the show?" + nav_hint());
-	for (uint i = 0; i < w.pets.length(); i++) {
-		Pet@ p = w.pets[i];
-		if (p.is_egg()) continue;
-		string t = p.describe() + ", " + show_class_name(p.age);
-		if (p.show_wins > 0) t += ", " + p.show_wins + (p.show_wins == 1 ? " first place" : " first places");
-		if (p.show_wait > 0.0) t += ", resting for " + int(ceil(p.show_wait)) + " seconds";
-		m.add_item(t, "" + p.id);
-	}
-	if (m.item_count == 0) {
-		say("You have no hatched pets yet.", true);
-		return;
-	}
-	m.add_item("Go back", "back");
-	string id = run_menu(m);
-	if (id.empty() || id == "back") return;
-	int pid = parse_int(id);
-	string[] cats = {"Cutest Pet: the judges love young, happy pets",
-		"Best Dressed: clothes and costumes from the Pet Boutique",
-		"Best Tricks: the more tricks your pet knows, the better",
-		"Best Groomed: a fresh visit to the Pet Salon",
-		"Grand Champion: a bit of everything"};
-	int cat = ask_choice("Choose a category. The winner gets 300 coins and a gold trophy.", cats, "Go back");
-	if (cat < 0) return;
-	enter_show_class(w, pid, cat);
-	tick_game();
-	w.save();
-}
+// ---- Care ribbons (the rest of the Pet Show is in show_ui.nvgt) ----
 
 void ribbons_screen() {
 	World@ w = g_world;
 	while (true) {
-		menu@ m = make_menu("Elder ribbons. The judges give ribbons to Elder pets that get lots of care. A Blue Ribbon after "
-			+ BLUE_RIBBON_CARE + " needs met as an Elder, a Gold Ribbon after " + GOLD_RIBBON_CARE + ". Ribbon pets earn half again as many coins." + nav_hint());
+		menu@ m = make_menu("Care ribbons. The judges give ribbons to pets of every age that get lots of care. A Blue Ribbon after "
+			+ BLUE_RIBBON_CARE + " needs met, a Gold Ribbon after " + GOLD_RIBBON_CARE + ". Ribbon pets earn half again as many coins." + nav_hint());
 		for (uint i = 0; i < w.pets.length(); i++) {
 			Pet@ p = w.pets[i];
 			if (p.is_egg()) continue;
 			string t = p.describe();
 			int left = w.care_for_next_ribbon(p);
-			if (p.age < AGE_COUNT - 1) t += ". Not an Elder yet: Elders are level " + first_level_of_age(AGE_COUNT - 1) + " and up";
-			else if (left < 0) t += ". Has the Gold Ribbon";
+			if (left < 0) t += ". Has the Gold Ribbon";
 			else if (left == 0) t += ". Ready to win a ribbon!";
 			else t += ". " + left + " more needs met for the next ribbon";
 			m.add_item(t, "" + p.id);

@@ -37,7 +37,7 @@ void test_new_game() {
 	check(p.name() == "Welcome Egg", "Egg name");
 	check(w.item_counts[0] == 3 && w.item_counts[3] == 3, "Three apples and three water bottles");
 	check(w.place == PLACE_HOME, "You start at home");
-	check(g_species.length() == 54 && g_eggs.length() == 9, "54 kinds of pets in 9 eggs");
+	check(g_species.length() == 62 && g_eggs.length() == 10, "62 kinds of pets and 10 eggs");
 }
 
 void test_needs_and_hatching() {
@@ -201,15 +201,15 @@ void test_ribbons_and_trading() {
 	Pet@ k = w.add_pet(1, 51, 0);
 	Pet@ young = w.add_pet(1, 21, 0);
 	w.companion = k.id;
-	check(!w.enter_show(young.id), "Young pets cannot win ribbons");
-	check(!w.enter_show(k.id), "An Elder needs care before a ribbon");
+	check(!w.enter_show(young.id), "Care comes before a care ribbon at every age");
+	check(!w.enter_show(k.id), "An Elder needs care before a ribbon too");
 	check(w.care_for_next_ribbon(k) == BLUE_RIBBON_CARE, "Says how much care is still needed");
 	for (int i = 0; i < BLUE_RIBBON_CARE; i++) {
 		force_need(w, NEED_HUNGRY);
 		w.item_counts[0] = 5;
 		w.use_item(0);
 	}
-	check(k.care == BLUE_RIBBON_CARE, "Care is counted for an Elder");
+	check(k.care == BLUE_RIBBON_CARE, "Care is counted");
 	check(w.enter_show(k.id), "Blue Ribbon won");
 	check(k.ribbon == 1 && k.name() == "Blue Ribbon Kitten", "Blue Ribbon Kitten");
 	check(w.pets.length() == 2, "No pets are used up");
@@ -544,7 +544,7 @@ void test_new_eggs_and_animals() {
 }
 
 void test_new_places() {
-	check(PLACE_COUNT == 19 && place_name(PLACE_SALON) == "Pet Salon" && place_name(PLACE_CAMP) == "Campground" && place_name(PLACE_BEACH) == "Beach" && place_name(PLACE_WOODS) == "Egg Hunt Woods", "Four new places");
+	check(PLACE_COUNT == 20 && place_name(PLACE_SALON) == "Pet Salon" && place_name(PLACE_CAMP) == "Campground" && place_name(PLACE_BEACH) == "Beach" && place_name(PLACE_WOODS) == "Egg Hunt Woods", "Four new places");
 	check(place_meets_need(PLACE_SALON, NEED_DIRTY) && place_meets_need(PLACE_BEACH, NEED_DIRTY) && place_meets_need(PLACE_BEACH, NEED_BORED), "Salon and Beach take care of needs");
 	check(place_meets_need(PLACE_CAMP, NEED_SLEEPY) && place_meets_need(PLACE_CAMP, NEED_STORY) && place_meets_need(PLACE_CAMP, NEED_STARS) && place_meets_need(PLACE_CAMP, NEED_HUNGRY), "The Campground has a tent, stories, stars and dinner");
 	check(place_task_words(PLACE_CAMP, NEED_STORY) == "Tell stories around the campfire", "Campfire stories");

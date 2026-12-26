@@ -1,0 +1,1271 @@
+// Paw Haven 1.4.0, Pet Show Star: show levels 1 to 2,000 for every pet,
+// training games, races, ribbons, happiness, beauty, treats, daily goals and
+// achievements. Like the rest of world.nvgt, nothing here draws or plays
+// sound: it changes the world and sends events.
+
+#include "show_words.nvgt"
+
+// ---- Show levels ----
+
+const int MAX_SHOW_LEVEL = 2000;
+const int SHOW_TIERS = 20;
+// The show level where each step of difficulty starts.
+int[] g_tier_start = {1, 10, 25, 50, 80, 120, 170, 230, 300, 380, 470, 570, 680, 800, 930, 1070, 1230, 1400, 1600, 1800};
+
+// How hard the games are at a show level: 1 (easy) to 20 (hardest).
+int show_tier(int level) {
+	int t = 1;
+	for (uint i = 0; i < g_tier_start.length(); i++) if (level >= g_tier_start[i]) t = int(i) + 1;
+	return t;
+}
+
+string[] g_divisions = {"Neighborhood", "Town", "County", "State", "Regional", "National", "International", "World", "Royal", "Legends"};
+
+// 0 to 9: a new, bigger show every 200 show levels.
+int show_division(int level) {
+	return ph_clampi((level - 1) / 200, 0, 9);
+}
+
+string division_name(int d) {
+	return g_divisions[ph_clampi(d, 0, 9)] + " Show";
+}
+
+// ---- What a pet is good at ----
+
+const int STAT_STAMINA = 0;
+const int STAT_STRENGTH = 1;
+const int STAT_WISDOM = 2;
+const int STAT_BEHAVIOR = 3;
+const int STAT_LOOKS = 4;
+const int STAT_COUNT = 5;
+const int STAT_HAPPY = 5; // happiness, kept on its own
+
+string[] g_stat_names = {"stamina", "strength", "wisdom", "behavior", "looks", "happiness"};
+
+string[] g_happy_names = {"happy", "very happy", "cheerful", "joyful", "delighted", "overjoyed", "over the moon", "the happiest pet in the world"};
+int[] g_happy_at = {0, 10, 30, 80, 200, 500, 1000, 2500};
+
+int happy_tier(int happy) {
+	int t = 0;
+	for (uint i = 0; i < g_happy_at.length(); i++) if (happy >= g_happy_at[i]) t = i;
+	return t;
+}
+
+// Every pet is happy; treats, games and levels make it happier still.
+string happy_name(Pet@ p) {
+	return g_happy_names[happy_tier(p.happy)];
+}
+
+string[] g_beauty_names = {"Cute", "Lovely", "Charming", "Pretty", "Beautiful", "Gorgeous", "Dazzling", "Stunning", "Radiant", "Breathtaking"};
+int[] g_beauty_at = {0, 10, 25, 50, 100, 180, 300, 500, 800, 1200};
+
+// Beauty: practice in the looks games, clothes, and the Pet Salon.
+int beauty_points(Pet@ p) {
+	int b = p.stats[STAT_LOOKS];
+	for (int i = 0; i < WEAR_SLOTS; i++) if (p.wearing[i] >= 0) b += 3;
+	if (p.groomed) b += 5;
+	if (p.salon_style >= 0) b += 3;
+	if (p.polish >= 0) b += 2;
+	if (p.scent >= 0) b += 2;
+	return b;
+}
+
+// Beauty level 1 to 10.
+int beauty_level(Pet@ p) {
+	int b = beauty_points(p);
+	int t = 1;
+	for (uint i = 0; i < g_beauty_at.length(); i++) if (b >= g_beauty_at[i]) t = int(i) + 1;
+	return t;
+}
+
+int show_stat(Pet@ p, int stat) {
+	if (stat == STAT_HAPPY) return p.happy / 3;
+	if (stat == STAT_LOOKS) return beauty_points(p);
+	return p.stats[ph_clampi(stat, 0, STAT_COUNT - 1)];
+}
+
+// ---- The games ----
+
+const int SG_SPELLING = 0;
+const int SG_TRIVIA = 1;
+const int SG_DRESSUP = 2;
+const int SG_SHOPPING = 3;
+const int SG_TRICKS = 4;
+const int SG_WORDHUNT = 5;
+const int SG_SCRAMBLE = 6;
+const int SG_AGILITY = 7;
+const int SG_SLED = 8;
+const int SG_MANNERS = 9;
+const int SG_GROOMING = 10;
+const int SG_RACE = 11;
+const int SG_COUNT = 12;
+const int SG_SMART_COUNT = 7; // the first seven earn the Smart Ribbon
+
+string[] g_show_games = {"Spelling Bee", "Show Trivia", "Dress Up Challenge", "Shopping Trip", "Trick Time", "Word Hunt", "Word Scramble",
+	"Agility Course", "Sled Pull", "Manners Class", "Grooming Day", "Races"};
+string[] g_show_game_about = {"Choose the right spelling, or spell the end of the word.", "Answer questions about animals and pet shows.",
+	"Pick the outfit that fits the theme, or remember what the model wears.", "Count your coins and remember your shopping list.",
+	"Remember the tricks and do them in the same order.", "Find the little word that hides inside a big one.",
+	"Put the mixed-up letters back into a word.", "Hear the obstacles, then choose the right move for each one.",
+	"Plan your pulls and rests to pull the sled as far as you can.", "Choose what a well behaved pet does.",
+	"Remember the steps of a beauty treatment.", "Pace yourself against five other pets."};
+int[] g_show_game_stat = {STAT_WISDOM, STAT_WISDOM, STAT_LOOKS, STAT_WISDOM, STAT_BEHAVIOR, STAT_WISDOM, STAT_WISDOM, STAT_STAMINA, STAT_STRENGTH, STAT_BEHAVIOR, STAT_LOOKS, STAT_STAMINA};
+
+// ---- Ribbons ----
+
+// Ribbons for playing a game well: ten ranks, from Green to Rainbow.
+string[] g_ribbon_ranks = {"Green", "White", "Pink", "Yellow", "Red", "Blue", "Purple", "Silver", "Gold", "Rainbow"};
+int[] g_game_ribbon_at = {1, 3, 6, 10, 20, 35, 60, 100, 160, 250};
+
+// The rank for this many wins: 0 none, 1 Green, up to 10 Rainbow.
+int game_ribbon_rank(int wins, int scale = 1) {
+	int r = 0;
+	for (uint i = 0; i < g_game_ribbon_at.length(); i++) if (wins >= g_game_ribbon_at[i] * scale) r = int(i) + 1;
+	return r;
+}
+
+string game_ribbon_name(int game) {
+	string[] n = {"Spelling", "Trivia", "Dress Up", "Shopping", "Tricks", "Word Hunt", "Word Scramble", "Agility", "Strength", "Manners", "Beauty", "Racing"};
+	return n[ph_clampi(game, 0, SG_COUNT - 1)] + " Ribbon";
+}
+
+int smart_wins(Pet@ p) {
+	int s = 0;
+	for (int i = 0; i < SG_SMART_COUNT; i++) s += p.game_wins[i];
+	return s;
+}
+
+// The Smart Ribbon: for how smart a pet is, from all seven smart games together.
+int smart_rank(Pet@ p) {
+	return game_ribbon_rank(smart_wins(p), 3);
+}
+
+// A level ribbon every ten show levels: 200 of them on the way to 2,000.
+string level_ribbon_name(int level) {
+	int n = level / 10;
+	return g_ribbon_ranks[(n + 9) % 10] + " Level " + (n * 10) + " Ribbon";
+}
+
+// Show places, as at many real American shows.
+string[] g_place_ribbons = {"Blue", "Red", "Yellow", "White", "Pink", "Green"};
+string[] g_place_words = {"first", "second", "third", "fourth", "fifth", "sixth"};
+
+// Every category at the Pet Show. The first five are from Paw Haven 1.2.0.
+class ShowCategory {
+	string name;
+	string about;
+	int stat;
+	int game; // what the judges ask in the ring
+	ShowCategory() {}
+	ShowCategory(string n, string a, int s, int g) { name = n; about = a; stat = s; game = g; }
+}
+
+ShowCategory@[] g_show_cats;
+const int CAT_BEST_OF_KIND = 24;
+const int CAT_BEST_IN_SHOW = 25;
+
+void init_show_star() {
+	if (g_show_cats.length() > 0) return;
+	init_show_trivia();
+	init_manners();
+	init_themes();
+	add_cat("Cutest Pet", "for sweet, happy pets", STAT_HAPPY, SG_MANNERS);
+	add_cat("Best Dressed", "for clothes and costumes", STAT_LOOKS, SG_DRESSUP);
+	add_cat("Best Tricks", "for pets that know their tricks", STAT_BEHAVIOR, SG_TRICKS);
+	add_cat("Best Groomed", "for a fresh visit to the Pet Salon", STAT_LOOKS, SG_GROOMING);
+	add_cat("Grand Champion", "a bit of everything", STAT_WISDOM, SG_TRIVIA);
+	add_cat("Best Behaved", "for lovely manners", STAT_BEHAVIOR, SG_MANNERS);
+	add_cat("Smartest Pet", "for clever pets", STAT_WISDOM, SG_TRIVIA);
+	add_cat("Sweetest Pet", "for kind, cuddly pets", STAT_HAPPY, SG_MANNERS);
+	add_cat("Strongest Pet", "for power and muscles", STAT_STRENGTH, SG_AGILITY);
+	add_cat("Best Athlete", "for energy that never runs out", STAT_STAMINA, SG_AGILITY);
+	add_cat("Most Beautiful", "for a beautiful look", STAT_LOOKS, SG_GROOMING);
+	add_cat("Happiest Pet", "for the biggest joy", STAT_HAPPY, SG_TRICKS);
+	add_cat("Friendliest Pet", "for making friends with everyone", STAT_BEHAVIOR, SG_MANNERS);
+	add_cat("Best Costume", "for the best outfit from head to paws", STAT_LOOKS, SG_DRESSUP);
+	add_cat("Best Smile", "for the brightest smile", STAT_HAPPY, SG_GROOMING);
+	add_cat("Waggiest Wiggle", "for the best happy wiggle", STAT_HAPPY, SG_TRICKS);
+	add_cat("Shiniest Coat", "for a coat, shell or feathers that shine", STAT_LOOKS, SG_GROOMING);
+	add_cat("Best Voice", "for the best bark, meow, neigh or roar", STAT_HAPPY, SG_SPELLING);
+	add_cat("Obedience", "for doing just what you ask", STAT_BEHAVIOR, SG_TRICKS);
+	add_cat("Agility", "for hurdles, tunnels and weave poles", STAT_STAMINA, SG_AGILITY);
+	add_cat("Best Spelling", "for pets that know their letters", STAT_WISDOM, SG_SPELLING);
+	add_cat("Judges' Favorite", "for the pet the judges remember", STAT_HAPPY, SG_TRIVIA);
+	add_cat("Best Handler", "for you: how well you and your pet work together", STAT_BEHAVIOR, SG_AGILITY);
+	add_cat("Pet and Owner Look", "for matching style", STAT_LOOKS, SG_DRESSUP);
+	add_cat("Best of Kind", "the best of all the pets of the same kind. It opens the door to Best in Show", STAT_LOOKS, SG_MANNERS);
+	add_cat("Best in Show", "the biggest prize of all, for pets with a blue Best of Kind ribbon", STAT_WISDOM, SG_TRIVIA);
+}
+
+void add_cat(string n, string a, int s, int g) {
+	g_show_cats.insert_last(ShowCategory(n, a, s, g));
+}
+
+// "Blue Ribbon", or the special rosettes for Best of Kind and Best in Show.
+string show_ribbon_name(int category, int place) {
+	if (place == 1 && category == CAT_BEST_OF_KIND) return "Purple and Gold Rosette";
+	if (place == 1 && category == CAT_BEST_IN_SHOW) return "Red, White and Blue Rosette";
+	return g_place_ribbons[ph_clampi(place, 1, 6) - 1] + " Ribbon";
+}
+
+// The best ribbon of a category as one number: a bigger show or a better place is more.
+int ribbon_code(int division, int place) {
+	return division * 6 + (6 - place) + 1;
+}
+
+int code_place(int code) { return 6 - (code - 1) % 6; }
+int code_division(int code) { return (code - 1) / 6; }
+
+int show_ribbons(Pet@ p) {
+	int n = 0;
+	for (uint i = 0; i < p.place_counts.length(); i++) n += p.place_counts[i];
+	return n;
+}
+
+int game_ribbons(Pet@ p) {
+	int n = smart_rank(p);
+	for (int i = 0; i < SG_COUNT; i++) n += game_ribbon_rank(p.game_wins[i]);
+	return n;
+}
+
+// Every ribbon a pet has: from shows, from games, and for its show levels.
+int total_ribbons(Pet@ p) {
+	return show_ribbons(p) + game_ribbons(p) + p.show_level / 10 + p.ribbon;
+}
+
+// ---- Counting what you do (for daily goals and achievements) ----
+
+const int TA_GAMES = 0;
+const int TA_SMART = 1;
+const int TA_RACES = 2;
+const int TA_RACE_WINS = 3;
+const int TA_SHOWS = 4;
+const int TA_FIRSTS = 5;
+const int TA_TREATS = 6;
+const int TA_PERFECT = 7;
+const int TA_WALKS = 8;
+const int TA_PLAYDATES = 9;
+const int TA_SALON = 10;
+const int TA_DRESS = 11;
+const int TA_CLOTHES = 12;
+const int TA_LEVELS = 13;
+const int TA_RIBBONS = 14;
+const int TA_WORDS = 15;
+const int TA_NEEDS = 16;
+const int TA_GOALS = 17;
+const int TA_TRICKS = 18;
+const int TA_PETS = 19;
+const int TA_TOP_LEVEL = 20; // the highest show level any of your pets has reached
+const int TA_COUNT = 21;
+
+// ---- Daily goals ----
+
+class GoalType {
+	int tally;
+	int need;
+	string text;
+	GoalType() {}
+	GoalType(int t, int n, string s) { tally = t; need = n; text = s; }
+}
+
+GoalType@[] g_goal_types;
+const int GOALS_A_DAY = 5;
+const int GOAL_COINS = 150;
+const int ALL_GOALS_COINS = 500;
+
+void init_goals() {
+	if (g_goal_types.length() > 0) return;
+	g_goal_types.insert_last(GoalType(TA_GAMES, 3, "Do well in 3 training games"));
+	g_goal_types.insert_last(GoalType(TA_TREATS, 5, "Give 5 treats"));
+	g_goal_types.insert_last(GoalType(TA_RACES, 2, "Run in 2 races"));
+	g_goal_types.insert_last(GoalType(TA_SHOWS, 2, "Enter the Pet Show 2 times"));
+	g_goal_types.insert_last(GoalType(TA_WALKS, 1, "Go for a walk"));
+	g_goal_types.insert_last(GoalType(TA_WORDS, 2, "Do well in 2 word games: Spelling Bee, Word Hunt or Word Scramble"));
+	g_goal_types.insert_last(GoalType(TA_DRESS, 1, "Dress up a pet"));
+	g_goal_types.insert_last(GoalType(TA_LEVELS, 5, "Climb 5 show levels"));
+	g_goal_types.insert_last(GoalType(TA_NEEDS, 3, "Take care of 3 needs"));
+	g_goal_types.insert_last(GoalType(TA_PERFECT, 1, "Get a perfect score in a training game"));
+	g_goal_types.insert_last(GoalType(TA_SALON, 1, "Visit the Pet Salon"));
+	g_goal_types.insert_last(GoalType(TA_RIBBONS, 2, "Win 2 ribbons"));
+	g_goal_types.insert_last(GoalType(TA_PLAYDATES, 1, "Play with another pet"));
+}
+
+// Which goals a day has: the same for everyone, different from day to day.
+int[] goals_for_day(int day) {
+	init_goals();
+	int n = int(g_goal_types.length());
+	int d = (day < 0) ? -day : day;
+	int[] res;
+	for (int k = 0; k < GOALS_A_DAY; k++) res.insert_last((d * 3 + k * 5) % n);
+	return res;
+}
+
+// ---- Achievements ----
+
+class Achievement {
+	int id;       // saved: never changes
+	string name;
+	string about;
+	int tally;
+	int need;
+	int coins;
+}
+
+Achievement@[] g_achievements;
+
+void add_achievements(int tally, string name, string about, int[]@ needs) {
+	string[] medals = {"Bronze", "Silver", "Gold", "Diamond", "Rainbow"};
+	for (uint i = 0; i < needs.length(); i++) {
+		Achievement a;
+		a.id = tally * 10 + i;
+		a.tally = tally;
+		a.need = needs[i];
+		a.name = medals[i] + " " + name;
+		a.about = about.replace("NUM", "" + needs[i], true);
+		a.coins = 100 * (int(i) + 1) * (int(i) + 1);
+		g_achievements.insert_last(a);
+	}
+}
+
+void init_achievements() {
+	if (g_achievements.length() > 0) return;
+	int[] big = {5, 25, 100, 500, 1500};
+	int[] mid = {3, 15, 50, 150, 500};
+	int[] few = {1, 5, 20, 60, 150};
+	add_achievements(TA_GAMES, "Trainer", "Do well in training games: NUM", big);
+	add_achievements(TA_SMART, "Scholar", "Do well in smart games: NUM", big);
+	add_achievements(TA_WORDS, "Word Wizard", "Do well in word games: NUM", mid);
+	add_achievements(TA_PERFECT, "Perfectionist", "Perfect scores: NUM", mid);
+	add_achievements(TA_RACES, "Runner", "Races run: NUM", mid);
+	add_achievements(TA_RACE_WINS, "Racing Star", "Races won: NUM", few);
+	add_achievements(TA_SHOWS, "Show Goer", "Pet Shows entered: NUM", mid);
+	add_achievements(TA_FIRSTS, "Champion", "First places at the Pet Show: NUM", few);
+	add_achievements(TA_RIBBONS, "Ribbon Collector", "Ribbons won: NUM", big);
+	add_achievements(TA_TREATS, "Treat Giver", "Treats given: NUM", big);
+	add_achievements(TA_NEEDS, "Caretaker", "Needs taken care of: NUM", big);
+	add_achievements(TA_WALKS, "Walker", "Walks taken: NUM", few);
+	add_achievements(TA_PLAYDATES, "Good Friend", "Playdates with other pets: NUM", few);
+	add_achievements(TA_SALON, "Stylist", "Pet Salon visits: NUM", few);
+	add_achievements(TA_DRESS, "Fashion Star", "Times you dressed up a pet: NUM", few);
+	add_achievements(TA_CLOTHES, "Shopper", "Clothes bought: NUM", few);
+	add_achievements(TA_TRICKS, "Trick Teacher", "Tricks taught: NUM", few);
+	add_achievements(TA_PETS, "Animal Lover", "Pets hatched or adopted: NUM", few);
+	add_achievements(TA_GOALS, "Goal Getter", "Daily goals done: NUM", mid);
+	add_achievements(TA_TOP_LEVEL, "Climber", "Reach show level NUM with a pet", few_levels());
+}
+
+int[]@ few_levels() {
+	int[] l = {10, 100, 500, 1000, 2000};
+	return l;
+}
+
+// ---- Treats: as many as you like, for every player ----
+
+string[] g_treats = {"Crunchy Biscuit", "Tiny Star Cookie", "Banana Bite", "Peanut Butter Heart", "Carrot Stick", "Apple Slice", "Cheese Cube",
+	"Pumpkin Puff", "Berry Drop", "Sweet Potato Chew", "Honey Oat Ball", "Salmon Snap"};
+
+// Gives the pet with you a treat. The treat jar is never empty.
+bool give_treat(World@ w, int kind) {
+	Pet@ p = w.current();
+	if (@p == null || p.is_egg()) {
+		w.emit(EV_INFO, 0, "Treats are for hatched pets. Choose one to be with you.");
+		return false;
+	}
+	string t = g_treats[ph_clampi(kind, 0, g_treats.length() - 1)];
+	int before = happy_tier(p.happy);
+	p.happy++;
+	p.treats++;
+	bool rested = p.show_wait > 0.0;
+	p.show_wait = 0.0;
+	string[] joy = {p.name() + " munches the " + t + " and does a happy wiggle.", "Crunch, crunch! " + p.name() + " loves the " + t + ".",
+		p.name() + " takes the " + t + " gently and asks for a cuddle.", p.name() + " eats the " + t + " and gives you a big smile."};
+	string text = joy[random(0, joy.length() - 1)];
+	if (happy_tier(p.happy) > before) text += " " + p.name() + " is " + happy_name(p) + " now!";
+	if (rested) text += " " + p.They() + " is ready for the next show.";
+	w.emit(EV_TREAT, kind, text);
+	if (p.need == NEED_HUNGRY) w.complete_need();
+	w.count(TA_TREATS);
+	return true;
+}
+
+// One treat for each of your hatched pets.
+int treat_everyone(World@ w) {
+	int n = 0;
+	for (uint i = 0; i < w.pets.length(); i++) {
+		if (w.pets[i].is_egg()) continue;
+		w.pets[i].happy++;
+		w.pets[i].treats++;
+		w.pets[i].show_wait = 0.0;
+		n++;
+	}
+	if (n == 0) {
+		w.emit(EV_INFO, 0, "You have no hatched pets yet.");
+		return 0;
+	}
+	w.emit(EV_TREAT, 0, "Treats for everyone! " + n + (n == 1 ? " happy pet munches" : " happy pets munch") + " away.");
+	w.count(TA_TREATS, n);
+	return n;
+}
+
+// ---- Adopting the very animal you want ----
+
+int adopt_price(int species) {
+	int[] prices = {400, 700, 1200, 2500, 6000};
+	return prices[ph_clampi(g_species[species].rarity, 0, 4)];
+}
+
+Pet@ adopt_pet(World@ w, int species) {
+	if (species < 0 || species >= int(g_species.length())) return null;
+	Species@ s = g_species[species];
+	int price = adopt_price(species);
+	if (w.money < price) {
+		w.emit(EV_NO_MONEY, price, "Not enough coins. The " + s.name + " costs " + price + ", you have " + w.money + ".");
+		return null;
+	}
+	w.money -= price;
+	Pet@ p = w.add_pet(species);
+	w.companion = p.id;
+	w.task_need = NEED_NONE;
+	p.need_timer = 20.0;
+	w.emit(EV_ADOPT, species, "Welcome home! You adopted a " + s.name + ". " + s.word + " " + s.about + " You have " + w.money + " coins.");
+	w.count(TA_PETS);
+	return p;
+}
+
+// ---- Climbing show levels ----
+
+// The pet climbs this many show levels: smarter, wiser and happier each time,
+// with a ribbon every ten levels and a bigger show every 200.
+void climb_levels(World@ w, Pet@ p, int levels) {
+	if (@p == null || p.is_egg() || levels <= 0) return;
+	int from = p.show_level;
+	int to = ph_clampi(from + levels, 1, MAX_SHOW_LEVEL);
+	if (to == from) {
+		p.happy += 2;
+		w.emit(EV_SHOWLEVEL, from, p.name() + " is at show level " + from + ", the very top! A true legend.");
+		return;
+	}
+	int happy_before = happy_tier(p.happy);
+	int gained = to - from;
+	p.show_level = to;
+	p.stats[STAT_WISDOM] += gained;
+	p.happy += gained * 2;
+	int coins = 10 * gained;
+	int ribbons = to / 10 - from / 10;
+	coins += ribbons * 100;
+	w.money += coins;
+	string t = p.name() + " climbs to show level " + to + " of " + MAX_SHOW_LEVEL + "! Smarter, wiser and happier. Plus " + coins + " coins.";
+	if (ribbons > 0) t += " A new ribbon: the " + level_ribbon_name(to) + "!";
+	if (happy_tier(p.happy) > happy_before) t += " " + p.name() + " is " + happy_name(p) + " now!";
+	if (show_tier(to) > show_tier(from)) t += " The games get a little harder now: difficulty " + show_tier(to) + " of " + SHOW_TIERS + ".";
+	if (show_division(to) > show_division(from)) t += " Welcome to the " + division_name(show_division(to)) + "!";
+	if (to == MAX_SHOW_LEVEL) t += " That is the top! " + p.name() + " is a Pet Show legend!";
+	w.emit(EV_SHOWLEVEL, to, t);
+	w.count(TA_LEVELS, gained);
+	if (ribbons > 0) w.count(TA_RIBBONS, ribbons);
+	if (to > w.tallies[TA_TOP_LEVEL]) {
+		w.tallies[TA_TOP_LEVEL] = to;
+		w.achievements_waiting = true;
+	}
+}
+
+// How many levels a score climbs: 3 for perfect, 2 for three quarters, 1 for half.
+int levels_for_score(int right, int rounds) {
+	if (rounds <= 0) return 0;
+	int pct = right * 100 / rounds;
+	if (pct >= 100) return 3;
+	if (pct >= 75) return 2;
+	if (pct >= 50) return 1;
+	return 0;
+}
+
+// The end of a training game: coins, a better stat, levels and maybe a ribbon.
+// levels: 0 to 3. Returns the coins won.
+int finish_show_game(World@ w, Pet@ p, int game, int levels, const string&in score) {
+	if (@p == null || p.is_egg()) return 0;
+	int tier = show_tier(p.show_level);
+	int coins = 10 + levels * (20 + tier * 5);
+	w.money += coins;
+	string t = g_show_games[game] + ": " + score + " ";
+	if (levels >= 3) t += "Perfect! ";
+	else if (levels == 2) t += "Great job! ";
+	else if (levels == 1) t += "Well done! ";
+	else t += "Good try! " + p.name() + " had fun. Try again to climb. ";
+	int stat = g_show_game_stat[game];
+	if (levels > 0) {
+		p.stats[stat] += levels + 1;
+		t += p.name() + "'s " + g_stat_names[stat] + " goes up by " + (levels + 1) + ". ";
+	} else p.happy++;
+	t += "Plus " + coins + " coins.";
+	w.emit(EV_SCORE, levels, t);
+	if (levels <= 0) return coins;
+	int before = game_ribbon_rank(p.game_wins[game]);
+	int smart_before = smart_rank(p);
+	p.game_wins[game]++;
+	int after = game_ribbon_rank(p.game_wins[game]);
+	int won = 0;
+	if (after > before) {
+		won++;
+		w.emit(EV_WINRIBBON, after, p.name() + " wins a ribbon: the " + g_ribbon_ranks[after - 1] + " " + game_ribbon_name(game) + "!");
+	}
+	if (smart_rank(p) > smart_before) {
+		won++;
+		w.emit(EV_WINRIBBON, smart_rank(p), "How smart! " + p.name() + " wins the " + g_ribbon_ranks[smart_rank(p) - 1] + " Smart Ribbon!");
+	}
+	climb_levels(w, p, levels);
+	w.count(TA_GAMES);
+	if (game < SG_SMART_COUNT) w.count(TA_SMART);
+	if (game == SG_SPELLING || game == SG_WORDHUNT || game == SG_SCRAMBLE) w.count(TA_WORDS);
+	if (levels >= 3) w.count(TA_PERFECT);
+	if (won > 0) w.count(TA_RIBBONS, won);
+	return coins;
+}
+
+// ---- Questions ----
+
+class ShowStep {
+	string text;
+	string[] choices;
+	int correct = 0;
+	string why;  // said after a wrong answer: "The answer is ..."
+}
+
+// One round: maybe something to listen to and remember first, then one or
+// more questions. The round is won when every answer is right.
+class ShowRound {
+	string listen;
+	ShowStep@[] steps;
+}
+
+// The right answer first, then the others; mixes them.
+ShowStep@ make_step(const string&in text, string[]@ choices, const string&in why = "") {
+	ShowStep s;
+	s.text = text;
+	string right = choices[0];
+	s.correct = shuffle_choices(choices);
+	for (uint i = 0; i < choices.length(); i++) s.choices.insert_last(choices[i]);
+	s.why = why.empty() ? "The answer is " + right + "." : why;
+	return s;
+}
+
+int show_rounds(int game, int tier) {
+	if (game == SG_TRICKS || game == SG_AGILITY) return 4;
+	return 5 + (tier - 1) / 7; // 5, 6 or 7
+}
+
+string[]@ word_band(int b) {
+	if (b <= 0) return g_words_0;
+	if (b == 1) return g_words_1;
+	if (b == 2) return g_words_2;
+	if (b == 3) return g_words_3;
+	return g_words_4;
+}
+
+int band_for_tier(int tier) {
+	return ph_clampi((tier - 1) / 3, 0, 4);
+}
+
+// A word for this difficulty that was not used yet in this game.
+string pick_word(int tier, string[]@ used) {
+	string w = "";
+	for (int tries = 0; tries < 60; tries++) {
+		int b = band_for_tier(tier);
+		if (random(1, 3) == 1) b--;
+		string[]@ list = word_band(b);
+		w = list[random(0, list.length() - 1)];
+		if (used.find(w) < 0) break;
+	}
+	used.insert_last(w);
+	return w;
+}
+
+string swap_letter(const string&in w, uint at, const string&in with) {
+	return w.substr(0, at) + with + w.substr(at + 1);
+}
+
+bool is_vowel(const string&in c) {
+	return c == "a" || c == "e" || c == "i" || c == "o" || c == "u";
+}
+
+// A wrong spelling that sounds or looks close.
+string misspell(const string&in w) {
+	uint at = uint(random(0, int(w.length()) - 1));
+	string c = w.substr(at, 1);
+	int kind = random(0, 3);
+	if (kind == 0 && is_vowel(c)) {
+		string[] v = {"a", "e", "i", "o", "u"};
+		return swap_letter(w, at, v[random(0, 4)]);
+	}
+	if (kind == 1) return w.substr(0, at) + c + w.substr(at); // a letter twice
+	if (kind == 2 && at + 1 < w.length()) return w.substr(0, at) + w.substr(at + 1, 1) + c + w.substr(at + 2);
+	dictionary near = {{"c", "k"}, {"k", "c"}, {"s", "z"}, {"z", "s"}, {"f", "ph"}, {"g", "j"}, {"j", "g"}, {"y", "ie"}, {"m", "n"}, {"n", "m"}, {"b", "d"}, {"d", "t"}, {"t", "d"}, {"p", "b"}, {"i", "y"}};
+	string to = "";
+	if (near.get(c, to)) return swap_letter(w, at, to);
+	if (w.length() > 3) return w.substr(0, at) + w.substr(at + 1); // a letter missing
+	return w + "e";
+}
+
+ShowRound@ round_spelling(int tier, int number, string[]@ used) {
+	ShowRound r;
+	string w = pick_word(tier, used);
+	if (tier >= 3 && number % 2 == 1) {
+		// Spell the end of the word, one letter at a time.
+		int left = ph_clampi(1 + tier / 4, 2, int(w.length()) - 1);
+		int n = ph_clampi(3 + tier / 4, 3, 7);
+		for (int k = int(w.length()) - left; k < int(w.length()); k++) {
+			string right = w.substr(k, 1);
+			string[] c = {right.upper()};
+			while (int(c.length()) < n) {
+				string o = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".substr(random(0, 25), 1);
+				if (c.find(o) < 0) c.insert_last(o);
+			}
+			r.steps.insert_last(make_step("Spell the word " + w + ". So far: " + spell_out(w.substr(0, k)) + ". What is the next letter?", c,
+				"The next letter is " + right.upper() + ". The word " + w + " is spelled " + spell_out(w) + "."));
+		}
+		return r;
+	}
+	int n = ph_clampi(3 + tier / 5, 3, 6);
+	string[] c = {spell_out(w)};
+	for (int tries = 0; tries < 300 && int(c.length()) < n; tries++) {
+		string bad = misspell(w);
+		if (bad == w || c.find(spell_out(bad)) >= 0) continue;
+		c.insert_last(spell_out(bad));
+	}
+	r.steps.insert_last(make_step("How do you spell " + w + "?", c, "The word " + w + " is spelled " + spell_out(w) + "."));
+	return r;
+}
+
+ShowRound@ round_trivia(int tier, string[]@ used) {
+	ShowRound r;
+	for (int tries = 0; tries < 80; tries++) {
+		int hard = 0;
+		if (tier >= 8) hard = random(1, 2);
+		else if (tier >= 3) hard = random(0, 1);
+		if (tier >= 14 && random(1, 3) > 1) hard = 2;
+		if (random(1, 4) == 1) {
+			ShowStep@ s = pet_fact_question(tier);
+			if (@s != null && used.find(s.text) < 0) {
+				used.insert_last(s.text);
+				r.steps.insert_last(s);
+				return r;
+			}
+			continue;
+		}
+		TriviaQuestion@[]@ bank = (hard == 0) ? g_trivia : (hard == 1 ? g_trivia_medium : g_trivia_hard);
+		TriviaQuestion@ q = bank[random(0, bank.length() - 1)];
+		if (used.find(q.question) >= 0 && tries < 79) continue;
+		used.insert_last(q.question);
+		string[] c = {q.answers[q.correct]};
+		for (int i = 0; i < int(q.answers.length()); i++) if (i != q.correct) c.insert_last(q.answers[i]);
+		r.steps.insert_last(make_step(q.question, c));
+		return r;
+	}
+	return r;
+}
+
+// Questions about Paw Haven's own pets.
+ShowStep@ pet_fact_question(int tier) {
+	int n = ph_clampi(3 + tier / 6, 3, 6);
+	int a = random(0, g_species.length() - 1);
+	string[] c = {g_species[a].name};
+	bool voice = random(0, 1) == 0 && tier < 8;
+	string trick = g_species[a].tricks[random(0, g_species[a].tricks.length() - 1)];
+	for (int tries = 0; tries < 200 && int(c.length()) < n; tries++) {
+		int o = random(0, g_species.length() - 1);
+		if (c.find(g_species[o].name) >= 0) continue;
+		if (voice && g_species[o].word == g_species[a].word) continue;
+		if (!voice && g_species[o].tricks.find(trick) >= 0) continue;
+		c.insert_last(g_species[o].name);
+	}
+	if (voice) return make_step("Which pet in Paw Haven says: " + g_species[a].word, c);
+	return make_step("Which of these pets can learn this trick in Paw Haven: " + trick + "?", c);
+}
+
+ShowRound@ round_dressup(int tier, int number, Pet@ p, string[]@ used) {
+	ShowRound r;
+	int n = ph_clampi(3 + tier / 5, 3, 6);
+	if (number % 2 == 1) {
+		// Remember what the model wears.
+		int items = ph_clampi(2 + tier / 3, 2, 8);
+		int[] which = pick_some(items, g_model_items.length());
+		string[] colors;
+		string t = "";
+		for (int i = 0; i < items; i++) {
+			colors.insert_last(g_model_colors[random(0, g_model_colors.length() - 1)]);
+			t += (i > 0 ? ", " : "") + colors[i] + " " + g_model_items[which[i]];
+		}
+		r.listen = "Look at the model! The model wears: " + t + ". Remember it for " + p.name() + "'s outfit.";
+		int ask = random(0, items - 1);
+		string[] c = {colors[ask]};
+		int[] order = pick_some(g_model_colors.length(), g_model_colors.length());
+		for (uint i = 0; i < order.length() && int(c.length()) < n; i++) if (g_model_colors[order[i]] != colors[ask]) c.insert_last(g_model_colors[order[i]]);
+		string item = g_model_items[which[ask]];
+		r.steps.insert_last(make_step("The model's " + item + ": what color?", c, "The model wore " + colors[ask] + " there. The outfit was: " + t + "."));
+		return r;
+	}
+	DressTheme@ th = g_themes[random(0, g_themes.length() - 1)];
+	for (int tries = 0; tries < 30 && used.find(th.name) >= 0; tries++) @th = g_themes[random(0, g_themes.length() - 1)];
+	used.insert_last(th.name);
+	string right = th.fits[random(0, th.fits.length() - 1)];
+	string[] c = {right};
+	for (int tries = 0; tries < 200 && int(c.length()) < n; tries++) {
+		DressTheme@ o = g_themes[random(0, g_themes.length() - 1)];
+		if (o is th) continue;
+		string item = o.fits[random(0, o.fits.length() - 1)];
+		if (c.find(item) < 0) c.insert_last(item);
+	}
+	string say_theme = (tier < 5) ? "Today's theme is " + th.name + "." : "The judges give a clue: " + th.clue;
+	r.steps.insert_last(make_step(say_theme + " What should " + p.name() + " wear?", c, "The theme was " + th.name + ". The right choice was: " + right.lower() + "."));
+	return r;
+}
+
+ShowRound@ round_shopping(int tier, int number) {
+	ShowRound r;
+	int n = ph_clampi(3 + tier / 5, 3, 6);
+	if (number % 2 == 1) {
+		// Remember the list.
+		int k = ph_clampi(3 + tier / 2, 3, 12);
+		int[] order = pick_some(k + n, g_shop_things.length());
+		string t = "";
+		for (int i = 0; i < k; i++) t += (i > 0 ? ", " : "") + g_shop_things[order[i]];
+		r.listen = "Your shopping list: " + t + ". Remember it!";
+		string[] c;
+		if (random(0, 1) == 0) {
+			c.insert_last(g_shop_things[order[k]]);
+			for (int i = 0; i < k && int(c.length()) < n; i++) c.insert_last(g_shop_things[order[i]]);
+			r.steps.insert_last(make_step("Which of these was not on the list?", c, "The " + c[0] + " was not on the list."));
+		} else {
+			c.insert_last(g_shop_things[order[random(0, k - 1)]]);
+			for (int i = k; i < k + n && int(c.length()) < n; i++) c.insert_last(g_shop_things[order[i]]);
+			r.steps.insert_last(make_step("Which of these was on the list?", c, "The " + c[0] + " was on the list."));
+		}
+		return r;
+	}
+	// Count your coins.
+	int things = 1 + ph_clampi(tier / 4, 0, 4);
+	int top = 5 + tier * 4;
+	int[] order = pick_some(things, g_shop_things.length());
+	int sum = 0;
+	string t = "";
+	for (int i = 0; i < things; i++) {
+		int cost = random(1 + tier, top);
+		sum += cost;
+		t += (i > 0 ? ", " : "") + "a " + g_shop_things[order[i]] + " for " + cost;
+	}
+	int answer = sum;
+	string q = "";
+	if (things > 1 && random(0, 1) == 0) q = "You buy " + t + ". How many coins is that all together?";
+	else {
+		int purse = sum + random(1, 5 + tier * 3);
+		answer = purse - sum;
+		q = "You have " + purse + " coins. You buy " + t + ". How many coins are left?";
+	}
+	string[] c = {"" + answer};
+	int[] near = {1, -1, 2, -2, 3, -3, 5, -5, 10, -10};
+	for (int tries = 0; tries < 200 && int(c.length()) < n; tries++) {
+		int o = answer + near[random(0, near.length() - 1)];
+		if (o >= 0 && c.find("" + o) < 0) c.insert_last("" + o);
+	}
+	r.steps.insert_last(make_step(q, c));
+	return r;
+}
+
+int sequence_length(int tier) {
+	return ph_clampi(2 + tier / 3, 2, 8);
+}
+
+ShowRound@ round_tricks(int tier, Pet@ p) {
+	ShowRound r;
+	string[]@ all = g_species[p.species].tricks;
+	int len = sequence_length(tier);
+	string t = "";
+	int[] seq;
+	for (int i = 0; i < len; i++) {
+		seq.insert_last(random(0, all.length() - 1));
+		t += (i > 0 ? ", then " : "") + all[seq[i]];
+	}
+	r.listen = "The judge asks " + p.name() + " to: " + t + ". Remember the order!";
+	for (int i = 0; i < len; i++) {
+		ShowStep s;
+		s.text = "Trick " + (i + 1) + " of " + len + ". What comes " + (i == 0 ? "first?" : "next?");
+		for (uint k = 0; k < all.length(); k++) s.choices.insert_last(all[k]);
+		s.correct = seq[i];
+		s.why = "It was " + all[seq[i]] + ". The order was: " + t + ".";
+		r.steps.insert_last(s);
+	}
+	return r;
+}
+
+ShowRound@ round_agility(int tier, Pet@ p) {
+	ShowRound r;
+	int kinds = ph_clampi(4 + tier / 4, 4, 8);
+	int len = sequence_length(tier);
+	string t = "";
+	int[] seq;
+	for (int i = 0; i < len; i++) {
+		seq.insert_last(random(0, kinds - 1));
+		t += (i > 0 ? ", then " : "") + g_obstacles[seq[i]];
+	}
+	r.listen = "The course for " + p.name() + ": " + t + ". Remember it, then choose the right move for each obstacle.";
+	for (int i = 0; i < len; i++) {
+		ShowStep s;
+		s.text = "Obstacle " + (i + 1) + " of " + len + ". What does " + p.name() + " do?";
+		for (int k = 0; k < kinds; k++) s.choices.insert_last(g_obstacle_moves[k]);
+		s.correct = seq[i];
+		s.why = "Obstacle " + (i + 1) + " was " + g_obstacles[seq[i]] + ": " + g_obstacle_moves[seq[i]].lower() + ".";
+		r.steps.insert_last(s);
+	}
+	return r;
+}
+
+// Does the word hide inside the big one, letter after letter?
+bool hides_in(const string&in small, const string&in big) {
+	return small.length() < big.length() && big.find(small) >= 0;
+}
+
+// How many letters of a word can be found in the big one (close, but not hiding).
+int shared_letters(const string&in small, const string&in big) {
+	int n = 0;
+	for (uint i = 0; i < small.length(); i++) if (big.find(small.substr(i, 1)) >= 0) n++;
+	return n;
+}
+
+ShowRound@ round_wordhunt(int tier, int number, string[]@ used) {
+	ShowRound r;
+	int n = ph_clampi(3 + tier / 4, 3, 7);
+	if (number % 2 == 0) {
+		// A little word inside a big one.
+		for (int tries = 0; tries < 200; tries++) {
+			string[]@ list = word_band(ph_clampi(band_for_tier(tier) + random(0, 1), 2, 4));
+			string big = list[random(0, list.length() - 1)];
+			if (used.find(big) >= 0) continue;
+			string[] inside;
+			for (uint i = 0; i < g_hidden_words.length(); i++) if (hides_in(g_hidden_words[i], big)) inside.insert_last(g_hidden_words[i]);
+			if (inside.length() == 0) continue;
+			used.insert_last(big);
+			string[] c = {inside[random(0, inside.length() - 1)]};
+			string right = c[0];
+			for (int t2 = 0; t2 < 400 && int(c.length()) < n; t2++) {
+				string o = g_hidden_words[random(0, g_hidden_words.length() - 1)];
+				if (c.find(o) >= 0 || big.find(o) >= 0) continue;
+				// Harder: the other words share nearly all their letters with the big word.
+				if (tier >= 6 && t2 < 250 && shared_letters(o, big) < int(o.length()) - (tier >= 12 ? 0 : 1)) continue;
+				c.insert_last(o);
+			}
+			r.steps.insert_last(make_step("Word Hunt! Which word hides inside " + big + ", spelled " + spell_out(big) + "?", c, "The word " + right + " hides inside " + big + "."));
+			return r;
+		}
+	}
+	// An animal in a row of letters.
+	int before = random(1, 1 + tier / 2);
+	int after = random(1, 1 + tier / 2);
+	for (int tries = 0; tries < 200; tries++) {
+		string animal = g_row_animals[random(0, g_row_animals.length() - 1)];
+		if (used.find(animal) >= 0 && tries < 100) continue;
+		string row = "";
+		for (int i = 0; i < before; i++) row += "bcdfghjklmnpqrstvwxz".substr(random(0, 19), 1);
+		row += animal;
+		for (int i = 0; i < after; i++) row += "bcdfghjklmnpqrstvwxz".substr(random(0, 19), 1);
+		string[] c = {animal};
+		for (int t2 = 0; t2 < 300 && int(c.length()) < n; t2++) {
+			string o = g_row_animals[random(0, g_row_animals.length() - 1)];
+			if (c.find(o) < 0 && row.find(o) < 0) c.insert_last(o);
+		}
+		used.insert_last(animal);
+		r.steps.insert_last(make_step("Word Hunt! Which animal hides in these letters: " + spell_out(row) + "?", c, "The " + animal + " was hiding: " + spell_out(animal) + "."));
+		return r;
+	}
+	return r;
+}
+
+// Do two words have just the same letters?
+bool same_letters(const string&in a, const string&in b) {
+	if (a.length() != b.length()) return false;
+	string left = b;
+	for (uint i = 0; i < a.length(); i++) {
+		int at = left.find(a.substr(i, 1));
+		if (at < 0) return false;
+		left = left.substr(0, at) + left.substr(at + 1);
+	}
+	return true;
+}
+
+ShowRound@ round_scramble(int tier, string[]@ used) {
+	ShowRound r;
+	int n = ph_clampi(3 + tier / 4, 3, 7);
+	string w = pick_word(tier, used);
+	string[] c = {w};
+	for (int tries = 0; tries < 600 && int(c.length()) < n; tries++) {
+		string[]@ list = word_band(random(0, 4));
+		string o = list[random(0, list.length() - 1)];
+		if (c.find(o) >= 0 || same_letters(o, w)) continue;
+		int diff = int(o.length()) - int(w.length());
+		if (diff < 0) diff = -diff;
+		if (diff > (tries < 300 ? (tier >= 5 ? 0 : 1) : (tries < 450 ? 3 : 9))) continue; // about as long, so counting letters is not enough
+		c.insert_last(o);
+	}
+	r.steps.insert_last(make_step("Unscramble these letters: " + spell_out(scramble_word(w)) + ". Which word is it?", c, "The word was " + w + ", spelled " + spell_out(w) + "."));
+	return r;
+}
+
+ShowRound@ round_manners(int tier, int number, Pet@ p, string[]@ used) {
+	ShowRound r;
+	if (number % 2 == 1) {
+		// The judge says please.
+		string[] commands = {"sit", "lie down", "shake paws", "stay", "come", "turn around", "wave", "bow"};
+		int k = ph_clampi(2 + tier / 3, 2, 8);
+		int[] order = pick_some(k, commands.length());
+		int right = random(0, k - 1); // the only one said with please
+		string t = "";
+		for (int i = 0; i < k; i++) t += (i > 0 ? ". " : "") + (i == right ? "Please " + commands[order[i]] : commands[order[i]].substr(0, 1).upper() + commands[order[i]].substr(1));
+		r.listen = "The Please Game! " + p.name() + " only does what the judge asks with please. The judge says: " + t + ".";
+		string[] c = {commands[order[right]]};
+		for (int i = 0; i < k; i++) if (i != right && c.length() < 6) c.insert_last(commands[order[i]]);
+		if (c.length() < 3) c.insert_last("nothing at all");
+		r.steps.insert_last(make_step("What should " + p.name() + " do?", c, "The judge said please " + commands[order[right]] + "."));
+		return r;
+	}
+	MannersCard@ m = g_manners[random(0, g_manners.length() - 1)];
+	for (int tries = 0; tries < 60 && used.find(m.text) >= 0; tries++) @m = g_manners[random(0, g_manners.length() - 1)];
+	used.insert_last(m.text);
+	string[] c;
+	for (uint i = 0; i < m.choices.length(); i++) c.insert_last(m.choices[i]);
+	r.steps.insert_last(make_step(m.text.replace("NAME", p.name(), true) + " What should " + p.name() + " do?", c, "The best manners: " + c[0].substr(0, 1).lower() + c[0].substr(1) + "."));
+	return r;
+}
+
+ShowRound@ round_grooming(int tier, Pet@ p) {
+	ShowRound r;
+	int k = ph_clampi(4 + tier / 4, 4, 9);
+	int[] order = pick_some(k, g_groom_steps.length());
+	string t = "";
+	for (int i = 0; i < k; i++) t += (i > 0 ? ", then " : "") + g_groom_steps[order[i]];
+	r.listen = p.name() + "'s beauty plan: " + t + ". Remember the order!";
+	int n = ph_clampi(3 + tier / 6, 3, k);
+	int at = random(1, k - 1);
+	int ask = random(0, 2);
+	string q = "";
+	int right = 0;
+	if (ask == 0) { right = at; q = "What comes right after the " + g_groom_steps[order[at - 1]] + "?"; }
+	else if (ask == 1) { right = at - 1; q = "What comes right before the " + g_groom_steps[order[at]] + "?"; }
+	else { right = at; q = "What is step number " + (at + 1) + "?"; }
+	string[] c = {g_groom_steps[order[right]]};
+	int[] others = pick_some(k, k);
+	for (uint i = 0; i < others.length() && int(c.length()) < n; i++) {
+		string o = g_groom_steps[order[others[i]]];
+		if (c.find(o) >= 0) continue;
+		if (ask == 0 && others[i] == at - 1) continue; // not the step in the question
+		if (ask == 1 && others[i] == at) continue;
+		c.insert_last(o);
+	}
+	r.steps.insert_last(make_step(q, c, "It was the " + c[0] + ". The plan was: " + t + "."));
+	return r;
+}
+
+// Makes round "number" (from 0) of a game at this difficulty. used: what was asked already.
+ShowRound@ make_show_round(int game, int tier, int number, Pet@ p, string[]@ used) {
+	init_show_star();
+	if (game == SG_SPELLING) return round_spelling(tier, number, used);
+	if (game == SG_TRIVIA) return round_trivia(tier, used);
+	if (game == SG_DRESSUP) return round_dressup(tier, number, p, used);
+	if (game == SG_SHOPPING) return round_shopping(tier, number);
+	if (game == SG_TRICKS) return round_tricks(tier, p);
+	if (game == SG_WORDHUNT) return round_wordhunt(tier, number, used);
+	if (game == SG_SCRAMBLE) return round_scramble(tier, used);
+	if (game == SG_AGILITY) return round_agility(tier, p);
+	if (game == SG_GROOMING) return round_grooming(tier, p);
+	return round_manners(tier, number, p, used);
+}
+
+// ---- Races and the Sled Pull: plan when to rest and when to go ----
+
+const int GROUND_FLAT = 0;
+const int GROUND_UP = 1;
+const int GROUND_DOWN = 2;
+const int GROUND_MUD = 3;
+string[] g_ground_names = {"flat ground", "uphill", "downhill", "mud"};
+const int EFFORT_MAX = 5;
+const int EFFORT_START = 3;
+const int EFFORT_MOVES = 4;
+
+// 0 take it easy, 1 steady, 2 fast, 3 everything. Returns the energy it costs (below 0: it gives energy back).
+int effort_cost(int ground, int move) {
+	int[] cost = {-2, 0, 1, 3};
+	int c = cost[move];
+	if (ground == GROUND_UP && move >= 2) c++;
+	return c;
+}
+
+int effort_steps(int ground, int move) {
+	int[] steps = {1, 2, 3, 5};
+	int s = steps[move];
+	if (ground == GROUND_DOWN) s++;
+	if (ground == GROUND_MUD && move >= 2) s -= (move == 3) ? 2 : 1;
+	return s;
+}
+
+class EffortRun {
+	int[] ground;
+	int turn = 0;
+	int energy = EFFORT_START;
+	int distance = 0;
+	int best = 0;       // the farthest anyone could get on this ground
+	int[] rivals;       // how far each of the others gets by the end
+
+	bool done() { return turn >= int(ground.length()); }
+
+	bool can(int move) { return effort_cost(ground[turn], move) <= energy; }
+
+	bool go(int move) {
+		if (done() || move < 0 || move >= EFFORT_MOVES || !can(move)) return false;
+		distance += effort_steps(ground[turn], move);
+		energy = ph_clampi(energy - effort_cost(ground[turn], move), 0, EFFORT_MAX);
+		turn++;
+		return true;
+	}
+
+	// Where a rival is after this many turns.
+	int rival_at(int k) {
+		return rivals[k] * turn / int(ground.length());
+	}
+
+	// 1 is first. A tie goes to your pet.
+	int place() {
+		int p = 1;
+		for (uint k = 0; k < rivals.length(); k++) if (rival_at(k) > distance) p++;
+		return p;
+	}
+}
+
+// The farthest anyone can get, found by trying every plan.
+int effort_best(int[]@ ground) {
+	int[] far(EFFORT_MAX + 1);
+	for (int e = 0; e <= EFFORT_MAX; e++) far[e] = 0;
+	for (int t = int(ground.length()) - 1; t >= 0; t--) {
+		int[] now(EFFORT_MAX + 1);
+		for (int e = 0; e <= EFFORT_MAX; e++) {
+			now[e] = 0;
+			for (int m = 0; m < EFFORT_MOVES; m++) {
+				int c = effort_cost(ground[t], m);
+				if (c > e) continue;
+				int d = effort_steps(ground[t], m) + far[ph_clampi(e - c, 0, EFFORT_MAX)];
+				if (d > now[e]) now[e] = d;
+			}
+		}
+		far = now;
+	}
+	return far[EFFORT_START];
+}
+
+// How good the best rival is, in percent of the best plan: 62 at the start, 97 at the top.
+int rival_percent(int tier) {
+	return 62 + (tier - 1) * 35 / (SHOW_TIERS - 1);
+}
+
+EffortRun@ make_effort(int turns, int tier) {
+	EffortRun r;
+	for (int i = 0; i < turns; i++) {
+		int g = GROUND_FLAT;
+		if (random(1, 100) <= 25 + tier * 2) g = random(GROUND_UP, GROUND_MUD);
+		r.ground.insert_last(g);
+	}
+	r.best = effort_best(r.ground);
+	for (int k = 0; k < 5; k++) r.rivals.insert_last(r.best * (rival_percent(tier) - k * 7) / 100);
+	return r;
+}
+
+class RaceType {
+	string name;
+	string about;
+	int turns;
+	RaceType() {}
+	RaceType(string n, string a, int t) { name = n; about = a; turns = t; }
+}
+
+RaceType@[] g_races;
+
+void init_races() {
+	if (g_races.length() > 0) return;
+	g_races.insert_last(RaceType("Backyard Dash", "short and quick", 5));
+	g_races.insert_last(RaceType("Park Fun Run", "around the pond and back", 6));
+	g_races.insert_last(RaceType("Beach Sprint", "along the wet sand", 6));
+	g_races.insert_last(RaceType("Forest Trail Race", "roots, hills and a little mud", 8));
+	g_races.insert_last(RaceType("Snowy Hill Race", "up one side and down the other", 8));
+	g_races.insert_last(RaceType("Paw Haven Grand Derby", "the long one, with the biggest crowd", 10));
+}
+
+int race_levels(int place) {
+	if (place <= 1) return 3;
+	if (place == 2) return 2;
+	if (place == 3) return 1;
+	return 0;
+}
+
+// The end of a race: a ribbon for every place.
+int finish_race(World@ w, Pet@ p, int race, int place) {
+	init_races();
+	int place6 = ph_clampi(place, 1, 6);
+	p.place_counts[place6 - 1]++;
+	string score = p.name() + " comes in " + g_place_words[place6 - 1] + " of 6 in the " + g_races[race].name + " and gets a " + g_place_ribbons[place6 - 1] + " Ribbon!";
+	int coins = finish_show_game(w, p, SG_RACE, race_levels(place), score);
+	w.count(TA_RACES);
+	w.count(TA_RIBBONS);
+	if (place == 1) w.count(TA_RACE_WINS);
+	return coins;
+}
+
+// How the Sled Pull went: 3 levels for reaching the flag, less for getting close.
+int sled_goal(EffortRun@ r, int tier) {
+	int g = (r.best * rival_percent(tier) + 99) / 100;
+	return ph_clampi(g, 1, r.best);
+}
+
+int sled_levels(int distance, int goal) {
+	if (distance >= goal) return 3;
+	if (distance * 100 >= goal * 88) return 2;
+	if (distance * 100 >= goal * 72) return 1;
+	return 0;
+}
+
+// ---- The Pet Show, for every age ----
+
+const int SHOW_QUESTIONS = 3;
+
+// Why a pet cannot enter this category now, or "" when it can.
+string show_refusal(Pet@ p, int category) {
+	if (@p == null || p.is_egg()) return "Only hatched pets can be in the show.";
+	if (category == CAT_BEST_IN_SHOW) {
+		int code = p.ribbon_best[CAT_BEST_OF_KIND];
+		if (code <= 0 || !p.best_of_kind) return "Best in Show is for pets that won first place in Best of Kind. Win that one first!";
+	}
+	if (p.show_wait > 0.0) return p.name() + " is resting after the last show. Give " + p.them() + " a treat, or try again in " + int(ceil(p.show_wait)) + " seconds.";
+	return "";
+}
+
+// Everything the judges see, before a little luck: skill, looks, and answers in the ring.
+int judge_score(World@ w, Pet@ p, int category, int right) {
+	ShowCategory@ c = g_show_cats[category];
+	int expected = 2 + p.show_level / 4;
+	int skill = ph_clampi(20 * show_stat(p, c.stat) / expected, 0, 20);
+	int extra = (category <= 4) ? show_score(w, p, category) / 6 : 6 + (p.need == NEED_NONE ? 2 : 0) + (p.wearing_text().empty() ? 0 : 3) + (p.groomed ? 2 : 0);
+	return 30 + skill + ph_clampi(extra, 0, 15) + ph_clampi(right, 0, SHOW_QUESTIONS) * 12;
+}
+
+// Enters a pet in a category. right: how many of the judges' 3 questions it got.
+// Returns its place (1 is first), or 0 if it could not enter.
+int enter_show_class(World@ w, int id, int category, int right = 2) {
+	init_show_star();
+	if (category < 0 || category >= int(g_show_cats.length())) return 0;
+	Pet@ p = w.find_pet(id);
+	string no = show_refusal(p, category);
+	if (!no.empty()) {
+		w.emit(EV_INFO, 0, no);
+		return 0;
+	}
+	p.show_wait = SHOW_WAIT;
+	int div = show_division(p.show_level);
+	int mine = judge_score(w, p, category, right) + random(0, 10);
+	int place = 1;
+	for (int k = 0; k < 5; k++) if (random(30 + div * 3, 66 + div * 3) > mine) place++;
+	int[] prize = {300, 150, 75, 30, 30, 30};
+	int coins = prize[place - 1] * (2 + div) / 2;
+	w.money += coins;
+	p.place_counts[place - 1]++;
+	int code = ribbon_code(div, place);
+	if (code > p.ribbon_best[category]) p.ribbon_best[category] = code;
+	string cls = show_class_name(p.age);
+	string cat = g_show_cats[category].name;
+	string rib = show_ribbon_name(category, place);
+	string where = division_name(div) + ", " + cls;
+	string text = "";
+	if (place == 1) {
+		p.show_wins++;
+		if (category == CAT_BEST_OF_KIND) p.best_of_kind = true;
+		text = "The judges have decided! At the " + where + ", " + cat + " goes to " + p.name() + "! First place, a gold trophy and the " + rib + "!";
+		if (p.show_wins % 5 == 0) text += " That is " + p.show_wins + " first places!";
+	} else {
+		text = p.name() + " takes " + g_place_words[place - 1] + " place for " + cat + " at the " + where + ", and gets a " + rib + ". Well done!";
+	}
+	w.emit(EV_SHOW, place, text + " Plus " + coins + " coins.");
+	w.count(TA_SHOWS);
+	w.count(TA_RIBBONS);
+	if (place == 1) {
+		w.count(TA_FIRSTS);
+		climb_levels(w, p, 2);
+	} else if (place == 2) climb_levels(w, p, 1);
+	return place;
+}
+
+// ---- A pet's show card, in words ----
+
+string show_card(Pet@ p) {
+	string t = p.name() + ", show level " + p.show_level + " of " + MAX_SHOW_LEVEL + ", " + division_name(show_division(p.show_level)) + ". ";
+	t += p.They() + " is " + happy_name(p) + ". Beauty level " + beauty_level(p) + " of 10: " + g_beauty_names[beauty_level(p) - 1] + ". ";
+	for (int i = 0; i < STAT_COUNT; i++) {
+		string s = g_stat_names[i];
+		t += (i > 0 ? ", " : "") + s.substr(0, 1).upper() + s.substr(1) + " " + p.stats[i];
+	}
+	int n = total_ribbons(p);
+	t += ". " + n + (n == 1 ? " ribbon" : " ribbons") + " in all.";
+	return t;
+}
+
+// Each kind of ribbon a pet has, one line each, for the ribbon wall.
+string[] ribbon_lines(Pet@ p) {
+	init_show_star();
+	string[] l;
+	if (p.ribbon > 0) l.insert_last(ribbon_name(p.ribbon).trim_whitespace() + " for loving care");
+	if (smart_rank(p) > 0) l.insert_last(g_ribbon_ranks[smart_rank(p) - 1] + " Smart Ribbon, for " + smart_wins(p) + " smart games");
+	for (int i = 0; i < SG_COUNT; i++) {
+		int r = game_ribbon_rank(p.game_wins[i]);
+		if (r > 0) l.insert_last(g_ribbon_ranks[r - 1] + " " + game_ribbon_name(i) + ", from " + p.game_wins[i] + (p.game_wins[i] == 1 ? " good game" : " good games"));
+	}
+	for (uint c = 0; c < g_show_cats.length(); c++) {
+		int code = p.ribbon_best[c];
+		if (code > 0) l.insert_last(show_ribbon_name(c, code_place(code)) + ", " + g_show_cats[c].name + ", " + division_name(code_division(code)) + ", " + g_place_words[code_place(code) - 1] + " place");
+	}
+	int lv = p.show_level / 10;
+	if (lv > 0) l.insert_last(level_ribbon_name(p.show_level) + ", the newest of " + lv + (lv == 1 ? " level ribbon" : " level ribbons"));
+	string places = "";
+	for (uint i = 0; i < p.place_counts.length(); i++) if (p.place_counts[i] > 0) places += (places.empty() ? "" : ", ") + p.place_counts[i] + " " + g_place_ribbons[i];
+	if (!places.empty()) l.insert_last("From shows and races, all together: " + places);
+	return l;
+}
+
+// ---- Saving a pet's show life ----
+
+string join_ints(int[]@ a) {
+	string s = "";
+	for (uint i = 0; i < a.length(); i++) s += (i > 0 ? ";" : "") + a[i];
+	return s;
+}
+
+// Fills as many places as there are; new ones added later stay as they are.
+void split_ints(const string&in v, int[]@ a) {
+	string[]@ f = v.split(";");
+	for (uint i = 0; i < f.length() && i < a.length(); i++) {
+		int n = parse_int(f[i]);
+		a[i] = (n < 0) ? 0 : n;
+	}
+}
+
+string save_show(Pet@ p) {
+	return "petshow=" + p.id + "," + p.show_level + "," + p.happy + "," + p.treats + "," + (p.best_of_kind ? 1 : 0) + "," + join_ints(p.stats) + "," + join_ints(p.game_wins)
+		+ "," + join_ints(p.ribbon_best) + "," + join_ints(p.place_counts) + "\n";
+}
+
+void load_show(World@ w, const string&in v) {
+	string[]@ f = v.split(",");
+	if (f.length() < 9) return;
+	Pet@ p = w.find_pet(parse_int(f[0]));
+	if (@p == null) return;
+	p.show_level = ph_clampi(parse_int(f[1]), 1, MAX_SHOW_LEVEL);
+	p.happy = ph_clampi(parse_int(f[2]), 0, 1000000);
+	p.treats = ph_clampi(parse_int(f[3]), 0, 1000000);
+	p.best_of_kind = (f[4] == "1");
+	split_ints(f[5], p.stats);
+	split_ints(f[6], p.game_wins);
+	split_ints(f[7], p.ribbon_best);
+	split_ints(f[8], p.place_counts);
+	for (uint i = 0; i < p.ribbon_best.length(); i++) p.ribbon_best[i] = ph_clampi(p.ribbon_best[i], 0, 60);
+}

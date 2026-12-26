@@ -25,6 +25,10 @@ jobs:
         shell: pwsh
         run: nvgt tests/test_world.nvgt
 
+      - name: Run Pet Show Star Tests
+        shell: pwsh
+        run: nvgt tests/test_show.nvgt
+
       - name: Compile Windows Bundle
         shell: pwsh
         run: nvgt -c -pwindows paw_haven.nvgt

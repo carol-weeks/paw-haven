@@ -581,5 +581,82 @@
    "fire",
    "sparkle"
   ]
+ },
+ "pony": {
+  "pet": "Pony",
+  "title": "Wiehern.ogg",
+  "artist": "Hü.",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Wiehern.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.0,
+  "pitch": 1.12
+ },
+ "goat": {
+  "pet": "Goat",
+  "title": "Herd of goats bleating.ogg",
+  "artist": "stephan",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Herd_of_goats_bleating.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 1.6
+ },
+ "monkey": {
+  "pet": "Monkey",
+  "title": "Brown woolly monkey alarm call.wav",
+  "artist": "Kai Medina (Mk170101)",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Brown_woolly_monkey_alarm_call.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.0
+ },
+ "brown_bear": {
+  "pet": "Brown Bear",
+  "title": "Yellowstone sound library - Grizzly Bears Roar - 001.mp3",
+  "artist": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+  "license": "Public domain",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.2
+ },
+ "elephant": {
+  "pet": "Elephant",
+  "title": "Elephant voice - trumpeting.ogg",
+  "artist": "தகவலுழவன்",
+  "license": "CC0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Elephant_voice_-_trumpeting.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 1.5
+ },
+ "rainbow_pony": {
+  "pet": "Rainbow Pony",
+  "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga",
+  "artist": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.0,
+  "pitch": 1.1,
+  "magic": [
+   "sparkle"
+  ]
+ },
+ "donkey": {
+  "pet": "Donkey",
+  "title": "157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+  "artist": "felix-blume",
+  "license": "CC0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/25/157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.6
+ },
+ "cow": {
+  "pet": "Cow",
+  "title": "Single Cow Moo.ogg",
+  "artist": "MichaeltheFox8621",
+  "license": "CC BY-SA 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Single_Cow_Moo.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "start": "auto",
+  "length": 2.6
  }
 }

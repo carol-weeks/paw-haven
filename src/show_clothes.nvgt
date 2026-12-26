@@ -1,0 +1,84 @@
+// Paw Haven 1.4.0: the Pet Shopping Center, clothes for animals in ten shops
+// under one roof. Any pet can wear them. New clothes always go at the end, so
+// saved games keep theirs.
+
+string[] g_mall_shops = {"Jackets and Coats", "Cozy Sweaters", "Dresses and Skirts", "Bow Ties and Neckties", "Collars and Necklaces", "Hats and Hair Bows",
+	"Glasses", "Shoes and Socks", "Shirts and Vests", "Whole Outfits"};
+
+void add_mall(int shop, int slot, string name, int price, uint color, string about) {
+	add_clothes(name, slot, price, color);
+	ClothesType@ c = g_clothes[g_clothes.length() - 1];
+	c.shop = shop;
+	c.about = about;
+}
+
+void init_mall_clothes() {
+	add_mall(0, WEAR_BODY, "Blue Denim Jacket", 180, 0x3A5F9A, "Soft blue denim with silver buttons.");
+	add_mall(0, WEAR_BODY, "Puffy Snow Jacket", 220, 0x9AD0F0, "Light blue and puffy, with a furry hood.");
+	add_mall(0, WEAR_BODY, "Red Racing Jacket", 260, 0xD83030, "Shiny red with a white stripe down each side.");
+	add_mall(0, WEAR_BODY, "Brown Bomber Jacket", 280, 0x7A5030, "Smooth and brown, with a fluffy cream collar.");
+	add_mall(0, WEAR_BODY, "Plaid Wool Coat", 300, 0xA03A4A, "Warm red and green plaid with big round buttons.");
+	add_mall(0, WEAR_BODY, "Sparkle Show Jacket", 650, 0xC060E0, "Purple sequins that glitter under the show lights.");
+	add_mall(0, WEAR_BODY, "Black Velvet Tailcoat", 900, 0x202028, "Deep black velvet, long in the back, very grand.");
+	add_mall(1, WEAR_BODY, "Striped Sweater", 120, 0xF08A2A, "Orange and cream stripes, knitted by hand.");
+	add_mall(1, WEAR_BODY, "Snowflake Sweater", 160, 0x3A78D8, "Blue with white snowflakes all over.");
+	add_mall(1, WEAR_BODY, "Heart Sweater", 150, 0xF07AB8, "Pink with one big red heart on the back.");
+	add_mall(1, WEAR_BODY, "Paw Print Sweater", 170, 0x3FA34D, "Green with little white paw prints.");
+	add_mall(1, WEAR_BODY, "Rainbow Sweater", 240, 0x8A4FC8, "Every color of the rainbow, in soft stripes.");
+	add_mall(1, WEAR_BODY, "Cream Cable Sweater", 260, 0xF0E6D0, "Thick cream wool with twisty cables.");
+	add_mall(1, WEAR_BODY, "Cashmere Cardigan", 700, 0xC8B0A0, "The softest sweater in town, with pearl buttons.");
+	add_mall(2, WEAR_BODY, "Sunflower Dress", 160, 0xF2C230, "Yellow, with sunflowers around the skirt.");
+	add_mall(2, WEAR_BODY, "Polka Dot Dress", 170, 0xD83A3A, "Red with white dots and a bow at the back.");
+	add_mall(2, WEAR_BODY, "Lavender Lace Dress", 260, 0xB898E0, "Pale purple with lace at the edges.");
+	add_mall(2, WEAR_BODY, "Cherry Blossom Dress", 280, 0xF5B6CF, "Soft pink with tiny blossoms that flutter.");
+	add_mall(2, WEAR_BODY, "Denim Skirt", 140, 0x4A6FA8, "A short blue skirt with two little pockets.");
+	add_mall(2, WEAR_BODY, "Emerald Party Dress", 480, 0x1E9A60, "Deep green satin that swishes when your pet turns.");
+	add_mall(2, WEAR_BODY, "Starlight Ball Gown", 1200, 0x3A3A90, "Midnight blue with hundreds of tiny silver stars.");
+	add_mall(2, WEAR_BODY, "Golden Champion Gown", 2500, 0xF2C230, "Shining gold from top to toe, for the grandest shows.");
+	add_mall(3, WEAR_NECK, "Red Bow Tie", 60, 0xD02030, "Bright red and very neat.");
+	add_mall(3, WEAR_NECK, "Polka Dot Bow Tie", 70, 0x3A6FE0, "Blue with white dots.");
+	add_mall(3, WEAR_NECK, "Plaid Bow Tie", 80, 0x3FA34D, "Green and navy squares.");
+	add_mall(3, WEAR_NECK, "Rainbow Bow Tie", 110, 0x8A4FC8, "A stripe of every color.");
+	add_mall(3, WEAR_NECK, "Silver Bow Tie", 220, 0xC8CCD4, "Silver satin with a little shine.");
+	add_mall(3, WEAR_NECK, "Striped Necktie", 90, 0x34558C, "Navy with red stripes. All business.");
+	add_mall(3, WEAR_NECK, "Diamond Bow Tie", 1500, 0xD8F0FF, "White silk with a sparkling stone in the middle.");
+	add_mall(4, WEAR_NECK, "Jingle Bell Collar", 90, 0xD8A030, "Red with a gold bell that rings with every step.");
+	add_mall(4, WEAR_NECK, "Daisy Chain Collar", 100, 0xF4F4F4, "White daisies, one after another.");
+	add_mall(4, WEAR_NECK, "Leather Name Collar", 130, 0x8A5A30, "Brown leather with a shiny tag for a name.");
+	add_mall(4, WEAR_NECK, "Winter Scarf", 110, 0xD83A3A, "Long, red and warm, with fringe on the ends.");
+	add_mall(4, WEAR_NECK, "Ruby Necklace", 800, 0xB01030, "One big red ruby on a gold chain.");
+	add_mall(4, WEAR_NECK, "Champion Medal Chain", 1000, 0xF2C230, "A gold chain with a round champion medal.");
+	add_mall(5, WEAR_HEAD, "Pink Hair Bow", 60, 0xF07AB8, "A big soft bow for the top of the head.");
+	add_mall(5, WEAR_HEAD, "Straw Sun Hat", 90, 0xE8D29A, "Wide and floppy, with a blue ribbon.");
+	add_mall(5, WEAR_HEAD, "Baseball Cap", 90, 0x3A78D8, "Blue, with holes for the ears.");
+	add_mall(5, WEAR_HEAD, "Pom-Pom Beanie", 100, 0x3FA34D, "Green knit with a white pom-pom.");
+	add_mall(5, WEAR_HEAD, "Black Top Hat", 260, 0x18181C, "Tall and shiny, with a satin band.");
+	add_mall(5, WEAR_HEAD, "Flower Crown", 180, 0xF5A0C8, "Roses and baby's breath in a ring.");
+	add_mall(5, WEAR_HEAD, "Beret", 140, 0xA02838, "Dark red wool, tipped to one side.");
+	add_mall(5, WEAR_HEAD, "Diamond Tiara", 1800, 0xD8F0FF, "Silver and sparkling, made for a champion.");
+	add_mall(6, WEAR_FACE, "Round Reading Glasses", 90, 0x6A4A2A, "Little brown frames. So smart!");
+	add_mall(6, WEAR_FACE, "Star Sunglasses", 130, 0xF2C230, "Gold frames shaped like stars.");
+	add_mall(6, WEAR_FACE, "Racing Goggles", 160, 0xD83030, "Red goggles to keep the wind out.");
+	add_mall(6, WEAR_FACE, "Rainbow Shades", 180, 0x8A4FC8, "Mirrored glasses that shine in every color.");
+	add_mall(7, WEAR_FEET, "Stripy Socks", 60, 0xF08A2A, "Orange and white socks that stay up.");
+	add_mall(7, WEAR_FEET, "Red Running Shoes", 140, 0xD83030, "Light and bouncy, for race day.");
+	add_mall(7, WEAR_FEET, "Snow Boots", 150, 0x6A7A9A, "Warm and waterproof, with thick soles.");
+	add_mall(7, WEAR_FEET, "Cowboy Boots", 200, 0x8A5A30, "Brown leather with fancy stitching.");
+	add_mall(7, WEAR_FEET, "Glitter Shoes", 320, 0xE070C0, "Pink glitter that sparkles with every step.");
+	add_mall(7, WEAR_FEET, "Glass Slippers", 1400, 0xD8F0FF, "Clear and shining, and much comfier than they look.");
+	add_mall(8, WEAR_BODY, "Hawaiian Shirt", 130, 0x26A6A6, "Green with big red flowers.");
+	add_mall(8, WEAR_BODY, "Team Jersey", 120, 0x3A78D8, "Blue with a big white number one.");
+	add_mall(8, WEAR_BODY, "Tuxedo Shirt", 180, 0xF4F4F4, "White, with a black bow printed at the neck.");
+	add_mall(8, WEAR_BODY, "Cowboy Vest", 190, 0x9A6A3A, "Brown suede with fringe and a star badge.");
+	add_mall(8, WEAR_BODY, "Silver Waistcoat", 450, 0xC8CCD4, "Silver with a tiny pocket watch.");
+	add_mall(9, WEAR_COSTUME, "Black Tie Tuxedo Outfit", 600, 0x18181C, "A black jacket, a white shirt, and a bow tie. Ready for the big night.");
+	add_mall(9, WEAR_COSTUME, "Doctor Outfit", 300, 0xF4F6FA, "A white coat and a toy stethoscope.");
+	add_mall(9, WEAR_COSTUME, "Chef Outfit", 280, 0xF4F4F4, "A tall white hat and a checkered apron.");
+	add_mall(9, WEAR_COSTUME, "Police Officer Outfit", 300, 0x2A3A6A, "Navy blue with a shiny badge and cap.");
+	add_mall(9, WEAR_COSTUME, "Cheerleader Outfit", 290, 0xF2C230, "Yellow and white, with fluffy pom-poms.");
+	add_mall(9, WEAR_COSTUME, "Rock Star Outfit", 420, 0x303038, "A studded jacket, bright scarves and a toy guitar.");
+	add_mall(9, WEAR_COSTUME, "Mermaid Outfit", 460, 0x26B0A0, "A shimmering green tail and a shell crown.");
+	add_mall(9, WEAR_COSTUME, "Butterfly Outfit", 440, 0xF08A2A, "Big orange wings that flap a little.");
+	add_mall(9, WEAR_COSTUME, "Royal Champion Outfit", 3000, 0x8A2AC8, "A purple robe, white fur trim, and a golden crown.");
+	add_mall(9, WEAR_COSTUME, "Flannel Pajamas", 160, 0x6A8AD0, "Blue flannel with sleepy moons.");
+}

@@ -1,4 +1,4 @@
-Paw Haven v1.3.0
+Paw Haven v1.4.0
 Adopt, raise and trade pets: an accessible pet game
 for Windows (NVDA), Linux and Sona (Linda), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -41,7 +41,7 @@ Golden Carrot counts as four.
 PLACES
 ------
 Your House, Town Square, Food Market, Furniture Store, Egg Nursery, Toy and
-Gear Shop, Trading Plaza, Pet Show Ring, Park, Splash Pool, Lighthouse,
+Gear Shop, Pet Shopping Center, Trading Plaza, Pet Show Ring, Park, Splash Pool, Lighthouse,
 Library, Vet Clinic, Game Arcade, Pet Boutique, Pet Salon, Campground, Beach and
 Egg Hunt Woods. Choose "Go somewhere" to travel. Walking takes 2
 seconds, the Scooter 1 second, Rocket Skates almost no time. Each place has
@@ -56,6 +56,10 @@ PETS AND EGGS
 - Friendship Egg (600 coins): Goldfish, Pig, Parrot, Horse, Unicorn, Dragon.
 - Snowy Egg (1100 coins): Penguin, Owl, Panda, Polar Bear, Snow Leopard,
   Aurora Reindeer.
+- Show Star Egg (1200 coins): Pony, Goat, Monkey, Brown Bear, Elephant,
+  Rainbow Pony.
+The Donkey and the Cow are at the Egg Nursery too: choose "Adopt a pet" there
+to pick any animal you like, from 400 to 6,000 coins.
 Pets are Common (about 45 in 100), Uncommon (23), Rare (15), Epic (8) or
 Legendary (2).
 
@@ -101,6 +105,38 @@ PET BOUTIQUE AND MORE IN THE SHOPS
   anywhere: Bubble Shampoo (dirty), Medicine (sick), Travel Pillow (sleepy),
   Storybook (wants a story), Star Projector (wants to see the stars), Energy
   Snack (tired from playing) and Vitamins (helps it grow).
+
+NEW IN 1.4.0: PET SHOW STAR
+---------------------------
+Choose "Pet Show Star" anywhere in the game. Every pet can be a star, at
+every age, from Tiny to Elder.
+- Show levels from 1 to 2,000. This is a new level, next to the level from 1
+  to 60 that a pet grows up with. Every training game, race and show helps your
+  pet climb. The higher the level, the harder the games, in 20 steps. Every 10
+  levels there is a new level ribbon, and every 200 levels a bigger show: from
+  the Neighborhood Show to the Legends Show.
+- Six skills: stamina, strength, wisdom, behavior, looks and happiness.
+- Smart games, for the Smart Ribbon: Spelling Bee, Show Trivia, Dress Up
+  Challenge, Shopping Trip, Trick Time, Word Hunt and Word Scramble.
+- More training games: Agility Course, Sled Pull, Manners Class and Grooming
+  Day. Every game has ten ribbons of its own, from Green to Rainbow.
+- Races against five other pets. Choose when to jog, trot, run or sprint, so
+  your pet does not get too tired before the finish line.
+- The Pet Show has 26 kinds of ribbons: Best Dressed, Best Behaved, Smartest
+  Pet, Sweetest Pet, Cutest Pet, Best Groomed, Best Tricks, Agility, Obedience,
+  Best Costume, Shiniest Coat, Best of Kind, Best in Show and more.
+- Ten levels of beauty, from Cute to Breathtaking, and eight levels of
+  happiness, up to the happiest pet in the world.
+- The treat jar: as many treats as you like, always free. Treats make your
+  pet happier. Playing never makes a pet sad, even when it does not win.
+- Five daily goals, new every day, and 100 achievements. They pay coins.
+- Pet Shopping Center, a new place: ten shops with 68 new clothes, such as
+  jackets, sweaters, dresses, bow ties, hats, shoes and whole outfits.
+- Eight new animals, with real photos and real sounds: Pony, Goat, Monkey,
+  Brown Bear, Elephant, Rainbow Pony, Donkey and Cow. That makes 62 kinds.
+- Adopt a pet: choose any animal, and it comes home with you the same day.
+Every game is played by choosing from a list. Nothing is timed, and nothing
+needs quick fingers. Your saved games keep all their pets, clothes and coins.
 
 NEW IN 1.3.0: LITTLE GAMES
 --------------------------
@@ -166,7 +202,7 @@ NEW IN 1.2.0
 - Pet Show for every age: the Baby Class (Tiny and Little), the Junior Class
   (Playful and Brave) and the Senior Class (Wise and Elder). Categories:
   Cutest Pet, Best Dressed, Best Tricks, Best Groomed and Grand Champion.
-  First place wins 300 coins and a gold trophy. Elder ribbons are still there.
+  First place wins 300 coins and a gold trophy. (Bigger in 1.4.0, see above.)
 - Holiday treats at the Food Market, for holidays all through the year:
   Candy Cane, Gingerbread and Christmas Cookies, Hot Cocoa, Holiday Punch,
   Potato Latkes, Sweet Potato Pie, Mooncake, Heart Cookie, Easter Egg Treat,
@@ -199,9 +235,9 @@ MORE TO DO
   every trip take half the time; Rocket Skates (1400) take you anywhere
   almost at once.
 - Furniture: makes your house cozy, so every task done at home pays extra.
-- Elder ribbons at the Pet Show Ring: the judges give a Blue Ribbon to an Elder pet after you meet
-  8 of its needs as an Elder, and a Gold Ribbon after 20. Ribbon pets earn
-  half again as many coins and are worth more in trades.
+- Care ribbons at the Pet Show Ring, for pets of every age: a Blue Ribbon
+  after you meet 8 of a pet's needs, and a Gold Ribbon after 20. Ribbon pets
+  earn half again as many coins and are worth more in trades.
 - Trading Plaza: traders offer one of their pets for one of yours. The game
   tells you if it is a fair trade, a good deal for you, or a bad deal.
 - Daily gift: once a day, more coins each day in a row, a Meadow Egg on day 7.

@@ -14,6 +14,7 @@ string ambience_file(int place) {
 	if (place == PLACE_CAMP) return "sounds/amb_camp.wav";
 	if (place == PLACE_BEACH) return "sounds/amb_beach.wav";
 	if (place == PLACE_WOODS) return "sounds/amb_woods.wav";
+	if (place == PLACE_MALL) return "sounds/amb_mall.wav";
 	return "sounds/amb_shop.wav";
 }
 
@@ -158,9 +159,39 @@ class PawAudio {
 		shots.resize(0);
 	}
 
+	// The sound of a Pet Show Star event.
+	void star_sound(World@ w, WorldEvent@ e) {
+		if (e.type == EV_SHOWLEVEL) play("sounds/show_level.wav", -3.0);
+		else if (e.type == EV_TREAT) {
+			play("sounds/treat.wav");
+			pet_voice(w.current());
+		} else if (e.type == EV_SCORE) play(e.val >= 3 ? "sounds/cheer.wav" : (e.val > 0 ? "sounds/coins.wav" : "sounds/info.wav"), -4.0);
+		else if (e.type == EV_WINRIBBON) play("sounds/ribbon.wav", -2.0);
+		else if (e.type == EV_GOAL) play("sounds/goal.wav", -2.0);
+		else if (e.type == EV_ACHIEVE) play("sounds/achievement.wav", -2.0);
+		else if (e.type == EV_ADOPT) {
+			play("sounds/hatch.wav", -4.0);
+			play(g_species[e.val].sound_file(), -2.0);
+		} else if (e.type == EV_SHOW) {
+			play(e.val == 1 ? "sounds/cheer.wav" : "sounds/coins.wav", -2.0);
+			if (e.val == 1) play("sounds/ribbon.wav");
+		} else if (e.type == EV_BUY) play("sounds/buy.wav");
+		else if (e.type == EV_NO_MONEY) play("sounds/no_money.wav");
+		else if (e.type == EV_TASK_DONE || e.type == EV_LEVEL) play("sounds/coins.wav", -4.0);
+		else if (e.type == EV_GROW) play("sounds/grow_up.wav");
+		else if (e.type == EV_DRESS) {
+			play("sounds/avatar.wav");
+			pet_voice(w.current());
+		} else play("sounds/info.wav", -6.0);
+	}
+
 	// Turns a world event into sound and speech.
 	void handle(World@ w, WorldEvent@ e) {
-		if (e.type == EV_NEED) {
+		if (e.type >= EV_SHOWLEVEL) {
+			star_sound(w, e);
+			// The first news interrupts; levels, goals and achievements wait their turn.
+			say(e.text, e.type == EV_TREAT || e.type == EV_SCORE || e.type == EV_ADOPT);
+		} else if (e.type == EV_NEED) {
 			pet_voice(w.current());
 			play("sounds/need_chime.wav", -6.0);
 			say(e.text, false);

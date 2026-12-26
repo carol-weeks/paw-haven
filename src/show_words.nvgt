@@ -1,0 +1,208 @@
+// Paw Haven 1.4.0: the words, questions and lists for the Pet Show Star games.
+// Nothing here draws, plays sound or waits for keys, so it can be tested on
+// its own.
+
+// ---- Words for Spelling Bee, Word Scramble and Word Hunt: five bands, easy to hard ----
+
+string[] g_words_0 = {"cat", "dog", "pig", "hen", "fox", "cow", "duck", "fish", "frog", "bird", "pony", "goat", "lion", "wolf", "swan", "crab",
+	"bone", "ball", "vest", "jump", "kite", "milk", "nest", "wing", "hop", "run", "hug", "farm", "barn", "pond"};
+string[] g_words_1 = {"puppy", "horse", "tiger", "panda", "bunny", "sheep", "zebra", "otter", "koala", "mouse", "treat", "leash", "brush", "snack", "trick",
+	"happy", "smile", "water", "apple", "party", "camel", "eagle", "robin", "goose", "llama", "whale", "shark", "snail", "piglet", "saddle"};
+string[] g_words_2 = {"kitten", "monkey", "donkey", "rabbit", "parrot", "turtle", "hamster", "penguin", "leopard", "dolphin", "giraffe", "chicken", "ribbon", "collar",
+	"jacket", "blanket", "sweater", "whisker", "feather", "gorilla", "ostrich", "cheetah", "buffalo", "peacock", "lobster", "raccoon", "pelican", "biscuit", "costume", "stable"};
+string[] g_words_3 = {"elephant", "kangaroo", "squirrel", "hedgehog", "goldfish", "flamingo", "starfish", "reindeer", "crocodile", "butterfly", "porcupine", "alligator",
+	"chipmunk", "champion", "obstacle", "grooming", "training", "sunshine", "beautiful", "blueberry", "armadillo", "tortoise", "mongoose", "cockatoo", "seahorse", "ladybird",
+	"wolverine", "jellyfish", "playground", "friendship"};
+string[] g_words_4 = {"chimpanzee", "rhinoceros", "hippopotamus", "chameleon", "dragonfly", "caterpillar", "salamander", "hummingbird", "veterinarian", "companion",
+	"competition", "intelligent", "magnificent", "extraordinary", "adventurous", "personality", "celebration", "woodpecker", "orangutan", "obedience",
+	"determination", "congratulations", "grasshopper", "nightingale", "tarantula", "photographer", "gymnastics", "affectionate", "strawberries", "imagination"};
+
+// Little words that may be hiding inside big ones (Word Hunt finds out by itself).
+string[] g_hidden_words = {"ant", "cat", "hen", "pet", "pig", "rat", "ape", "bat", "owl", "elk", "cow", "ham", "pan", "tap", "lip", "pin", "top", "car", "art", "ear",
+	"hat", "hop", "log", "arm", "ram", "key", "one", "ton", "son", "win", "ink", "ring", "king", "sun", "shine", "horse", "fish", "gold", "star", "rein", "deer", "butter", "fly",
+	"all", "gate", "gator", "lion", "champ", "camp", "room", "groom", "train", "rain", "blue", "berry", "tea", "eat", "red", "wood", "peck", "jelly", "sea", "bird", "lady", "play", "ground",
+	"friend", "ship", "mouse", "use", "sheet", "nut", "pump", "her", "mit", "mat", "net", "pen", "ten", "bit", "band", "tar", "photo", "graph", "gym", "tin", "dill", "arc", "hum", "humming",
+	"pill", "pillar", "sand", "man", "wed", "leg", "lap", "cap", "cub", "bug", "bee", "duck", "goat", "yak", "emu", "doe", "calf", "moth"};
+
+// Animals for the letter rows of Word Hunt.
+string[] g_row_animals = {"cat", "dog", "pig", "hen", "fox", "cow", "duck", "frog", "goat", "lion", "wolf", "swan", "crab", "bear", "deer", "seal", "mole", "hawk", "lynx", "puma",
+	"horse", "tiger", "panda", "zebra", "otter", "koala", "mouse", "camel", "robin", "whale", "monkey", "rabbit", "parrot", "turtle", "beaver", "donkey", "jaguar", "weasel"};
+
+// ---- Show Trivia: more questions, medium and hard (the easy ones are Pet Trivia's) ----
+
+TriviaQuestion@[] g_trivia_medium;
+TriviaQuestion@[] g_trivia_hard;
+
+// The right answer comes first here; it is mixed when it is asked.
+void add_medium(string q, string right, string b, string c, string d) {
+	string[] a = {right, b, c, d};
+	g_trivia_medium.insert_last(TriviaQuestion(q, a, 0));
+}
+
+void add_hard(string q, string right, string b, string c, string d) {
+	string[] a = {right, b, c, d};
+	g_trivia_hard.insert_last(TriviaQuestion(q, a, 0));
+}
+
+void init_show_trivia() {
+	init_trivia();
+	if (g_trivia_medium.length() > 0) return;
+	add_medium("How many hearts does an octopus have?", "Three", "One", "Two", "Eight");
+	add_medium("What is a group of lions called?", "A pride", "A herd", "A flock", "A school");
+	add_medium("What is a baby goat called?", "A kid", "A calf", "A cub", "A foal");
+	add_medium("What is a baby bear called?", "A cub", "A lamb", "A chick", "A joey");
+	add_medium("What is a group of wolves called?", "A pack", "A pod", "A swarm", "A flock");
+	add_medium("What do giant pandas eat the most?", "Bamboo", "Fish", "Honey", "Acorns");
+	add_medium("Which of these birds cannot fly?", "Penguin", "Eagle", "Sparrow", "Owl");
+	add_medium("What is a grown-up female horse called?", "A mare", "A sow", "A ewe", "A hen");
+	add_medium("What is a male deer called?", "A buck", "A ram", "A rooster", "A drake");
+	add_medium("How is a pony different from a horse?", "A pony is smaller", "A pony has no tail", "A pony has horns", "A pony lives in the sea");
+	add_medium("A horse's height is measured in what?", "Hands", "Feathers", "Spoons", "Hooves");
+	add_medium("What does a camel keep in its hump?", "Fat", "Water", "Sand", "Air");
+	add_medium("Which animal sleeps hanging upside down?", "Bat", "Beaver", "Horse", "Seal");
+	add_medium("What does a carnivore eat?", "Meat", "Only leaves", "Only seeds", "Only fruit");
+	add_medium("What does a herbivore eat?", "Plants", "Fish", "Insects", "Meat");
+	add_medium("What does nocturnal mean?", "Active at night", "Lives in water", "Eats only grass", "Has no fur");
+	add_medium("What is a baby swan called?", "A cygnet", "A kitten", "A joey", "A tadpole");
+	add_medium("What is a baby elephant called?", "A calf", "A kitten", "A chick", "A lamb");
+	add_medium("How many legs does an insect have?", "6", "4", "8", "10");
+	add_medium("Which of these is a reptile?", "Turtle", "Frog", "Dolphin", "Penguin");
+	add_medium("Which of these is an amphibian?", "Frog", "Lizard", "Snake", "Goldfish");
+	add_medium("Which of these sea animals is a mammal?", "Dolphin", "Shark", "Tuna", "Seahorse");
+	add_medium("Which sense helps a dog the most?", "Smell", "Taste", "Sight", "Touch");
+	add_medium("What is a female pig called?", "A sow", "A mare", "A vixen", "A nanny");
+	add_medium("What is a male chicken called?", "A rooster", "A gander", "A stallion", "A bull");
+	add_medium("What sound does a donkey make?", "It brays", "It purrs", "It quacks", "It chirps");
+	add_medium("What do monkeys often do to make friends?", "Groom each other's fur", "Build dams", "Lay eggs", "Spin webs");
+	add_medium("What does an elephant use its trunk for?", "Smelling, drinking and grabbing", "Only for hearing", "Only for sleeping", "Flying");
+	add_medium("What helps a cat feel its way in the dark?", "Its whiskers", "Its collar", "Its hooves", "Its feathers");
+	add_medium("What do you call a person who takes care of sick animals?", "A veterinarian", "A carpenter", "A pilot", "A baker");
+	add_hard("How many humps does a Bactrian camel have?", "Two", "One", "Three", "None");
+	add_hard("What is a female fox called?", "A vixen", "A mare", "A doe", "A queen");
+	add_hard("What is a young hare called?", "A leveret", "A cygnet", "A fawn", "A fledgling");
+	add_hard("What is a group of owls called?", "A parliament", "A gaggle", "A colony", "A litter");
+	add_hard("What is a group of flamingos called?", "A flamboyance", "A pack", "A school", "A pride");
+	add_hard("What is a group of giraffes called?", "A tower", "A pod", "A swarm", "A brood");
+	add_hard("Which bird is the fastest when it dives?", "Peregrine falcon", "Barn owl", "Ostrich", "Pelican");
+	add_hard("How many parts does a cow's stomach have?", "Four", "One", "Two", "Ten");
+	add_hard("Which is the only mammal that can truly fly?", "Bat", "Flying squirrel", "Ostrich", "Penguin");
+	add_hard("What is the study of animals called?", "Zoology", "Geology", "Astronomy", "Botany");
+	add_hard("What is the study of birds called?", "Ornithology", "Biology of fish", "Meteorology", "Archaeology");
+	add_hard("Who makes and fits horseshoes?", "A farrier", "A tailor", "A baker", "A miller");
+	add_hard("Which breed of horse is one of the smallest?", "Falabella", "Clydesdale", "Shire", "Thoroughbred");
+	add_hard("Which dog breed is famous for its speed?", "Greyhound", "Bulldog", "Pug", "Basset Hound");
+	add_hard("Which of these dogs is the biggest?", "Great Dane", "Beagle", "Pug", "Chihuahua");
+	add_hard("What is a male goose called?", "A gander", "A cob", "A boar", "A buck");
+	add_hard("What is a male swan called?", "A cob", "A gander", "A ram", "A tom");
+	add_hard("How many neck bones does a giraffe have?", "Seven, the same as a person", "Twenty", "Fifty", "Two");
+	add_hard("Under its white fur, what color is a polar bear's skin?", "Black", "Pink", "White", "Blue");
+	add_hard("What makes flamingos pink?", "The food they eat", "The sun", "Cold water", "Their age");
+	add_hard("What do sea otters wrap themselves in so they don't float away?", "Kelp", "Sand", "Nets", "Shells");
+	add_hard("What is special about a dog's nose print?", "Every one is different", "It glows", "It changes color each day", "They are all the same");
+	add_hard("Which of these big cats cannot roar?", "Cheetah", "Lion", "Tiger", "Leopard");
+	add_hard("Which of these mammals lays eggs?", "Platypus", "Rabbit", "Otter", "Koala");
+	add_hard("What is a baby owl called?", "An owlet", "A leveret", "A kit", "A calf");
+	add_hard("Chimpanzees and gorillas belong to which group?", "Apes", "Rodents", "Big cats", "Reptiles");
+	add_hard("A horse can doze while it is doing what?", "Standing up", "Swimming", "Jumping", "Galloping");
+	add_hard("What shape is the dark middle of a goat's eye?", "A rectangle", "A star", "A circle", "A heart");
+	add_hard("At most pet shows in America, what color is the first place ribbon?", "Blue", "Red", "Yellow", "White");
+	add_hard("In a dog show, what does Best in Show mean?", "The best dog of the whole show", "The biggest dog", "The oldest dog", "The loudest dog");
+	add_hard("What is a group of ferrets called?", "A business", "A tower", "A parliament", "A pride");
+}
+
+// ---- Manners Class: what does a well behaved pet do? The right answer comes first. ----
+
+class MannersCard {
+	string text;     // NAME is your pet
+	string[] choices;
+}
+
+MannersCard@[] g_manners;
+
+void add_manners(string t, string right, string b, string c) {
+	MannersCard m;
+	m.text = t;
+	m.choices = {right, b, c};
+	g_manners.insert_last(m);
+}
+
+void init_manners() {
+	if (g_manners.length() > 0) return;
+	add_manners("The judge walks up to say hello.", "Stand still and let the judge say hello", "Jump on the judge", "Run behind the curtain");
+	add_manners("The judge wants to look at NAME's teeth.", "Hold still and open wide", "Turn away and grumble", "Lick the judge's notebook");
+	add_manners("Another pet drops a treat on the floor.", "Leave it and wait", "Gobble it up fast", "Push the other pet away");
+	add_manners("The crowd claps very loudly.", "Stay calm by your side", "Bark at the crowd", "Hide under a chair");
+	add_manners("You stop walking in the ring.", "Stop too, right next to you", "Keep going without you", "Lie on your feet");
+	add_manners("A little child wants to pet NAME.", "Sit gently and stay still", "Jump up and down", "Grab the child's hat");
+	add_manners("It is not NAME's turn yet.", "Wait quietly on the mat", "Run into the ring", "Pull on the leash");
+	add_manners("You put NAME's dinner bowl down.", "Wait until you say okay", "Knock the bowl over", "Climb on the table");
+	add_manners("A friend rings the doorbell.", "Go to the mat and sit", "Rush out of the door", "Scratch the door");
+	add_manners("You call NAME at the park.", "Come right away", "Run the other way", "Pretend not to hear");
+	add_manners("Another pet wins first place.", "Be a good sport and wag hello", "Growl at the winner", "Chew the ribbon");
+	add_manners("It is time to put on the leash.", "Stand still while you clip it on", "Bite the leash", "Run around the room");
+	add_manners("Someone drops a glass and it breaks.", "Stay back until it is swept up", "Walk over to sniff it", "Step on the pieces");
+	add_manners("The groomer brushes a tangle.", "Hold still like a champ", "Snap at the brush", "Jump off the table");
+	add_manners("Another pet is eating its dinner.", "Give it space", "Eat from its bowl", "Sit on its bowl");
+	add_manners("You are reading and NAME wants to play.", "Bring a toy and wait", "Tear the book", "Bark in your ear");
+	add_manners("A new, shy pet comes to visit.", "Say hello slowly and softly", "Chase it around", "Take all its toys");
+	add_manners("The judge asks NAME to walk in a circle.", "Walk nicely beside you", "Zoom around the ring", "Lie down and roll over");
+	add_manners("You are carrying hot soup.", "Stay out of the way", "Run between your feet", "Jump up for a taste");
+	add_manners("It is bedtime.", "Go to bed quietly", "Howl at the wall", "Take the pillow to the yard");
+	add_manners("NAME needs to go outside.", "Go to the door and ask", "Go on the rug", "Hide in the closet");
+	add_manners("A cat walks along the fence.", "Look, then stay with you", "Pull you down the street", "Climb the fence");
+	add_manners("The photographer says: smile!", "Look at the camera and sit tall", "Eat the camera strap", "Turn around");
+	add_manners("You drop your keys.", "Pick them up and bring them to you", "Bury them in the garden", "Hide them under the couch");
+}
+
+// ---- Dress Up Challenge: themes, clues and what fits ----
+
+class DressTheme {
+	string name;
+	string clue;       // harder: the judges only give this clue
+	string[] fits;
+}
+
+DressTheme@[] g_themes;
+
+void add_theme(string n, string clue, string fits) {
+	DressTheme t;
+	t.name = n;
+	t.clue = clue;
+	t.fits = fits.split("|");
+	g_themes.insert_last(t);
+}
+
+void init_themes() {
+	if (g_themes.length() > 0) return;
+	add_theme("a rainy day", "Dark clouds, puddles and thunder.", "Yellow raincoat|Rubber rain boots|Umbrella hat");
+	add_theme("a snowy day", "White flakes fall and the pond is frozen.", "Puffy snow jacket|Wool mittens|Fluffy earmuffs");
+	add_theme("a day at the beach", "Waves, sand and warm sun.", "Swimsuit|Straw sun hat|Beach sandals");
+	add_theme("a wedding", "Flowers, a white cake and two people saying I do.", "Black tuxedo|Satin gown|White silk bow tie");
+	add_theme("a cowboy day", "Horses, hay and campfire songs on the ranch.", "Cowboy hat|Fringe vest|Spur boots");
+	add_theme("outer space", "Rockets, planets and floating with no weight.", "Silver space suit|Moon boots|Astronaut helmet");
+	add_theme("a birthday party", "Candles, balloons and a song just for you.", "Cone party hat|Balloon print shirt|Birthday sash");
+	add_theme("bedtime", "The moon is up and everyone is yawning.", "Soft pajamas|Fuzzy slippers|Sleep mask");
+	add_theme("a pirate ship", "Treasure maps, sails and a parrot on your shoulder.", "Pirate hat|Eye patch|Striped sailor shirt");
+	add_theme("a royal palace", "Thrones, golden doors and trumpets.", "Jeweled crown|Velvet royal cape|Golden slippers");
+	add_theme("sports day", "Running, jumping and a finish line.", "Running shoes|Team jersey|Sweatband");
+	add_theme("a garden tea party", "Tiny cups, roses and little sandwiches.", "Flower dress|Lace gloves|Daisy crown");
+	add_theme("a day as a firefighter", "A red truck, a long ladder and a loud siren.", "Red fire helmet|Fireproof coat|Firefighter boots");
+	add_theme("a ballet show", "Soft music, twirls and tiptoes.", "Pink tutu|Ballet slippers|Sparkly leotard");
+}
+
+string[] g_model_items = {"hat", "scarf", "sweater", "boots", "bow tie", "jacket", "cape", "socks"};
+string[] g_model_colors = {"red", "blue", "green", "yellow", "purple", "pink", "white", "orange"};
+
+// ---- Agility Course: each obstacle and the right move ----
+
+string[] g_obstacles = {"hurdle", "tunnel", "weave poles", "water", "seesaw", "stop table", "ramp", "tire hoop"};
+string[] g_obstacle_moves = {"Jump over", "Crawl through", "Weave in and out", "Swim across", "Balance", "Sit and stay", "Climb up", "Leap through the middle"};
+
+// ---- Grooming Day: the steps of a beauty treatment ----
+
+string[] g_groom_steps = {"warm bath", "bubble shampoo", "rinse", "towel dry", "blow-dry", "brush-out", "nail trim", "ear cleaning", "nail polish", "ribbon bow", "sweet scent", "tooth brushing"};
+
+// ---- Shopping Trip: things to put on the list ----
+
+string[] g_shop_things = {"bow tie", "sweater", "rain boots", "party hat", "chew bone", "soft brush", "leash", "collar", "bubble shampoo", "feather toy", "sun hat", "jacket", "blanket",
+	"water bowl", "squeaky ball", "treat bag", "scarf", "sunglasses", "travel pillow", "nail polish"};

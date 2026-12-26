@@ -16,6 +16,7 @@
 #include "src/arcade.nvgt"
 #include "src/adventures_ui.nvgt"
 #include "src/brain_games.nvgt"
+#include "src/show_ui.nvgt"
 
 World@ g_world = null;   // the game being played, or null on the title menus
 PawAudio g_audio;
@@ -35,6 +36,7 @@ void tick_game() {
 	g_tick_timer.restart();
 	if (dt > 0.25) dt = 0.25;
 	g_world.update(dt);
+	if (g_world.achievements_waiting) g_world.check_achievements();
 	WorldEvent@[] evs = g_world.take_events();
 	for (uint i = 0; i < evs.length(); i++) g_audio.handle(g_world, evs[i]);
 	if (g_autosave.elapsed > 30000) {
@@ -137,6 +139,8 @@ ActionList@ build_actions(World@ w) {
 		a.add(place_task_words(w.place, p.need) + " for your " + p.name(), "task");
 	}
 	if (@p != null) a.add("Play with " + p.name() + ": cuddle, fetch, tricks and more", "together");
+	a.add("Pet Show Star: training games, races, ribbons and goals", "star");
+	if (@p != null && !p.is_egg()) a.add("Give " + p.name() + " a treat, as many as you like", "treat");
 	bool strolling = w.riding && w.stroller >= 0;
 	if (@p != null && !p.is_egg()) a.add((strolling ? "Go for a stroll with " + p.name() + " on " : "Take " + p.name() + " for a walk on ") + walk_route(w.place), "walk");
 	if (@p != null && !p.is_egg() && w.visitors.length() > 0) a.add("Play with other pets: " + w.visitors.length() + " are here", "friends");
@@ -151,10 +155,14 @@ ActionList@ build_actions(World@ w) {
 		a.add("Holiday treats", "shop_holiday");
 	}
 	else if (place == PLACE_FURNITURE) a.add("Shop for furniture", "shop_furniture");
-	else if (place == PLACE_NURSERY) a.add("Buy an egg", "shop_eggs");
+	else if (place == PLACE_NURSERY) {
+		a.add("Buy an egg", "shop_eggs");
+		a.add("Adopt a pet: choose any animal", "adopt");
+	}
+	else if (place == PLACE_MALL) a.add("Shop for jackets, sweaters, dresses, bow ties and more", "mall");
 	else if (place == PLACE_TOYS) a.add("Shop for toys and gear", "shop_toys");
 	else if (place == PLACE_TRADING) a.add("See trade offers", "trade");
-	else if (place == PLACE_SHOW) a.add("Enter a pet in the Pet Show", "show");
+	else if (place == PLACE_SHOW) a.add("Enter the Pet Show: ribbons for pets of every age", "show");
 	else if (place == PLACE_ARCADE) a.add("Play a game and win coins", "arcade");
 	else if (place == PLACE_BOUTIQUE) {
 		a.add("Shop for pet clothes", "shop_clothes");
@@ -238,6 +246,14 @@ void do_action(string id) {
 		name_pet_screen(w.current());
 	} else if (id == "together") {
 		together_screen();
+	} else if (id == "star") {
+		star_screen();
+	} else if (id == "treat") {
+		if (@w.current() != null && !w.current().is_egg()) treat_screen();
+	} else if (id == "adopt") {
+		adopt_screen();
+	} else if (id == "mall") {
+		mall_screen();
 	} else if (id == "arcade") {
 		arcade_screen();
 	} else if (id == "walk") {
@@ -285,7 +301,7 @@ void do_action(string id) {
 	} else if (id == "trade") {
 		trade_screen();
 	} else if (id == "show") {
-		show_screen();
+		if (@star_pet() != null) star_show_screen();
 	} else if (id == "avatar") {
 		avatar_screen();
 	} else if (id == "house") {
@@ -385,7 +401,7 @@ void shop_clothes() {
 	World@ w = g_world;
 	menu@ m = make_menu("Pet Boutique. Clothes are yours to keep, and any of your pets can wear them. You have " + w.money + " coins." + nav_hint());
 	for (uint i = 0; i < g_clothes.length(); i++) {
-		if (g_clothes[i].species >= 0 || g_clothes[i].holiday) continue; // costumes have their own list
+		if (g_clothes[i].species >= 0 || g_clothes[i].holiday || g_clothes[i].shop >= 0) continue; // these have their own lists
 		m.add_item(clothes_line(w, i), "" + i);
 	}
 	m.add_item("Go back", "back");
@@ -439,7 +455,7 @@ void dress_screen() {
 			n++;
 		}
 		if (n == 0) {
-			say(slot == WEAR_COSTUME ? "You have no costume that fits " + p.name() + " yet. Buy one at the Pet Boutique." : "You have no clothes for the " + wear_slot_name(slot).lower() + " yet. Buy some at the Pet Boutique.", true);
+			say(slot == WEAR_COSTUME ? "You have no costume that fits " + p.name() + " yet. Buy one at the Pet Boutique or the Pet Shopping Center." : "You have no clothes for the " + wear_slot_name(slot).lower() + " yet. Buy some at the Pet Boutique or the Pet Shopping Center.", true);
 			continue;
 		}
 		if (p.wearing[slot] >= 0) c.add_item("Take it off", "off");
@@ -549,11 +565,14 @@ void go_screen() {
 	World@ w = g_world;
 	menu@ m = make_menu("Where do you want to go?" + nav_hint());
 	Pet@ p = w.current();
-	for (int i = 0; i < PLACE_COUNT; i++) {
+	for (int k = 0; k < PLACE_COUNT; k++) {
+		// The Pet Shopping Center comes right after the Toy and Gear Shop.
+		int i = (k <= PLACE_TOYS) ? k : (k == PLACE_TOYS + 1 ? PLACE_MALL : k - 1);
 		if (i == w.place) continue;
 		string why = "";
 		if (@p != null && p.need != NEED_NONE && place_meets_need(i, p.need)) why = ", your pet needs this";
 		if (i == PLACE_WOODS && (w.hunt.active || w.hunt_wait <= 0.0)) why += ", an egg hunt is ready";
+		if (i == PLACE_MALL) why += ", clothes for animals";
 		m.add_item(place_name(i) + why, "" + i);
 	}
 	m.add_item("Stay here", "back");
@@ -738,7 +757,7 @@ void how_to_play() {
 		"Food and drinks help anywhere. At home the bowls are free. Sleepy: your bed or the hammock at the Lighthouse. Dirty: your bathtub or the Splash Pool. Bored: the Park, or throw a Bouncy Ball. Library storytime, Vet Clinic and stargazing at the top of the Lighthouse pay the most.",
 		"Shops: the Food Market sells food and drinks. Pet Treats and Berry Smoothies count as two tasks, a Golden Carrot as four. The Toy and Gear Shop sells the Bouncy Ball, the Scooter and Rocket Skates.",
 		"Gear is yours to keep. The Scooter makes every trip take half the time. Rocket Skates take you anywhere almost at once.",
-		"Egg Nursery: Meadow, Ocean, Sky, Friendship, Snowy and Holiday Eggs. Each can hatch a Common, Uncommon, Rare, Epic or Legendary pet. Legendary pets are about 2 in 100.",
+		"Egg Nursery: Meadow, Ocean, Sky, Friendship, Snowy, Holiday and Show Star Eggs. Each can hatch a Common, Uncommon, Rare, Epic or Legendary pet. Legendary pets are about 2 in 100.",
 		"Two very special eggs: the Legendary Egg (5,000 coins) hatches big cats and other rare animals, and the Mythological Egg (8,000 coins) hatches creatures from old stories, like the Pegasus, Griffin, Kitsune and Phoenix. In these two eggs, Legendary pets are about 12 in 100.",
 		"Holiday Egg: animals of the holidays all through the year, like the Black Cat, the Turkey, the Spring Chick, the Reindeer, the Arctic Fox and the magical Star Dove.",
 		"Egg Hunt Woods: start an egg hunt. Three eggs and two coin pouches are hidden in 12 places, and you can look in 6. If you hear something wobble nearby, an egg is close. Found eggs go to your backpack, to raise. Sometimes a Legendary or Mythological Egg is hidden! A new hunt is ready every 5 minutes of play.",
@@ -752,8 +771,20 @@ void how_to_play() {
 		"More in the shops: the Food Market has treats, meals, pizza, birthday cake, milk and lemonade. The Toy and Gear Shop has toys to keep, and care items that help anywhere: Bubble Shampoo for a dirty pet, Medicine for a sick one, a Travel Pillow, a Storybook, a Star Projector, Energy Snacks and Vitamins.",
 		"Every new game starts with 20,000 coins.",
 		"Furniture Store: furniture makes your house cozy, and every task done at home pays extra coins.",
-		"Pet Show Ring: pets of every age can be in the show. The Baby Class is for Tiny and Little pets, the Junior Class for Playful and Brave, and the Senior Class for Wise and Elder. Choose a category: Cutest Pet, Best Dressed, Best Tricks, Best Groomed or Grand Champion. First place wins 300 coins and a gold trophy. Each pet rests a minute between shows.",
-		"Elder ribbons: the judges also give a Blue Ribbon to an Elder pet after you meet 8 of its needs as an Elder, and a Gold Ribbon after 20. Ribbon pets earn half again as many coins and are worth more in trades.",
+		"Pet Show Star: choose it any time, anywhere. Every pet has a show level, from 1 to 2,000. Training games, races and shows climb levels: 3 for a perfect score, 2 for a great one, 1 for a good one. Each level makes your pet smarter, wiser and happier.",
+		"The higher the show level, the harder the games: longer words, more to remember, faster rivals. There are 20 steps of difficulty. Nothing is ever timed, and you can hear every question again.",
+		"Smart games: Spelling Bee, Show Trivia, Dress Up Challenge, Shopping Trip, Trick Time, Word Hunt and Word Scramble. Each has its own ribbon, and together they win the Smart Ribbon, for how smart your pet is.",
+		"More training games: the Agility Course for stamina, the Sled Pull for strength, Manners Class for behavior, and Grooming Day for looks.",
+		"Races: six races against five other pets. On each stretch choose to jog, trot, run or sprint. Running takes energy, and jogging gives it back. Sprint downhill, and take it easy uphill and in mud. Every place wins a ribbon.",
+		"Ribbons come in ten ranks: Green, White, Pink, Yellow, Red, Blue, Purple, Silver, Gold and Rainbow. There is a level ribbon every 10 show levels, so 200 of them on the way to the top.",
+		"The Pet Show: pets of every age can win, from Tiny to Elder. There are 26 categories, like Best Dressed, Best Behaved, Smartest Pet, Sweetest Pet, Cutest Pet, Best Smile and Agility. The judges ask three questions. First place is a Blue Ribbon, then Red, Yellow, White, Pink and Green. Win Best of Kind and you may enter Best in Show.",
+		"Shows get bigger every 200 show levels: from the Neighborhood Show to the Town, County, State, Regional, National, International, World, Royal and Legends Shows.",
+		"Care ribbons: a Blue Ribbon after you meet 8 of a pet's needs, and a Gold Ribbon after 20, at any age. Pets with a care ribbon earn half again as many coins.",
+		"Beauty has 10 levels, from Cute to Breathtaking. Grooming Day, the Dress Up Challenge, clothes and the Pet Salon all help.",
+		"Treats: the treat jar is never empty and always free. Give as many as you like. A treat makes a pet happier, feeds a hungry pet, and wakes up a pet that is resting after a show.",
+		"Adopt a pet: at the Egg Nursery or in Pet Show Star, choose the very animal you want, like a Pony, a Monkey, a Brown Bear, an Elephant, a Goat, a Donkey or a Cow.",
+		"Pet Shopping Center: ten shops of clothes for animals, with jackets, sweaters, dresses, bow ties, collars, hats, glasses, shoes, shirts and whole outfits. You can put new clothes on your pet right away.",
+		"Daily goals: five new goals every day. Each one pays 150 coins, and all five pay 500 more. Achievements: 100 of them, from Bronze to Rainbow.",
 		"Walks: choose Take your pet for a walk. Each walk is 8 steps, and things happen on the way: a squirrel, a puddle, a neighbor, a shiny coin. Choose what to do. A walk pays coins and cheers up a bored pet. Every 10th walk pays a bonus of 100 coins.",
 		"Strollers: buy one at the Pet Boutique, then choose Stroller rides. Your pet rests three times as fast in a stroller, a sleepy pet naps in it on the way when you go somewhere, and walks become strolls.",
 		"Playing with other pets: at the Park, the Beach, the Campground, Town Square, the Pet Show and the Egg Hunt Woods, other people bring their pets. Play Tag, Tug of War, a Race, a Fetch Contest, Hide and Seek, Ball Pass, Bubble Chase or Follow the Leader, three rounds each. Or play a brain game together: Memory Match, Word Scramble Race, Tic Tac Toe, Copy the Sounds, Animal Riddles, Rhyme Time or Guess the Number. Play together often to become best friends.",
@@ -795,14 +826,18 @@ void learn_sounds() {
 		"Changing your avatar", "Trade", "Daily gift", "Walking", "Scooter", "Rocket Skates", "Your House", "Town Square", "Shops",
 		"Park", "Splash Pool", "Lighthouse", "Library", "Vet Clinic waiting room", "Pet Show crowd", "Game Arcade",
 		"Pet Salon", "Salon treatment", "Campground", "Beach", "Egg Hunt Woods", "Searching for eggs", "Found an egg", "Found a seashell",
-		"Splashing", "Fishing", "Stroller", "The crowd cheers"};
+		"Splashing", "Fishing", "Stroller", "The crowd cheers",
+		"Pet Shopping Center", "Climbing show levels", "Eating a treat", "Right answer", "Wrong answer", "Jumping an obstacle", "Pulling the sled",
+		"Race start", "Galloping", "Daily goal done", "Achievement"};
 	string[] more_files = {"egg_wobble", "hatch",
 		"need_chime", "task_sleep", "task_wash", "task_play", "task_story", "task_vet", "task_stars", "task_bowl",
 		"coins", "grow_up", "eat", "drink", "buy", "no_money", "ribbon", "gear",
 		"avatar", "trade", "gift", "walk", "scooter", "skates", "amb_home", "amb_town", "amb_shop",
 		"amb_park", "amb_pool", "amb_lighthouse", "amb_library", "amb_clinic", "amb_show", "amb_arcade",
 		"amb_salon", "salon", "amb_camp", "amb_beach", "amb_woods", "rustle", "egg_found", "shell",
-		"splash", "fishing", "stroller", "cheer"};
+		"splash", "fishing", "stroller", "cheer",
+		"amb_mall", "show_level", "treat", "correct", "wrong", "hop", "pull",
+		"race_start", "gallop", "goal", "achievement"};
 	for (uint i = 0; i < more_names.length(); i++) {
 		names.insert_last(more_names[i]);
 		files.insert_last(more_files[i]);
@@ -899,6 +934,7 @@ void start_game(bool fresh) {
 	@g_world = w;
 	@g_view.world = w;
 	g_quit_to_title = false;
+	w.start_goals(today_number());
 	g_tick_timer.restart();
 	g_autosave.restart();
 	g_audio.set_place(w.place);

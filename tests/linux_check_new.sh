@@ -93,10 +93,10 @@ up 2; k Return; sleep 1; up 4; k Return; sleep 4   # Pet Salon
 up 4; k Return; sleep 1.5; k Return; sleep 2       # bubble bath
 shot 6-salon
 k Escape; sleep 1
-up 2; k Return; sleep 1; k Down Down Down Down Down Down Down Return; sleep 4   # Pet Show Ring
-up 4; k Return; sleep 1; k Return; sleep 1; k Return; sleep 1; k Return; sleep 2   # show class, Leo, Cutest Pet
+up 2; k Return; sleep 1; k Down Down Down Down Down Down Down Down Return; sleep 4   # Pet Show Ring
+up 4; k Return; sleep 1; k Return; sleep 1.5; for i in 1 2 3; do k Return; sleep 1.5; done   # Cutest Pet: three questions
 shot 7-show
-k Escape; sleep 1
+k Escape; sleep 1; k Escape; sleep 1
 up 2; k Return; sleep 1; up 4; k Return; sleep 4   # Campground
 shot 8-camp
 up 4; k Return; sleep 1; k Return; sleep 1; for i in 1 2 3; do k Return; sleep 2; done   # fishing
@@ -113,7 +113,7 @@ k Return; sleep 1; k Down Return; sleep 1.5          # turn over cards 1 and 2
 shot 11-memory
 sleep 1; cleanup; trap - EXIT
 fail=0
-for want in "Welcome back, Josh" "Leo" "You are at the Beach" "kinds" "Home from your walk" "Tag" "You are at the Egg Hunt Woods" "The egg hunt begins" "You are at the Pet Salon" "squeaky clean" "Plus" "You are at the Campground" "Fishing at the lake" "You are at the Pet Boutique" "Costumes for a Lion" "Royal King Robe" "Memory Match with" "Card 1 is a"; do
+for want in "Welcome back, Josh" "Leo" "You are at the Beach" "kinds" "Home from your walk" "Tag" "You are at the Egg Hunt Woods" "The egg hunt begins" "You are at the Pet Salon" "squeaky clean" "walk into the ring for Cutest Pet" "You are at the Campground" "Fishing at the lake" "You are at the Pet Boutique" "Costumes for a Lion" "Royal King Robe" "Memory Match with" "Card 1 is a"; do
   grep -q "SAY: .*$want" "$LOG" && echo "ok: $want" || { echo "MISSING: $want"; fail=1; }
 done
 [ $fail = 0 ] && echo "Paw Haven new-features check passed. Pictures are in tests/shots." || { echo "Paw Haven new-features check failed. Heard:"; cat "$LOG"; echo "Game output:"; tail -20 "$T/game.log"; }

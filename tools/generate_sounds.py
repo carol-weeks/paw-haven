@@ -581,6 +581,88 @@ def cheer():
     return fade(l, 0.01, 0.3), fade(r, 0.01, 0.3)
 
 
+# ---------- Pet Show Star (Paw Haven 1.4.0) ----------
+
+def amb_mall():
+    # A big hall: a far-off crowd, soft chimes and footsteps.
+    def chime(r):
+        return tone(r.choice([523.25, 659.25, 783.99, 1046.5]), 0.9, 0.05, 3.0, (1.0, 0.2))
+
+    def step(r):
+        return [v * math.exp(-i / 260) * 0.10 for i, v in enumerate(lowpass(noise(secs(0.05), r.randint(0, 9999)), 0.25))]
+    return amb(410, 0.05, 0.5, [(chime, 5), (step, 14)])
+
+
+def show_level():
+    # Climbing: quick notes going up, then a bright one that stays.
+    return chord([(0.0, 523.25), (0.07, 587.33), (0.14, 659.25), (0.21, 783.99), (0.28, 880.0), (0.35, 1046.5), (0.35, 1318.5)], 1.2, 4.5, 0.26)
+
+
+def treat():
+    # Two crunches and a happy little ding.
+    out = [0.0] * secs(0.7)
+    for k, at in enumerate((0.0, 0.16)):
+        place(out, [v * math.exp(-i / 900) * 0.5 for i, v in enumerate(lowpass(noise(secs(0.11), 420 + k), 0.45))], at)
+    place(out, tone(1318.5, 0.35, 0.25, 9.0), 0.33)
+    return fade(out)
+
+
+def correct():
+    return chord([(0.0, 880.0), (0.08, 1318.5)], 0.4, 9.0, 0.28)
+
+
+def wrong():
+    # Soft and low, never harsh.
+    return mix(tone(311.1, 0.3, 0.22, 9.0), [0.0] * secs(0.12) + tone(261.6, 0.3, 0.22, 8.0))
+
+
+def hop():
+    # A spring up, and paws landing.
+    out = [0.0] * secs(0.45)
+    place(out, sweep(260, 900, 0.22, 0.3, (1.0, 0.3)), 0.0)
+    place(out, [v * math.exp(-i / 500) * 0.45 for i, v in enumerate(lowpass(noise(secs(0.08), 430), 0.12))], 0.3)
+    return fade(out)
+
+
+def pull():
+    # The rope creaks and the sled slides over the ground.
+    n = secs(0.8)
+    slide = lowpass(noise(n, 440), 0.10)
+    out = [v * 0.8 * math.sin(math.pi * i / n) for i, v in enumerate(slide)]
+    place(out, sweep(170, 240, 0.25, 0.14, (1.0, 0.7, 0.5)), 0.05)
+    place(out, sweep(190, 260, 0.2, 0.12, (1.0, 0.7, 0.5)), 0.35)
+    return fade(out)
+
+
+def race_start():
+    # Three beeps and a long one.
+    out = [0.0] * secs(1.7)
+    for k in range(3):
+        place(out, tone(660.0, 0.16, 0.3, 4.0), 0.35 * k)
+    place(out, tone(1320.0, 0.6, 0.34, 3.0), 1.05)
+    return fade(out)
+
+
+def gallop():
+    # Hoofbeats: ta-da-dum, ta-da-dum.
+    out = [0.0] * secs(1.1)
+    for k in range(3):
+        for j, (at, vol) in enumerate(((0.0, 0.4), (0.09, 0.45), (0.18, 0.6))):
+            hit = [v * math.exp(-i / 420) * vol for i, v in enumerate(lowpass(noise(secs(0.07), 450 + k * 3 + j), 0.14))]
+            place(out, hit, 0.36 * k + at)
+            place(out, tone(120.0 - 12 * j, 0.07, vol * 0.5, 40.0, (1.0, 0.2)), 0.36 * k + at)
+    return fade(out)
+
+
+def goal():
+    return chord([(0.0, 659.25), (0.1, 830.6), (0.2, 987.77), (0.32, 1318.5)], 1.0, 5.0, 0.28)
+
+
+def achievement():
+    # A little fanfare.
+    return chord([(0.0, 523.25), (0.12, 523.25), (0.2, 523.25), (0.3, 783.99), (0.3, 659.25), (0.55, 1046.5), (0.55, 1318.5)], 1.7, 3.2, 0.26)
+
+
 # ---------- Menus ----------
 
 def menu_move():
@@ -619,6 +701,8 @@ SOUNDS = {
     "amb_salon.wav": amb_salon, "amb_camp.wav": amb_camp, "amb_beach.wav": amb_beach, "amb_woods.wav": amb_woods,
     "salon.wav": salon, "stroller.wav": stroller, "rustle.wav": rustle, "egg_found.wav": egg_found,
     "shell.wav": shell, "splash.wav": splash, "fishing.wav": fishing, "cheer.wav": cheer,
+    "amb_mall.wav": amb_mall, "show_level.wav": show_level, "treat.wav": treat, "correct.wav": correct, "wrong.wav": wrong,
+    "hop.wav": hop, "pull.wav": pull, "race_start.wav": race_start, "gallop.wav": gallop, "goal.wav": goal, "achievement.wav": achievement,
 }
 
 

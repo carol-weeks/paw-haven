@@ -1,0 +1,597 @@
+// Paw Haven 1.4.0 screens: Pet Show Star. Training games, races, the Pet Show,
+// the ribbon wall, daily goals, achievements, the treat jar, adopting a pet and
+// the Pet Shopping Center. Every screen is a list you move through, so it works
+// with a screen reader, a mouse, a touch screen or a phone. Questions can be
+// heard again as often as you like, and nothing is ever timed.
+
+// Plays the sounds of what happened and returns all of it as words, so a
+// screen can say it in one go and nothing gets cut off.
+string star_news(World@ w) {
+	if (w.achievements_waiting) w.check_achievements();
+	string t = "";
+	WorldEvent@[] evs = w.take_events();
+	for (uint i = 0; i < evs.length(); i++) {
+		g_audio.star_sound(w, evs[i]);
+		t += (t.empty() ? "" : " ") + evs[i].text;
+	}
+	return t;
+}
+
+// Shows the whole question in big words on the screen as well as saying it.
+string run_question(menu@ m) {
+	g_view.prompt = m.intro_text;
+	string id = run_menu(m);
+	g_view.prompt = "";
+	return id;
+}
+
+// A list with a question. Returns the choice, or -1 for stop, Escape or Back.
+// "Hear it again" is always there.
+int star_ask(const string&in question, string[]@ options, const string&in stop_words = "Stop playing", const string&in again = "") {
+	string say_now = question;
+	int keep = 0;
+	while (true) {
+		menu@ m = make_menu(say_now);
+		for (uint i = 0; i < options.length(); i++) m.add_item(options[i], "" + i);
+		m.add_item("Hear it again", "again");
+		m.add_item(stop_words, "stop");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_question(m);
+		if (id.empty() || id == "stop") return -1;
+		if (id != "again") return parse_int(id);
+		keep = m.get_item_index("again");
+		say_now = again.empty() ? question : again;
+	}
+	return -1;
+}
+
+// A page of news with one or more things to do next. Returns the id, or "".
+string star_page(const string&in text, string[]@ names, string[]@ ids) {
+	while (true) {
+		menu@ m = make_menu(text);
+		for (uint i = 0; i < names.length(); i++) m.add_item(names[i], ids[i]);
+		m.add_item("Hear that again", "again");
+		string id = run_question(m);
+		if (id != "again") return id;
+	}
+	return "";
+}
+
+// The pet with you, if it is hatched. Otherwise helps you choose or adopt one.
+Pet@ star_pet() {
+	World@ w = g_world;
+	Pet@ p = w.current();
+	if (@p != null && !p.is_egg()) return p;
+	string[] names;
+	string[] ids;
+	if (w.count_hatched() > 0) {
+		names.insert_last("Choose one of your pets");
+		ids.insert_last("choose");
+	}
+	names.insert_last("Adopt a pet now: any animal you like");
+	ids.insert_last("adopt");
+	names.insert_last("Go back");
+	ids.insert_last("back");
+	string id = star_page("The Pet Show is for hatched pets.", names, ids);
+	if (id == "choose") choose_star_pet();
+	else if (id == "adopt") adopt_screen();
+	@p = w.current();
+	return (@p != null && !p.is_egg()) ? p : null;
+}
+
+bool choose_star_pet() {
+	World@ w = g_world;
+	menu@ m = make_menu("Which pet will be the star?" + nav_hint());
+	for (uint i = 0; i < w.pets.length(); i++) {
+		if (w.pets[i].is_egg()) continue;
+		int n = total_ribbons(w.pets[i]);
+		m.add_item(w.pets[i].name() + " the " + g_species[w.pets[i].species].name + ", show level " + w.pets[i].show_level + ", " + n + (n == 1 ? " ribbon" : " ribbons")
+			+ (w.pets[i].id == w.companion ? ", with you now" : ""), "" + w.pets[i].id);
+	}
+	m.add_item("Go back", "back");
+	string id = run_menu(m);
+	if (id.empty() || id == "back") return false;
+	if (parse_int(id) != w.companion) {
+		w.choose_companion(parse_int(id));
+		tick_game();
+		g_audio.pet_voice(w.current());
+	}
+	w.save();
+	return true;
+}
+
+// ---- The Pet Show Star menu ----
+
+void star_screen() {
+	World@ w = g_world;
+	w.start_goals(today_number());
+	int keep = 0;
+	while (@g_world != null && !g_quit_to_title) {
+		Pet@ p = star_pet();
+		if (@p == null) return;
+		string news = star_news(w);
+		menu@ m = make_menu((news.empty() ? "" : news + " ") + "Pet Show Star. " + p.name() + ", show level " + p.show_level + " of " + MAX_SHOW_LEVEL + "." + nav_hint());
+		m.add_item("Training games: get smarter, stronger and more beautiful, and climb levels", "train");
+		m.add_item("Races: run against five other pets", "race");
+		m.add_item("Enter the Pet Show: " + g_show_cats.length() + " kinds of ribbons to win, at every age", "show");
+		m.add_item("Hear " + p.name() + "'s show card: level, skills, beauty and happiness", "card");
+		m.add_item("Ribbon wall: " + total_ribbons(p) + (total_ribbons(p) == 1 ? " ribbon" : " ribbons"), "ribbons");
+		m.add_item("Daily goals: " + w.goals_done() + " of " + GOALS_A_DAY + " done today", "goals");
+		m.add_item("Achievements: " + w.achieved.length() + " of " + g_achievements.length(), "achieve");
+		m.add_item("Treat jar: as many treats as you like, free", "treats");
+		m.add_item("Dress up " + p.name(), "dress");
+		if (w.count_hatched() > 1) m.add_item("Choose another pet", "choose");
+		m.add_item("Adopt a pet: choose any animal", "adopt");
+		if (w.place != PLACE_MALL) m.add_item("Go to the Pet Shopping Center for clothes", "mall");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "train") training_screen();
+		else if (id == "race") race_screen();
+		else if (id == "show") star_show_screen();
+		else if (id == "card") {
+			string[] n = {"Go back"};
+			string[] i = {"back"};
+			star_page(show_card(p) + " Difficulty of the games: " + show_tier(p.show_level) + " of " + SHOW_TIERS + ".", n, i);
+		}
+		else if (id == "ribbons") ribbon_wall_screen(p);
+		else if (id == "goals") goals_screen();
+		else if (id == "achieve") achievements_screen();
+		else if (id == "treats") treat_screen();
+		else if (id == "dress") dress_screen();
+		else if (id == "choose") choose_star_pet();
+		else if (id == "adopt") adopt_screen();
+		else if (id == "mall") {
+			w.go_to(PLACE_MALL);
+			return;
+		}
+		w.save();
+	}
+}
+
+// ---- Training games ----
+
+void training_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (true) {
+		Pet@ p = w.current();
+		menu@ m = make_menu("Training games for " + p.name() + ". Show level " + p.show_level + ", difficulty " + show_tier(p.show_level) + " of " + SHOW_TIERS
+			+ ". A perfect score climbs 3 levels." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		for (int i = 0; i < SG_RACE; i++) {
+			int r = game_ribbon_rank(p.game_wins[i]);
+			m.add_item(g_show_games[i] + ", for " + g_stat_names[g_show_game_stat[i]] + ". " + g_show_game_about[i] + (r > 0 ? " " + g_ribbon_ranks[r - 1] + " Ribbon" : ""), "" + i);
+		}
+		m.add_item("Surprise me: any game", "any");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		int game = (id == "any") ? random(0, SG_RACE - 1) : parse_int(id);
+		// Play it as often as you like: each win makes the next one a bit higher up.
+		while (true) {
+			string result = play_training_game(game);
+			if (result.empty()) break;
+			string[] names = {"Play " + g_show_games[game] + " again", "A surprise game", "Give " + p.name() + " a treat", "Back to the training games"};
+			string[] ids = {"again", "any", "treat", "back"};
+			string next = star_page(result, names, ids);
+			while (next == "treat") {
+				give_treat(w, random(0, g_treats.length() - 1));
+				next = star_page(star_news(w), names, ids);
+				w.save();
+			}
+			if (next == "any") game = random(0, SG_RACE - 1);
+			else if (next != "again") break;
+		}
+	}
+}
+
+// Plays one training game with the pet with you. Returns what happened, or ""
+// when you stopped.
+string play_training_game(int game) {
+	World@ w = pause_time();
+	Pet@ p = w.current();
+	string result = "";
+	if (game == SG_SLED) {
+		result = play_sled(w, p);
+	} else {
+		int tier = show_tier(p.show_level);
+		int rounds = show_rounds(game, tier);
+		string fb = g_show_games[game] + ", show level " + p.show_level + ". " + rounds + " rounds. ";
+		int right = play_rounds(p, game, tier, rounds, fb);
+		if (right >= 0) {
+			finish_show_game(w, p, game, levels_for_score(right, rounds), right + " of " + rounds + " right.");
+			result = fb + star_news(w);
+		}
+	}
+	resume_time(w);
+	return result;
+}
+
+// Asks the rounds of a game. fb: what to say before the first question; after
+// it, how the last one went. Returns how many rounds were right, or -1 for stop.
+int play_rounds(Pet@ p, int game, int tier, int rounds, string &inout fb) {
+	string[] used;
+	int right = 0;
+	for (int n = 0; n < rounds; n++) {
+		ShowRound@ r = make_show_round(game, tier, n, p, used);
+		string head = "Round " + (n + 1) + " of " + rounds + ". ";
+		if (!r.listen.empty()) {
+			string[] ready = {"I'm ready"};
+			if (star_ask(fb + head + r.listen, ready, "Stop playing", r.listen) < 0) return -1;
+			fb = "";
+			head = "";
+		}
+		bool ok = true;
+		for (uint s = 0; s < r.steps.length() && ok; s++) {
+			ShowStep@ st = r.steps[s];
+			int pick = star_ask(fb + head + st.text, st.choices, "Stop playing", st.text);
+			if (pick < 0) return -1;
+			head = "";
+			if (pick == st.correct) {
+				play_sound_now(game == SG_AGILITY ? "sounds/hop.wav" : "sounds/correct.wav", -4.0);
+				fb = "Yes! ";
+			} else {
+				ok = false;
+				play_sound_now("sounds/wrong.wav", -6.0);
+				fb = "Not quite. " + st.why + " ";
+			}
+		}
+		if (ok) {
+			right++;
+			if (random(1, 3) == 1) g_audio.pet_voice(p);
+		}
+	}
+	return right;
+}
+
+// ---- Sled Pull and races ----
+
+string effort_energy_words(int e) {
+	return "Energy " + e + " of " + EFFORT_MAX;
+}
+
+string ahead_words(EffortRun@ r) {
+	int left = int(r.ground.length()) - r.turn - 1;
+	if (left <= 0) return "This is the last stretch.";
+	string t = "Next comes " + g_ground_names[r.ground[r.turn + 1]];
+	if (left > 1) t += ", then " + g_ground_names[r.ground[r.turn + 2]];
+	return t + ".";
+}
+
+// One stretch. names: what the four moves are called. Returns false for stop.
+bool effort_turn(EffortRun@ r, string[]@ names, const string&in before, const string&in goal, const string&in snd) {
+	string fb = before;
+	while (true) {
+		string[] opts;
+		int g = r.ground[r.turn];
+		for (int m = 0; m < EFFORT_MOVES; m++) {
+			int c = effort_cost(g, m);
+			int s = effort_steps(g, m);
+			string e = (c < 0) ? "gives back " + (-c) + " energy" : (c == 0 ? "no energy" : "takes " + c + " energy");
+			opts.insert_last(names[m] + ": " + s + (s == 1 ? " step, " : " steps, ") + e + (r.can(m) ? "" : ", too tired for this"));
+		}
+		string q = "Stretch " + (r.turn + 1) + " of " + r.ground.length() + ", " + g_ground_names[g] + ". " + effort_energy_words(r.energy) + ". " + goal + " " + ahead_words(r);
+		int pick = star_ask(fb + q, opts, "Stop", q);
+		if (pick < 0) return false;
+		if (!r.can(pick)) {
+			play_sound_now("sounds/wrong.wav", -6.0);
+			fb = "Too tired for that now. Take it easy to get energy back. ";
+			continue;
+		}
+		play_sound_now(snd, -3.0);
+		r.go(pick);
+		return true;
+	}
+	return false;
+}
+
+string play_sled(World@ w, Pet@ p) {
+	int tier = show_tier(p.show_level);
+	EffortRun@ r = make_effort(5 + tier / 4, tier);
+	int goal = sled_goal(r, tier);
+	string[] names = {"Rest and breathe", "Steady pull", "Strong pull", "Giant pull"};
+	string fb = "Sled Pull! Pull the sled " + goal + " steps in " + r.ground.length() + " stretches to reach the flag. ";
+	while (!r.done()) {
+		int before = r.distance;
+		if (!effort_turn(r, names, fb, "The sled has moved " + r.distance + " of " + goal + " steps.", "sounds/pull.wav")) return "";
+		fb = p.name() + " pulls the sled " + (r.distance - before) + (r.distance - before == 1 ? " step. " : " steps. ");
+	}
+	finish_show_game(w, p, SG_SLED, sled_levels(r.distance, goal), "The sled moved " + r.distance + " steps, and the flag was at " + goal + ".");
+	return fb + star_news(w);
+}
+
+void race_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (true) {
+		Pet@ p = w.current();
+		menu@ m = make_menu("Races. Six pets run. Every place wins a ribbon, and first place climbs 3 levels. Save energy for the right moment." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		for (uint i = 0; i < g_races.length(); i++) m.add_item(g_races[i].name + ": " + g_races[i].about + ", " + g_races[i].turns + " stretches", "" + i);
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		int race = parse_int(id);
+		while (true) {
+			string result = play_race(race);
+			if (result.empty()) break;
+			string[] names = {"Race again", "Back to the races"};
+			string[] ids = {"again", "back"};
+			if (star_page(result, names, ids) != "again") break;
+		}
+	}
+}
+
+string play_race(int race) {
+	World@ w = pause_time();
+	Pet@ p = w.current();
+	EffortRun@ r = make_effort(g_races[race].turns, show_tier(p.show_level));
+	string[] names = {"Jog and breathe", "Trot", "Run", "Sprint"};
+	string fb = "The " + g_races[race].name + "! On your marks, get set, go! ";
+	play_sound_now("sounds/race_start.wav", -3.0);
+	string result = "";
+	while (!r.done()) {
+		string where = (r.turn == 0) ? "Everyone is at the start." : p.name() + " is in " + g_place_words[ph_clampi(r.place(), 1, 6) - 1] + " place.";
+		if (!effort_turn(r, names, fb, where, "sounds/gallop.wav")) {
+			resume_time(w);
+			return "";
+		}
+		fb = "";
+	}
+	finish_race(w, p, race, r.place());
+	result = star_news(w);
+	resume_time(w);
+	return result;
+}
+
+// ---- The Pet Show ----
+
+void star_show_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (true) {
+		Pet@ p = w.current();
+		int div = show_division(p.show_level);
+		menu@ m = make_menu("The " + division_name(div) + ", " + show_class_name(p.age) + ". Pets of every age can win. Choose a category for " + p.name()
+			+ ". The judges ask three questions, and they look at skills, looks and happiness too." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		for (uint c = 0; c < g_show_cats.length(); c++) {
+			int code = p.ribbon_best[c];
+			string best = (code > 0) ? ". Best so far: " + show_ribbon_name(c, code_place(code)) + ", " + division_name(code_division(code)) : "";
+			m.add_item(g_show_cats[c].name + ", " + g_show_cats[c].about + best, "" + c);
+		}
+		m.add_item("Care ribbons: Blue and Gold Ribbons for pets that get lots of care", "care");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "care") {
+			ribbons_screen();
+			continue;
+		}
+		int cat = parse_int(id);
+		while (true) {
+			// A treat wakes up a pet that is resting after the last show.
+			string treat = "";
+			if (p.show_wait > 0.0) {
+				give_treat(w, random(0, g_treats.length() - 1));
+				treat = star_news(w) + " ";
+			}
+			string no = show_refusal(p, cat);
+			if (!no.empty()) {
+				say(no, true);
+				break;
+			}
+			string result = play_show_class(cat, treat);
+			if (result.empty()) break;
+			string[] names = {"Enter " + g_show_cats[cat].name + " again", "Choose another category"};
+			string[] ids = {"again", "back"};
+			if (star_page(result, names, ids) != "again") break;
+		}
+	}
+}
+
+string play_show_class(int cat, const string&in before) {
+	World@ w = pause_time();
+	Pet@ p = w.current();
+	play_sound_now("sounds/cheer.wav", -8.0);
+	string fb = before + "You and " + p.name() + " walk into the ring for " + g_show_cats[cat].name + (p.wearing_text().empty() ? "" : ". " + p.They() + " is wearing " + p.wearing_text())
+		+ ". The crowd claps! ";
+	int right = play_rounds(p, g_show_cats[cat].game, show_tier(p.show_level), SHOW_QUESTIONS, fb);
+	string result = "";
+	if (right >= 0) {
+		enter_show_class(w, p.id, cat, right);
+		result = fb + star_news(w);
+	}
+	resume_time(w);
+	return result;
+}
+
+// ---- Ribbon wall, goals and achievements ----
+
+void read_list(const string&in intro, string[]@ lines) {
+	menu@ m = make_menu(intro + nav_hint());
+	for (uint i = 0; i < lines.length(); i++) m.add_item(lines[i], "x");
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		say(m.get_item_text(m.selected_item), true);
+		m.automatic_intro = false;
+	}
+}
+
+void ribbon_wall_screen(Pet@ p) {
+	string[] l = ribbon_lines(p);
+	int n = total_ribbons(p);
+	if (l.length() == 0) l.insert_last("No ribbons yet. Play a training game or enter the Pet Show to win the first one");
+	read_list(p.name() + "'s ribbon wall. " + n + (n == 1 ? " ribbon." : " ribbons."), l);
+}
+
+void goals_screen() {
+	World@ w = g_world;
+	w.start_goals(today_number());
+	string[] l;
+	for (int i = 0; i < GOALS_A_DAY; i++) {
+		GoalType@ g = g_goal_types[w.goal_types[i]];
+		bool done = w.goal_progress[i] >= g.need;
+		l.insert_last(g.text + ". " + (done ? "Done!" : w.goal_progress[i] + " of " + g.need + " so far"));
+	}
+	read_list("Today's goals. Each one pays " + GOAL_COINS + " coins, and all " + GOALS_A_DAY + " together pay " + ALL_GOALS_COINS + " more. New goals come every day.", l);
+}
+
+void achievements_screen() {
+	World@ w = g_world;
+	string[] done;
+	string[] next;
+	for (uint i = 0; i < g_achievements.length(); i++) {
+		Achievement@ a = g_achievements[i];
+		if (w.achieved.find(a.id) >= 0) done.insert_last(a.name + ", earned. " + a.about);
+		else next.insert_last(a.name + ". " + a.about + ". You have " + w.tallies[a.tally] + ". Pays " + a.coins + " coins");
+	}
+	for (uint i = 0; i < next.length(); i++) done.insert_last(next[i]);
+	read_list("Achievements. You have " + w.achieved.length() + " of " + g_achievements.length() + ". The ones you have come first.", done);
+}
+
+// ---- Treats ----
+
+void treat_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	string news = "";
+	while (true) {
+		Pet@ p = w.current();
+		if (@p == null || p.is_egg()) return;
+		menu@ m = make_menu((news.empty() ? "The treat jar. It is never empty, and every treat is free. " : news + " ") + p.name() + " is " + happy_name(p) + "." + (news.empty() ? nav_hint() : ""));
+		for (uint i = 0; i < g_treats.length(); i++) m.add_item(g_treats[i], "" + i);
+		m.add_item("A treat for every one of your pets", "all");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "all") treat_everyone(w);
+		else give_treat(w, parse_int(id));
+		news = star_news(w);
+		w.save();
+	}
+}
+
+// ---- Adopting ----
+
+void adopt_screen() {
+	World@ w = g_world;
+	menu@ m = make_menu("Adopt a pet. Choose any animal, and it comes home with you today. You have " + w.money + " coins." + nav_hint());
+	// The newest animals first, then the rest.
+	int first_new = species_by_sound("pony");
+	for (int k = 0; k < int(g_species.length()); k++) {
+		int i = (k + first_new) % int(g_species.length());
+		m.add_item(g_species[i].name + ", " + adopt_price(i) + " coins, " + rarity_name(g_species[i].rarity) + ". " + g_species[i].about, "" + i);
+	}
+	m.add_item("Go back", "back");
+	while (true) {
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		Pet@ p = adopt_pet(w, parse_int(id));
+		string news = star_news(w);
+		w.save();
+		if (@p == null) {
+			say(news, true);
+			m.automatic_intro = false;
+			continue;
+		}
+		string[] names = {"Give your new pet a name", "Not now"};
+		string[] ids = {"name", "back"};
+		if (star_page(news, names, ids) == "name") name_pet_screen(p);
+		p.name_asked = true;
+		w.save();
+		return;
+	}
+}
+
+// ---- The Pet Shopping Center ----
+
+void mall_screen() {
+	World@ w = g_world;
+	int keep = 0;
+	while (true) {
+		menu@ m = make_menu("Pet Shopping Center. Ten shops of clothes for animals, yours to keep, and any pet can wear them. You have " + w.money + " coins." + nav_hint());
+		if (keep > 0) m.automatic_intro = false;
+		for (uint s = 0; s < g_mall_shops.length(); s++) {
+			int n = 0;
+			for (uint i = 0; i < g_clothes.length(); i++) if (g_clothes[i].shop == int(s)) n++;
+			m.add_item(g_mall_shops[s] + ", " + n + " to choose from", "" + s);
+		}
+		m.add_item("Free treat counter: help yourself", "treats");
+		m.add_item("Fitting room: dress up your pet", "dress");
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		if (id == "dress") dress_screen();
+		else if (id == "treats") {
+			Pet@ p = w.current();
+			if (@p == null || p.is_egg()) say("Treats are for hatched pets. Choose one from your backpack.", true);
+			else treat_screen();
+		} else mall_shop_screen(parse_int(id));
+	}
+}
+
+string mall_line(World@ w, int i) {
+	ClothesType@ c = g_clothes[i];
+	return c.name + ", " + (w.clothes_owned[i] ? "you have it" : c.price + " coins") + ". " + c.about;
+}
+
+void mall_shop_screen(int shop) {
+	World@ w = g_world;
+	int keep = 0;
+	string news = g_mall_shops[shop] + ". You have " + w.money + " coins." + nav_hint();
+	while (true) {
+		menu@ m = make_menu(news);
+		for (uint i = 0; i < g_clothes.length(); i++) if (g_clothes[i].shop == shop) m.add_item(mall_line(w, i), "" + i);
+		m.add_item("Go back", "back");
+		m.focus_first_item = false;
+		m.set_focused_item(keep, false);
+		string id = run_menu(m);
+		if (id.empty() || id == "back") return;
+		keep = m.get_item_index(id);
+		int c = parse_int(id);
+		bool bought = !w.clothes_owned[c] && w.buy_clothes(c);
+		if (!bought && !w.clothes_owned[c]) {
+			tick_game(); // says there are not enough coins
+			w.save();
+			news = "";
+			continue;
+		}
+		string text = star_news(w);
+		if (text.empty()) text = "You have the " + g_clothes[c].name + ".";
+		w.save();
+		Pet@ p = w.current();
+		news = text;
+		if (@p == null || p.is_egg()) continue;
+		string[] names = {"Put it on " + p.name() + " now", "Keep shopping"};
+		string[] ids = {"wear", "back"};
+		if (star_page(text, names, ids) == "wear") {
+			w.dress(g_clothes[c].slot, c);
+			text = star_news(w);
+			w.save();
+			news = text;
+		} else news = g_mall_shops[shop] + ". You have " + w.money + " coins.";
+	}
+}
